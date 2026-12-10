@@ -47,7 +47,7 @@ internal abstract class LayoutMenu() : IClickableMenu(0, 0, UiBounds.Width, UiBo
 
     /// Unsubscribes the render from all states, so long-lived states (e.g. `Game2.SnappyMenus`)
     /// don't keep this menu alive. If the menu turns out to still be in use, `update` creates a new watcher.
-    void DisposeRenderWatcher()
+    internal void DisposeRenderWatcher()
     {
         RenderWatcher?.Dispose();
         RenderWatcher = null;

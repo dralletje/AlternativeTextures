@@ -160,6 +160,16 @@ class AlternativeTexturesDralMod(DralModContext<ValueTuple, AlternativeTexturesD
             }
         };
 
+        /// Menus replaced via `Game1.activeClickableMenu = ...` get no exit callback,
+        /// so release their signal subscriptions here.
+        Helper.Events.Display.MenuChanged += (sender, e) =>
+        {
+            if (e.OldMenu is App.UI.LayoutMenu oldMenu && !ReferenceEquals(e.OldMenu, e.NewMenu))
+            {
+                oldMenu.DisposeRenderWatcher();
+            }
+        };
+
         Helper.Events.Content.AssetRequested += OnContentAssetRequested;
 
         CustomToolPlugin.Entry();
