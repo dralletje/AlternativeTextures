@@ -13,7 +13,7 @@ public record DecorationIdentifier(string? Name, int Variant)
         identifier.Split(":") switch
         {
             [var name, .. var nameRest, var versionString] when int.TryParse(versionString, out var version) => new(
-                $"{name}{string.Join(":", nameRest)}",
+                string.Join(":", [name, .. nameRest]),
                 version
             ),
             [var defaultVariantString] when int.TryParse(defaultVariantString, out var defaultVariant) => new(

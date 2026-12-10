@@ -109,6 +109,9 @@ public class State<T>(T initialValue) : ISignal<T>, IState<T>
 
     public void Unsubscribe(object owner) => _subscribers.Remove(owner);
 
+    /// How many watchers/computeds currently depend on this state (for leak checks).
+    internal int SubscriberCount => _subscribers.Count;
+
     public static implicit operator T(State<T> w) => w.Value;
 }
 

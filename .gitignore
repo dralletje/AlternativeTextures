@@ -333,3 +333,10 @@ stardew_install_symlink
 Decompiled
 .direnv
 .DS_Store
+
+# In-game tests (`just test-ingame`)
+.test-mods/
+.test-results/
+
+# Claude Code worktrees
+.claude/worktrees/

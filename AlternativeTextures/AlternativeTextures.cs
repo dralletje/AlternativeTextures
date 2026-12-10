@@ -151,6 +151,9 @@ class AlternativeTexturesDralMod(DralModContext<ValueTuple, AlternativeTexturesD
 #if DEBUG
         new DebugCommands(Helper, Monitor).Register();
 #endif
+#if INGAME_TESTS
+        new InGameTests.TestRunner(Helper, Monitor).Start();
+#endif
 
         Helper.Events.GameLoop.UpdateTicking += (sender, input) =>
         {

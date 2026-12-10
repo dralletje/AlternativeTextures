@@ -11,6 +11,61 @@ build project="AlternativeTextures": _install-folder-exists
 run: build
     "{{ LOCAL_GAME_PATH }}"/StardewModdingAPI --mods-path {{ absolute_path("./Mods") }}
 
+[doc('
+Run the in-game tests: builds the mod with the test runner compiled in (into ./.test-mods, so
+./Mods is untouched), starts SMAPI, loads `save` (a folder name from your Saves folder, e.g.
+`Farm_123456789`), runs the tests, and quits. The save is never written to.
+`filter` only runs tests whose name contains it, e.g. `just test-ingame Farm_123 GridMenu`.
+Results end up in ./.test-results (results.json + the SMAPI log).
+')]
+test-ingame save filter="": _install-folder-exists
+    #!/usr/bin/env bash
+    set -uo pipefail
+
+    SAVES="$HOME/.config/StardewValley/Saves"
+    if [[ ! -d "$SAVES/{{ save }}" ]]; then
+      echo "Error: no save '{{ save }}' in $SAVES. Pick one of:" >&2
+      ls "$SAVES" >&2
+      exit 2
+    fi
+    if [[ ! -d "Mods/Local/ContentPatcher" ]]; then
+      echo "Error: Mods/Local/ContentPatcher is missing (needed by the [CP] Alternative Textures pack)." >&2
+      exit 2
+    fi
+
+    echo "Building with the in-game test runner…"
+    (cd AlternativeTextures && dotnet build -c InGameTests -v quiet -nologo) || exit 2
+
+    # Only our mod, its CP pack, Content Patcher and the example packs: a predictable setup
+    TEST_MODS="{{ absolute_path('.test-mods') }}"
+    for mod in "Mods/AlternativeTexturesContentPatcher" "Mods/Local/ContentPatcher" Mods/Examples/*/; do
+      rsync -a --delete "${mod%/}/" "$TEST_MODS/$(basename "$mod")/"
+    done
+
+    RESULTS="{{ absolute_path('.test-results') }}"
+    rm -rf "$RESULTS" && mkdir -p "$RESULTS"
+
+    echo "Starting the game; it loads '{{ save }}', runs the tests and quits by itself…"
+    AT_TEST_SAVE="{{ save }}" \
+    AT_TEST_FILTER="{{ filter }}" \
+    AT_TEST_RESULTS="$RESULTS/results.json" \
+      "{{ LOCAL_GAME_PATH }}"/StardewModdingAPI --mods-path "$TEST_MODS"
+    CODE=$?
+
+    LOG="$HOME/.config/StardewValley/ErrorLogs/SMAPI-latest.txt"
+    [[ -f "$LOG" ]] && cp "$LOG" "$RESULTS/smapi.log"
+
+    echo
+    echo "── Test results ──"
+    grep -E "Alternative Textures\] (PASSED|FAILED|ERROR|SKIPPED|NOT-RUN|In-game tests finished)|^    " "$RESULTS/smapi.log" 2>/dev/null | sed -E 's/^\[[^]]*\] //'
+    echo
+    echo "── Other errors/warnings in the SMAPI log (worth a look) ──"
+    grep -E "^\[[0-9:]+ (ERROR|WARN )" "$RESULTS/smapi.log" 2>/dev/null \
+      | grep -vE "Alternative Textures\] (FAILED|ERROR|SKIPPED|NOT-RUN|In-game tests finished)" | head -40
+    echo
+    echo "Full results: $RESULTS/results.json (exit code $CODE)"
+    exit $CODE
+
 # Decompile Stardew Valley.dll into ./Decompiled
 # and generate a .pdb from it which we put next to  Stardew Valley.dll.
 # This will make it so debugger stacktraces will point to the correct file+line

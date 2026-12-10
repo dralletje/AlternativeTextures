@@ -16,6 +16,18 @@
 	  <GameModsPath>../Mods</GameModsPath>
 	</PropertyGroup>
 
+  <!--
+    `just test-ingame` builds this configuration: the in-game test runner (InGameTests/) is compiled in,
+    and the mod is deployed to ../.test-mods instead of ../Mods, so it never replaces your normal build.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'InGameTests'">
+    <DefineConstants>$(DefineConstants);DEBUG;TRACE;INGAME_TESTS</DefineConstants>
+    <GameModsPath>../.test-mods</GameModsPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' != 'InGameTests'">
+    <Compile Remove="InGameTests\**" />
+  </ItemGroup>
+
   <PropertyGroup>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>

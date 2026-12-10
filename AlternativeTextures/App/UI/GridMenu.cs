@@ -26,6 +26,9 @@ internal class GridMenu(
     }
 
     readonly State<FocusElement?> Focus = new(new FocusElement.InGrid((0, 0)));
+
+    /// Read-only view on the focus, for tests
+    internal FocusElement? CurrentFocus => Focus.Value;
     readonly State<bool> IsScrolling = new(false);
     readonly State<Item?> hovered = new(null);
 
