@@ -1,58 +1,18 @@
 {
   "Format": "1.22.0",
-  "DynamicTokens": [
-    {
-      "Name": "RandomY",
-      "Value": "0"
-    },
-    {
-      "Name": "RandomY",
-      "Value": "32",
-      "When": {
-        "Query: {{Random: true, false |key={{Time}} }} = true": true
-      }
-    }
-  ],
   "Changes": [
     {
-      "LogName": "Test AT Pack Modification",
+      // Tools are ordinary Data/Tools items; their textures live under the [CP] Alternative Textures pack,
+      // so they can be edited like any other asset.
+      "LogName": "Retexture the paint bucket",
       "Action": "EditImage",
-      "Target": "{{PeacefulEnd.AlternativeTextures/Textures:ExampleAuthor.ExampleAlternativeTexturesPack.Mini-Obelisk_Summer}}",
-      "FromFile": "assets/test_replacement.png",
-      "FromArea": {
-        "X": "0",
-        "Y": "{{RandomY}}",
-        "Width": "16",
-        "Height": "32"
-      },
-      "ToArea": {
-        "X": "0",
-        "Y": "0",
-        "Width": "16",
-        "Height": "32"
-      },
-      "Update": "OnDayStart,OnLocationChange,OnTimeChange"
-    },
-    {
-      "LogName": "Test AT Tool Modification",
-      "Action": "EditImage",
-      "Target": "{{PeacefulEnd.AlternativeTextures/Tools:PaintBucket}}",
+      "Target": "Mods/PeacefulEnd.AlternativeTexturesContentPatcher/PaintBucket",
       "FromFile": "assets/alt_paint_bucket.png",
-      "FromArea": {
-        "X": "0",
-        "Y": "0",
-        "Width": "16",
-        "Height": "16"
-      },
-      "ToArea": {
-        "X": "0",
-        "Y": "0",
-        "Width": "16",
-        "Height": "16"
-      },
-      "Update": "OnDayStart"
+      "FromArea": { "X": 0, "Y": 0, "Width": 16, "Height": 16 },
+      "ToArea": { "X": 0, "Y": 0, "Width": 16, "Height": 16 }
     },
     {
+      // Items that Alternative Textures packs can target by ItemId (see "[AT] Example Pack/Textures/ContentPatcherExampleItems")
       "LogName": "AT ItemId Test",
       "Action": "EditData",
       "Target": "Data/Furniture",
