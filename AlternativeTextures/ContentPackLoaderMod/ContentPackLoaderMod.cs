@@ -31,7 +31,5 @@ class ContentPackLoaderMod<TParent>(DralModContext<TParent, ContentPackLoaderMod
     {
         var textureManager = context.Parent.GetMod<TextureManager>();
 
-        ContentPackLoaderAsync.Load(Helper, textureManager);
-        // ContentPackLoaderSync.Load(Helper, textureManager);
-    }
+        ContentPackLoaderAsync.Load(Helper, textureManager);    }
 }
