@@ -8,8 +8,10 @@ namespace AlternativeTextures.App.UI;
 
 public record Mouse() : IDraw
 {
-    readonly bool IgnoreTransparency = false;
-    readonly int Cursor = -1;
+    public bool IgnoreTransparency { get; init; } = false;
+
+    /// Index into `Game1.mouseCursors`, or -1 for the default (gamepad or regular) cursor
+    public int Cursor { get; init; } = -1;
 
     public void Draw(SpriteBatch batch, Rectangle destination)
     {

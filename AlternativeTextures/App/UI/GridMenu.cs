@@ -7,14 +7,10 @@ using Incubator;
 using Incubator.MonoGame;
 using Dral.Sprites;
 using Microsoft.Xna.Framework;
-using Netcode;
 using StardewValley;
 using StardewValley.Menus;
 
 namespace AlternativeTextures.App.UI;
-
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct)]
-public class GenerateLensesAttribute : Attribute { }
 
 internal class GridMenu(
     ICollection<GridMenu.Item> items,
@@ -29,15 +25,18 @@ internal class GridMenu(
         public string? HoverText { get; }
     }
 
-    readonly State<FocusElement?> Focus = new(new FocusElement.InScrollbar(VerticalScrollbar.FocusElement.UpArrow));
+    readonly State<FocusElement?> Focus = new(new FocusElement.InGrid((0, 0)));
     readonly State<bool> IsScrolling = new(false);
     readonly State<Item?> hovered = new(null);
-    // readonly State<int> rowsScrolled = new(0);
 
     ShopMenu.ShopCachedTheme VisualTheme = new(null);
 
+    /// Frame of the scrollbar from the last render, used to map the mouse to a scroll position while dragging the thumb
+    Rectangle? scrollbarFrame = null;
+
+    bool HasScrollbar => items.Count > gridSize.Count;
     int VirtualRows => (int)Math.Ceiling((double)items.Count / gridSize.Columns);
-    int MaxScroll => (int)Math.Max(0, Math.Ceiling((double)items.Count / gridSize.Columns) - gridSize.Rows);
+    int MaxScroll => Math.Max(0, VirtualRows - gridSize.Rows);
 
     public IState<int> rowsScrolled => field ??= new MappedState<int, int>(
         new State<int>(0),
@@ -48,14 +47,30 @@ internal class GridMenu(
     public override void receiveScrollWheelAction(int direction)
     {
         base.receiveScrollWheelAction(direction);
-        if (direction > 1)
+        if (direction > 0)
         {
             rowsScrolled.Value--;
         }
-        else if (direction < 3)
+        else if (direction < 0)
         {
             rowsScrolled.Value++;
         }
+    }
+
+    public override void leftClickHeld(int x, int y)
+    {
+        base.leftClickHeld(x, y);
+        if (IsScrolling.Value && scrollbarFrame is { } frame)
+        {
+            var progress = VerticalScrollbar.ProgressAt(frame, y);
+            rowsScrolled.Value = (int)Math.Round(progress * MaxScroll);
+        }
+    }
+
+    public override void releaseLeftClick(int x, int y)
+    {
+        base.releaseLeftClick(x, y);
+        IsScrolling.Value = false;
     }
 
     public override void Render(ref DrawableBuilder UI)
@@ -70,9 +85,6 @@ internal class GridMenu(
         {
             menuHeight += 64;
         }
-
-        // var topLeft = Utility.getTopLeftPositionForCenteringOnScreen(menuWidth, menuHeight);
-        // var Bounds = new Rectangle((int)topLeft.X, (int)topLeft.Y, menuWidth, menuHeight);
 
         UI += Game1.fadeToBlackRect.MultiplyColor(Color.Black * 0.75f);
         using (UI.Group(Rectangle.CenteredInside(UI.Frame, width: menuWidth, height: menuHeight)))
@@ -91,7 +103,7 @@ internal class GridMenu(
                     {
                         Texture = VisualTheme.ItemRowBackgroundSprite,
                         Color =
-                            (this.hovered.Value == item && !IsScrolling)
+                            (ReferenceEquals(this.hovered.Value, item) && !IsScrolling)
                                 ? VisualTheme.ItemRowBackgroundHoverColor
                                 : Color.White,
                         DrawShadow = false,
@@ -112,7 +124,7 @@ internal class GridMenu(
                         };
                     }
 
-                    UI += new FocusHandlerLayoutClass<FocusElement>(Focus, new FocusElement.InGrid(coord))
+                    UI += new FocusHandlerLayout<FocusElement?>(Focus, new FocusElement.InGrid(coord))
                     {
                         OnUnhandledMove = (direction) => snapBehavior(direction, coord),
                     };
@@ -130,19 +142,10 @@ internal class GridMenu(
                 }
             }
 
-            // using (var Column = new VStack(UI))
-            // {
-            //     using (Column.Item(1)) { }
-
-            //     using (Column.Item(1)) { }
-
-            //     using (Column.Item(1)) { }
-            // }
-
-            if (items.Count > gridSize.Count)
+            scrollbarFrame = null;
+            if (HasScrollbar)
             {
-                var scrollProgress =
-                    VirtualRows == 0 ? 0 : Math.Clamp((float)rowsScrolled.Value / (VirtualRows - gridSize.Rows), 0, 1);
+                var scrollProgress = MaxScroll == 0 ? 0 : Math.Clamp((float)rowsScrolled.Value / MaxScroll, 0, 1);
                 var frame =
                     new Rectangle(
                         x: UI.Frame.X + UI.Frame.Width + 16,
@@ -150,15 +153,10 @@ internal class GridMenu(
                         width: 48,
                         height: UI.Frame.Height
                     ) - new Padding(vertical: 16);
+                scrollbarFrame = frame;
 
                 UI += new VerticalScrollbar(Progress: scrollProgress)
                 {
-                    // Focus = FocusElement.InScrollbar.Lens(Focus),
-                    // Focus = new InScrollbarLens(Focus),
-                    // Focus = new PrismStateStruct<FocusElement, VerticalScrollbar.FocusElement>(
-                    //     Focus,
-                    //     FocusElement.InScrollbar.Prism
-                    // ),
                     Focus = FocusElement.InScrollbar.Prism.ZoomStruct(Focus),
                     OnUpClick = this.upArrowPressed,
                     OnDownClick = this.downArrowPressed,
@@ -168,14 +166,13 @@ internal class GridMenu(
                     },
                     OnUnhandledMove = (from, direction) =>
                     {
-                        Console.Log($"Unhandled move from scrollbar {direction}");
-                        var gridCoords = gridSize.Coords();
                         if (direction is Direction.Left)
                         {
                             var startindex = from switch
                             {
                                 VerticalScrollbar.FocusElement.UpArrow => gridSize.Columns - 1,
-                                VerticalScrollbar.FocusElement.Thumb => (gridSize.Rows / 2) * (gridSize.Columns - 1),
+                                VerticalScrollbar.FocusElement.Thumb => ((gridSize.Rows / 2) * gridSize.Columns)
+                                    + (gridSize.Columns - 1),
                                 VerticalScrollbar.FocusElement.DownArrow => gridSize.Count - 1,
                             };
 
@@ -188,13 +185,13 @@ internal class GridMenu(
                 }.Frame(frame);
             }
 
-            if (hovered?.Value?.DisplayName is { } displayName)
+            if (hovered.Value?.DisplayName is { } displayName)
             {
                 UI += new StringWithScrollCenteredAt(displayName, "").At(x: UI.Frame.Width / 2, y: UI.Frame.Height);
             }
         }
 
-        if (this.hovered?.Value?.HoverText is { } hoverText)
+        if (this.hovered.Value?.HoverText is { } hoverText)
         {
             UI += new HoverText(hoverText);
         }
@@ -209,52 +206,34 @@ internal class GridMenu(
 
     public void ScrollTo(int index)
     {
-        if (index >= items.Count)
+        if (index < 0 || index >= items.Count)
         {
             return;
         }
 
-        var row = Math.Min(
-            /// Row we want to see
-            index / gridSize.Columns,
-            /// Last scrollable row
-            VirtualRows - gridSize.Rows
-        );
+        /// The row we want to see, but no further than the last scrollable row
+        var row = Math.Clamp(index / gridSize.Columns, 0, MaxScroll);
         rowsScrolled.Value = row;
 
-        var indexRelativeToRow = index - (row * gridSize.Columns);
-        if (gridSize.Coords().ElementAtOrDefault(indexRelativeToRow) is { } coord)
+        if (Game1.options.SnappyMenus)
         {
-            if (Game1.options.SnappyMenus)
-            {
-                // var coord = gridSize.PositionForIndex(indexRelativeToRow);
-                if (gridSize.Coords().Contains(coord))
-                {
-                    Focus.Value = new FocusElement.InGrid(coord);
-                }
-                else
-                {
-                    Focus.Value = new FocusElement.InGrid((0, 0));
-                }
-            }
+            var indexRelativeToRow = index - (row * gridSize.Columns);
+            Focus.Value = new FocusElement.InGrid(gridSize.PositionForIndex(indexRelativeToRow));
         }
     }
 
     void snapBehavior(Direction direction, (int column, int row) coords)
     {
         var (column, row) = coords;
-        var index = (row * gridSize.Columns) + row;
+        var index = (row * gridSize.Columns) + column;
 
         var isFirstRow = row == 0;
         var isLastRow = row + 1 == gridSize.Rows;
 
-        var isFirstColumn = column == 0;
         var isLastColumn = column + 1 == gridSize.Columns;
 
         var canScrollMore = rowsScrolled.Value + gridSize.Rows < VirtualRows;
         var itemsScrolled = rowsScrolled.Value * gridSize.Columns;
-
-        var gridCoords = gridSize.Coords();
 
         switch (direction)
         {
@@ -263,17 +242,21 @@ internal class GridMenu(
                     if (isLastRow && canScrollMore)
                     {
                         rowsScrolled.Value++;
+                        /// The last row might not be full, so don't leave focus on an empty cell
+                        var newItemsScrolled = rowsScrolled.Value * gridSize.Columns;
+                        if (newItemsScrolled + index >= items.Count)
+                        {
+                            Focus.Value = new FocusElement.InGrid(
+                                gridSize.PositionForIndex(items.Count - 1 - newItemsScrolled)
+                            );
+                        }
                     }
-                    else if (itemsScrolled + index + gridSize.Columns < items.Count)
+                    else if (!isLastRow && itemsScrolled + index + gridSize.Columns < items.Count)
                     {
                         if (Game1.options.SnappyMenus)
                         {
                             Focus.Value = new FocusElement.InGrid((column, row + 1));
                         }
-                    }
-                    else
-                    {
-                        /// Do something at the bottom of the bottom?
                     }
                     break;
                 }
@@ -283,36 +266,34 @@ internal class GridMenu(
                     {
                         rowsScrolled.Value--;
                     }
-                    else if (itemsScrolled + index - gridSize.Columns >= 0)
+                    else if (!isFirstRow)
                     {
                         if (Game1.options.SnappyMenus)
                         {
                             Focus.Value = new FocusElement.InGrid((column, row - 1));
                         }
                     }
-                    else
-                    {
-                        /// Do something at the top of the top?
-                    }
                     break;
                 }
             case Direction.Left:
                 {
-                    var to = (column - 1, row);
-                    if (gridCoords.Contains(to))
+                    if (column > 0)
                     {
-                        Focus.Value = new FocusElement.InGrid(to);
+                        Focus.Value = new FocusElement.InGrid((column - 1, row));
                     }
                     break;
                 }
             case Direction.Right:
                 {
-                    var to = (column + 1, row);
-                    if (gridCoords.Contains(to))
+                    if (!isLastColumn && itemsScrolled + index + 1 < items.Count)
                     {
-                        Focus.Value = new FocusElement.InGrid(to);
+                        Focus.Value = new FocusElement.InGrid((column + 1, row));
                     }
-                    else if (row + (1 / gridSize.Rows) > 0.5)
+                    else if (!HasScrollbar)
+                    {
+                        /// Nothing to the right
+                    }
+                    else if ((row + 1) / (float)gridSize.Rows > 0.5)
                     {
                         Focus.Value = new FocusElement.InScrollbar(VerticalScrollbar.FocusElement.DownArrow);
                     }
@@ -335,7 +316,6 @@ internal class GridMenu(
         rowsScrolled.Value--;
     }
 
-    // [Union]
     public closed record FocusElement
     {
         [Dral.Optics.Generate.Prism]
@@ -369,14 +349,6 @@ static class IPrismExtensions
         public IState<Inner?> asState() => this;
     }
 
-    // extension<From, To>(IPrism<From, To> prism) where To: class
-    // {
-    //     public IState<To?> ZoomClass(IState<From?> outerState)
-    //     {
-    //         return new PrismStateStruct<From, To>(outerState, prism);
-    //     }
-    // }
-
     extension<From, To>(IPrism<From, To> prism)
         where To : struct
     {
@@ -385,86 +357,4 @@ static class IPrismExtensions
             return new PrismStateStruct<From, To>(outerState, prism);
         }
     }
-}
-
-// ////////////////////////////////////////////////////////////
-
-// [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct)]
-// public class GenerateLensesAttribute : Attribute { }
-
-// public interface IPrism<Outer, Inner>
-// {
-//     public bool TryDowncast(Outer outer, [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out Inner inner);
-//     public Outer Upcast(Inner inner);
-// }
-
-// class Prism : IPrism<FocusElement, int>
-// {
-//     public bool TryDowncast(FocusElement outer, [MaybeNullWhen(false)] out int inner)
-//     {
-//         if (outer is FocusElement.InScrollbar(var x))
-//         {
-//             inner = x;
-//             return true;
-//         }
-//         else
-//         {
-//             inner = default;
-//             return false;
-//         }
-//     }
-
-//     public FocusElement Upcast(int inner) => new FocusElement.InScrollbar(inner);
-// }
-
-// public delegate bool TryDowncaster<Outer, Inner>(Outer outer, [MaybeNullWhen(false)] out Inner value);
-
-// public class Prism<Outer, Inner>(TryDowncaster<Outer, Inner> tryDowncast, Func<Inner, Outer> upcast)
-//     : IPrism<Outer, Inner>
-// {
-//     public bool TryDowncast(Outer outer, [MaybeNullWhen(false)] out Inner inner) => tryDowncast(outer, out inner);
-
-//     public Outer Upcast(Inner inner) => upcast(inner);
-// }
-
-// public abstract record FocusElement
-// {
-//     public record InScrollbar(int focusElement) : FocusElement;
-
-//     public record InGrid((int column, int row) Element) : FocusElement;
-// }
-
-// static class OpticsExtensions
-// {
-//     class Prism : IPrism<FocusElement, int>
-//     {
-//         public bool TryDowncast(FocusElement outer, out int inner)
-//         {
-//             if (outer is FocusElement.InScrollbar(var x))
-//             {
-//                 inner = x;
-//                 return true;
-//             }
-//             else
-//             {
-//                 inner = default;
-//                 return false;
-//             }
-//         }
-
-//         public FocusElement Upcast(int inner) => new FocusElement.InScrollbar(inner);
-//     }
-
-//     extension(FocusElement.InScrollbar target)
-//     {
-//         public IPrism<FocusElement, int> Lens => new Prism();
-//     }
-// }
-
-public abstract record FocusElement
-{
-    [Dral.Optics.Generate.Prism]
-    public record InScrollbarr2222444(int focusElement) : FocusElement { }
-
-    public record InGrid((int column, int row) Element) : FocusElement;
 }

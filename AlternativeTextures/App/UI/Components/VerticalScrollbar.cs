@@ -2,6 +2,7 @@ using System;
 using Dral.Sprites;
 using Incubator;
 using Incubator.MonoGame;
+using Microsoft.Xna.Framework;
 using StardewValley.Menus;
 
 namespace AlternativeTextures.App.UI;
@@ -23,12 +24,35 @@ internal record VerticalScrollbar(float Progress) : ILayout
         DownArrow,
     }
 
+    const int ArrowWidth = 44;
+    const int ArrowHeight = 48;
+    const int TrackWidth = 24;
+    const int ThumbHeight = 40;
+
+    /// The frame of the track the thumb moves in, given the frame the scrollbar is rendered in.
+    static Rectangle TrackFrame(Rectangle frame)
+    {
+        var centered = Geometry.Centered(frame, ArrowWidth);
+        return Geometry.Centered(centered - new Padding(top: ArrowHeight + 12, bottom: ArrowHeight + 12), TrackWidth);
+    }
+
+    /// The progress (0..1) at which the thumb would be centered on `y`,
+    /// given the frame the scrollbar is rendered in. Used for dragging the thumb.
+    public static float ProgressAt(Rectangle frame, int y)
+    {
+        var track = TrackFrame(frame);
+        var moveableHeight = track.Height - ThumbHeight;
+        if (moveableHeight <= 0)
+            return 0;
+        return Math.Clamp((y - track.Y - (ThumbHeight / 2f)) / moveableHeight, 0f, 1f);
+    }
+
     public void Render(ref DrawableBuilder UI)
     {
-        var currentFocus = Focus?.Value;
-        using (UI.Group(Geometry.Centered(UI.Frame, 44)))
+        var track = TrackFrame(UI.Frame);
+        using (UI.Group(Geometry.Centered(UI.Frame, ArrowWidth)))
         {
-            using (UI.Group(new(x: UI.Frame.X, y: UI.Frame.Y, width: 44, height: 48)))
+            using (UI.Group(new(x: UI.Frame.X, y: UI.Frame.Y, width: ArrowWidth, height: ArrowHeight)))
             {
                 UI += VisualTheme.ScrollUpSprite;
 
@@ -41,22 +65,21 @@ internal record VerticalScrollbar(float Progress) : ILayout
                     },
                 };
 
-                UI += new FocusHandlerLayoutStruct<FocusElement>(Focus, FocusElement.UpArrow)
+                UI += new FocusHandlerLayout<FocusElement?>(Focus, FocusElement.UpArrow)
                 {
                     DownNeighbour = FocusElement.Thumb,
                     OnUnhandledMove = (direction) => OnUnhandledMove?.Invoke(FocusElement.UpArrow, direction),
                 };
             }
 
-            var frame2 = UI.Frame - new Padding(top: 48 + 12, bottom: 48 + 12);
-            using (UI.Group(Geometry.Centered(frame2, 24)))
+            using (UI.Group(track))
             {
                 UI += new TextureBox(VisualTheme.ScrollBarBackSprite);
 
-                var moveableHeight = UI.Frame.Height - 40;
+                var moveableHeight = UI.Frame.Height - ThumbHeight;
                 var scrollbarY = moveableHeight * Progress;
 
-                using (UI.Group(new(x: UI.Frame.X, y: UI.Frame.Y + (int)scrollbarY, width: 24, height: 40)))
+                using (UI.Group(new(x: UI.Frame.X, y: UI.Frame.Y + (int)scrollbarY, width: TrackWidth, height: ThumbHeight)))
                 {
                     UI += VisualTheme.ScrollBarFrontSprite;
 
@@ -69,7 +92,7 @@ internal record VerticalScrollbar(float Progress) : ILayout
                         },
                     };
 
-                    UI += new FocusHandlerLayoutStruct<FocusElement>(Focus, FocusElement.Thumb)
+                    UI += new FocusHandlerLayout<FocusElement?>(Focus, FocusElement.Thumb)
                     {
                         UpNeighbour = FocusElement.UpArrow,
                         DownNeighbour = FocusElement.DownArrow,
@@ -78,7 +101,7 @@ internal record VerticalScrollbar(float Progress) : ILayout
                 }
             }
 
-            using (UI.Group(new(x: UI.Frame.X, y: UI.Frame.Y + UI.Frame.Height - 48, width: 44, height: 48)))
+            using (UI.Group(new(x: UI.Frame.X, y: UI.Frame.Y + UI.Frame.Height - ArrowHeight, width: ArrowWidth, height: ArrowHeight)))
             {
                 UI += VisualTheme.ScrollDownSprite;
 
@@ -91,7 +114,7 @@ internal record VerticalScrollbar(float Progress) : ILayout
                     },
                 };
 
-                UI += new FocusHandlerLayoutStruct<FocusElement>(Focus, FocusElement.DownArrow)
+                UI += new FocusHandlerLayout<FocusElement?>(Focus, FocusElement.DownArrow)
                 {
                     UpNeighbour = FocusElement.Thumb,
                     OnUnhandledMove = (direction) => OnUnhandledMove?.Invoke(FocusElement.DownArrow, direction),

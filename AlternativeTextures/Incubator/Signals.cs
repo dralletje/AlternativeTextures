@@ -112,7 +112,7 @@ public class State<T>(T initialValue) : ISignal<T>, IState<T>
     public static implicit operator T(State<T> w) => w.Value;
 }
 
-public class Computed<T>(Func<T> compute) : ISignal<T>
+public class Computed<T>(Func<T> compute) : ISignal<T>, IDisposable
 {
     private readonly Func<T> _compute = compute;
     private readonly Dictionary<object, Action> _subscribers = [];
@@ -126,15 +126,19 @@ public class Computed<T>(Func<T> compute) : ISignal<T>
             ReactiveContext.Track(this);
             if (_stale)
             {
-                foreach (var dep in _deps)
-                    dep.Unsubscribe(this);
-                _deps.Clear();
+                UnsubscribeFromDeps();
 
                 var prev = ReactiveContext.Current;
-                ReactiveContext.Current = (this, MarkStale, _deps);
-                field = _compute();
-                ReactiveContext.Current = prev;
-                _stale = false;
+                try
+                {
+                    ReactiveContext.Current = (this, MarkStale, _deps);
+                    field = _compute();
+                    _stale = false;
+                }
+                finally
+                {
+                    ReactiveContext.Current = prev;
+                }
             }
             return field;
         }
@@ -149,55 +153,101 @@ public class Computed<T>(Func<T> compute) : ISignal<T>
             sub();
     }
 
-    public void Subscribe(object owner, Action cb) => _subscribers[owner] = cb;
-
-    public void Unsubscribe(object owner) => _subscribers.Remove(owner);
-
-    public static implicit operator T(Computed<T> w) => w.Value;
-}
-
-public class Watcher<T>
-{
-    private readonly Func<T> _action;
-    private readonly HashSet<ISignalBase> _deps = [];
-    public bool HasChanges { get; private set; }
-    public T Value;
-
-    public Watcher(Func<T> action)
-    {
-        _action = action;
-        Value = Run();
-    }
-
-    public T Run()
+    private void UnsubscribeFromDeps()
     {
         foreach (var dep in _deps)
             dep.Unsubscribe(this);
         _deps.Clear();
+    }
+
+    public void Subscribe(object owner, Action cb) => _subscribers[owner] = cb;
+
+    public void Unsubscribe(object owner) => _subscribers.Remove(owner);
+
+    /// Unsubscribes from everything this computed depends on.
+    /// Reading <see cref="Value"/> afterwards recomputes (and resubscribes).
+    public void Dispose()
+    {
+        UnsubscribeFromDeps();
+        _stale = true;
+    }
+
+    public static implicit operator T(Computed<T> w) => w.Value;
+}
+
+public class Watcher<T> : IDisposable
+{
+    private readonly Func<T> _action;
+    private readonly Action? _onChange;
+    private readonly HashSet<ISignalBase> _deps = [];
+    public bool HasChanges { get; private set; }
+    public bool IsDisposed { get; private set; }
+    public T Value { get; private set; } = default!;
+
+    /// <param name="onChange">
+    /// Called (synchronously, from inside the setter of the changed signal) when a dependency changes.
+    /// </param>
+    public Watcher(Func<T> action, Action? onChange = null)
+    {
+        _action = action;
+        _onChange = onChange;
+        Run();
+    }
+
+    public T Run()
+    {
+        if (IsDisposed)
+            throw new ObjectDisposedException(GetType().Name);
+
+        UnsubscribeFromDeps();
 
         HasChanges = false;
         var prev = ReactiveContext.Current;
-        ReactiveContext.Current = (this, () => HasChanges = true, _deps);
-        var result = _action();
-        ReactiveContext.Current = prev;
-        return result;
+        try
+        {
+            ReactiveContext.Current = (this, MarkChanged, _deps);
+            Value = _action();
+        }
+        finally
+        {
+            ReactiveContext.Current = prev;
+        }
+        return Value;
+    }
+
+    private void MarkChanged()
+    {
+        HasChanges = true;
+        _onChange?.Invoke();
+    }
+
+    private void UnsubscribeFromDeps()
+    {
+        foreach (var dep in _deps)
+            dep.Unsubscribe(this);
+        _deps.Clear();
+    }
+
+    /// Unsubscribes from all dependencies, so this watcher (and whatever its action captures)
+    /// is no longer kept alive by long-lived signals.
+    public void Dispose()
+    {
+        IsDisposed = true;
+        UnsubscribeFromDeps();
     }
 }
 
-public class Watcher(Action action)
+public class Watcher(Action action) : IDisposable
 {
     private readonly Watcher<bool> watcher = new(() =>
     {
         action();
         return true;
     });
-    public bool HasChanges
-    {
-        get { return watcher.HasChanges; }
-    }
 
-    public void Run()
-    {
-        watcher.Run();
-    }
+    public bool HasChanges => watcher.HasChanges;
+
+    public void Run() => watcher.Run();
+
+    public void Dispose() => watcher.Dispose();
 }

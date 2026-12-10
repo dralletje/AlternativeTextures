@@ -13,14 +13,7 @@ using Incubator.MonoGame;
 
 namespace AlternativeTextures.App.UI;
 
-internal abstract class LayoutMenu()
-    : IClickableMenu(
-        0,
-        0,
-        Game1.graphics.GraphicsDevice.Viewport.Bounds.Width,
-        Game1.graphics.GraphicsDevice.Viewport.Bounds.Height
-    ),
-        ILayout
+internal abstract class LayoutMenu() : IClickableMenu(0, 0, UiBounds.Width, UiBounds.Height), ILayout
 {
     /// Method to be called when all the hover handlers have been called,
     /// and none of them claim the price, so it should reset back to `null` (or default whatever)
@@ -30,27 +23,100 @@ internal abstract class LayoutMenu()
 
     /////////////////////////////////////////
 
-    // Computed<DrawableBuilder.Result> RenderSignal;
+    /// Menus are drawn and receive mouse coordinates in UI space (UI scale applied),
+    /// so lay out in `Game1.uiViewport` like vanilla full-screen menus do, not the raw GraphicsDevice viewport.
+    static Rectangle UiBounds => new(0, 0, Game1.uiViewport.Width, Game1.uiViewport.Height);
+
     Watcher<DrawableBuilder.Result>? RenderWatcher;
     protected DrawableBuilder.Result? RenderResult = null;
+    readonly RenderMemory Memory = new();
+    bool ForceRender = false;
+
+    /// Whether this menu is still shown: as the active menu, a child of it, or a GameMenu page.
+    bool IsStillOpen()
+    {
+        if (Game1.activeClickableMenu is GameMenu gameMenu && gameMenu.GetCurrentPage() == this)
+            return true;
+        for (var menu = Game1.activeClickableMenu; menu is not null; menu = menu.GetChildMenu())
+        {
+            if (menu == this)
+                return true;
+        }
+        return false;
+    }
+
+    /// Unsubscribes the render from all states, so long-lived states (e.g. `Game2.SnappyMenus`)
+    /// don't keep this menu alive. If the menu turns out to still be in use, `update` creates a new watcher.
+    void DisposeRenderWatcher()
+    {
+        RenderWatcher?.Dispose();
+        RenderWatcher = null;
+    }
+
+    /// Called from `exitThisMenu`
+    protected override void cleanupBeforeExit()
+    {
+        base.cleanupBeforeExit();
+        DisposeRenderWatcher();
+    }
+
+    public override void emergencyShutDown()
+    {
+        base.emergencyShutDown();
+        DisposeRenderWatcher();
+    }
+
+    public override void gameWindowSizeChanged(Rectangle oldBounds, Rectangle newBounds)
+    {
+        base.gameWindowSizeChanged(oldBounds, newBounds);
+        UpdateSize();
+    }
+
+    /// Keeps the menu the size of the UI viewport, and re-renders when that changes.
+    void UpdateSize()
+    {
+        var bounds = UiBounds;
+        if (xPositionOnScreen != 0 || yPositionOnScreen != 0 || width != bounds.Width || height != bounds.Height)
+        {
+            xPositionOnScreen = 0;
+            yPositionOnScreen = 0;
+            width = bounds.Width;
+            height = bounds.Height;
+            ForceRender = true;
+        }
+    }
+
+    DrawableBuilder.Result RenderNow()
+    {
+        var builder = new DrawableBuilder(UiBounds, memory: Memory);
+        this.Render(ref builder);
+        return builder.Finish();
+    }
 
     public override void update(GameTime time)
     {
         base.update(time);
+
+        /// `gameWindowSizeChanged` isn't called when only the UI scale changes, so check every update
+        UpdateSize();
+
         if (RenderWatcher is null)
         {
-            RenderWatcher = new(() =>
-            {
-                var builder = new DrawableBuilder(Game1.graphics.GraphicsDevice.Viewport.Bounds);
-                this.Render(ref builder);
-                return builder.Finish();
-            });
+            /// When the menu is replaced without `exitThisMenu` (`Game1.activeClickableMenu = other`),
+            /// the menu gets no callback. So when a state we depend on changes while we're no longer open,
+            /// we unsubscribe right then, instead of staying subscribed (and alive) forever.
+            RenderWatcher = new(
+                RenderNow,
+                onChange: () =>
+                {
+                    if (!IsStillOpen())
+                        DisposeRenderWatcher();
+                }
+            );
+            ForceRender = false;
             RenderResult = RenderWatcher.Value;
-            /// Very first update
-            foreach (var handler in RenderResult?.UpdateHandlers ?? [])
-            {
-                handler(true);
-            }
+            /// Very first update (or the first after being disposed while still in use)
+            RunUpdateHandlers(isFirst: true);
         }
 
         foreach (var handler in RenderResult?.TickHandlers ?? [])
@@ -58,13 +124,21 @@ internal abstract class LayoutMenu()
             handler(time);
         }
 
-        if (RenderWatcher.HasChanges)
+        /// Tick handlers might have closed (and thus disposed) us
+        if (RenderWatcher is not null && (RenderWatcher.HasChanges || ForceRender))
         {
-            foreach (var handler in RenderResult?.UpdateHandlers ?? [])
-            {
-                handler(false);
-            }
+            ForceRender = false;
+            /// Render first, so the update handlers (e.g. focus snapping) see the new frames and elements
             RenderResult = RenderWatcher.Run();
+            RunUpdateHandlers(isFirst: false);
+        }
+    }
+
+    void RunUpdateHandlers(bool isFirst)
+    {
+        foreach (var handler in RenderResult?.UpdateHandlers ?? [])
+        {
+            handler(isFirst);
         }
     }
 
@@ -78,9 +152,11 @@ internal abstract class LayoutMenu()
         }
 
         var point = new Point(x, y);
-        foreach (var handler in RenderResult?.HoverHandlers ?? [])
+        /// Topmost (last registered) first
+        var handlers = RenderResult?.HoverHandlers ?? [];
+        for (var i = handlers.Count - 1; i >= 0; i--)
         {
-            if (handler(point))
+            if (handlers[i](point))
             {
                 return;
             }
@@ -119,9 +195,11 @@ internal abstract class LayoutMenu()
             return;
 
         var point = new Point(x, y);
-        foreach (var handler in RenderResult?.LeftClickHandlers ?? [])
+        /// Topmost (last registered) first
+        var handlers = RenderResult?.LeftClickHandlers ?? [];
+        for (var i = handlers.Count - 1; i >= 0; i--)
         {
-            if (handler(point))
+            if (handlers[i](point))
             {
                 return;
             }
@@ -140,12 +218,7 @@ internal abstract class LayoutMenu()
     {
         if (!Game1.dialogueUp && !Game1.IsFading())
         {
-            // var UI = new DrawableBuilder(Game1.graphics.GraphicsDevice.Viewport.Bounds);
-            new DrawableGroup(RenderResult?.Drawables ?? []).Draw(batch, Game1.graphics.GraphicsDevice.Viewport.Bounds);
-
-            // var builder = new DrawableBuilder(Game1.graphics.GraphicsDevice.Viewport.Bounds, batch);
-            // this.Render(builder);
-            // builder.Finish();
+            new DrawableGroup(RenderResult?.Drawables ?? []).Draw(batch, UiBounds);
         }
     }
 }
