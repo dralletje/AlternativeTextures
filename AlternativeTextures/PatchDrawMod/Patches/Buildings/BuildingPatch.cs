@@ -279,10 +279,11 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
             )
                 return true;
 
-            var textureIdentifier = UniqueTextureIdentifier.FromString(
-                Game1.currentLocation.modData["AlternativeTextureName.Mailbox"],
-                rawVariationIndex
-            );
+            if (
+                Game1.currentLocation.modData.GetValueOrNull("AlternativeTextureName.Mailbox") is not { } mailboxName
+                || UniqueTextureIdentifier.TryFromString(mailboxName, rawVariationIndex) is not { } textureIdentifier
+            )
+                return true;
 
             var textureModel = AlternativeTextures.textureManager.GetTexture(textureIdentifier);
 

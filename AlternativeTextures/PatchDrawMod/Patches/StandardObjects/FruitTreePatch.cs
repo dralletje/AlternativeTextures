@@ -293,7 +293,7 @@ internal class FruitTreePatch(IModHelper modHelper) : PatchTemplate()
         if (
             __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } textureName
             && __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation
-            && UniqueTextureIdentifier.FromString(textureName, variation) is { } textureIdentifier
+            && UniqueTextureIdentifier.TryFromString(textureName, variation) is { } textureIdentifier
         )
         {
             var season = Game1.GetSeasonForLocation(__instance.Location);

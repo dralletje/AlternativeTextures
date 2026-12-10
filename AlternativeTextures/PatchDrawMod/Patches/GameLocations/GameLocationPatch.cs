@@ -112,7 +112,7 @@ internal class GameLocationPatch(IModHelper modHelper) : PatchTemplate()
                 if (
                     obj.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } textureName
                     && obj.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation
-                    && UniqueTextureIdentifier.FromString(textureName, variation) is { } textureIdentifier
+                    && UniqueTextureIdentifier.TryFromString(textureName, variation) is { } textureIdentifier
                 )
                 {
                     if (textureIdentifier.Season != season)
@@ -132,7 +132,7 @@ internal class GameLocationPatch(IModHelper modHelper) : PatchTemplate()
                 if (
                     character.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } textureName
                     && character.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation
-                    && UniqueTextureIdentifier.FromString(textureName, variation) is { } textureIdentifier
+                    && UniqueTextureIdentifier.TryFromString(textureName, variation) is { } textureIdentifier
                 )
                 {
                     if (textureIdentifier.Season != season)
@@ -152,7 +152,7 @@ internal class GameLocationPatch(IModHelper modHelper) : PatchTemplate()
                 if (
                     animal.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } textureName
                     && animal.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation
-                    && UniqueTextureIdentifier.FromString(textureName, variation) is { } textureIdentifier
+                    && UniqueTextureIdentifier.TryFromString(textureName, variation) is { } textureIdentifier
                 )
                 {
                     if (textureIdentifier.Season != season)
@@ -171,7 +171,7 @@ internal class GameLocationPatch(IModHelper modHelper) : PatchTemplate()
                 __instance.IsBuildableLocation()
                 && __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } textureName
                 && __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation
-                && UniqueTextureIdentifier.FromString(textureName, variation) is { } textureIdentifier
+                && UniqueTextureIdentifier.TryFromString(textureName, variation) is { } textureIdentifier
             )
             {
                 if (textureIdentifier.Season != season)

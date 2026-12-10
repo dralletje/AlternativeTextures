@@ -68,7 +68,9 @@ internal class FarmAnimalPatch(IModHelper modHelper) : PatchTemplate()
         )
             return;
 
-        var textureIdentifier = TextureIdentifierWithoutSeason.FromString(texturename, variation);
+        if (TextureIdentifierWithoutSeason.TryFromString(texturename, variation) is not { } textureIdentifier)
+            return;
+
         var season = Game1.GetSeasonForLocation(__instance.currentLocation);
         var withSeason = textureIdentifier.WithSeason(season);
 
