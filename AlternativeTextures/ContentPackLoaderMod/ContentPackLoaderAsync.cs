@@ -26,74 +26,82 @@ static class ContentPackLoaderAsync
         /// Load the packs in parallel
         var parallelTask = Task.Run(() =>
         {
-            var justLoadingStopwatch = Stopwatch.StartNew();
-            var result = Parallel.ForEach(
-                Helper.ContentPacks.GetOwned(),
-                // new ParallelOptions { MaxDegreeOfParallelism = 1 },
-                (contentPack) =>
-                {
-                    var TAG = $"[{contentPack.Manifest.Name}]".Blue();
-                    // Monitor.Log(
-                    //     $"Loading textures from pack: {contentPack.Manifest.Name} {contentPack.Manifest.Version} by {contentPack.Manifest.Author}",
-                    //     LogLevel.Debug
-                    // );
-                    var individualLoadingStopwatch = Stopwatch.StartNew();
-
-                    try
+            try
+            {
+                var justLoadingStopwatch = Stopwatch.StartNew();
+                var result = Parallel.ForEach(
+                    Helper.ContentPacks.GetOwned(),
+                    (contentPack) =>
                     {
-                        var textureModels = LoadPackContents(contentPack.DirectoryPath, contentPack.Manifest).ToList();
-
-                        var shouldBeUnique = textureModels.GroupBy(model =>
-                            (model.Owner, model.ForModel, model.Season)
-                        );
-
-                        foreach (var matches in shouldBeUnique)
+                        try
                         {
-                            var hashset = new HashSet<int>(matches.Select(x => x.Variation));
-                            if (hashset.Count == matches.Count())
+                            var textureModels = LoadPackContents(contentPack.DirectoryPath, contentPack.Manifest)
+                                .ToList();
+
+                            var shouldBeUnique = textureModels.GroupBy(model =>
+                                (model.Owner, model.ForModel, model.Season)
+                            );
+
+                            foreach (var matches in shouldBeUnique)
                             {
-                                foreach (var match in matches)
+                                var duplicateIds = matches
+                                    .GroupBy(x => x.Variation)
+                                    .Where(g => g.Count() > 1)
+                                    .Select(g => g.Key)
+                                    .ToList();
+
+                                if (duplicateIds.Count == 0)
                                 {
-                                    collection.Add(match);
+                                    foreach (var match in matches)
+                                    {
+                                        collection.Add(match);
+                                    }
+                                }
+                                else
+                                {
+                                    Monitor.Log(
+                                        $"Content pack {contentPack.Manifest.Name} defines duplicate variation ids "
+                                            + $"[{string.Join(", ", duplicateIds)}] for {matches.Key.ForModel} "
+                                            + $"(season: {matches.Key.Season}), skipping all {matches.Count()} textures for this model and season.",
+                                        LogLevel.Warn
+                                    );
                                 }
                             }
-                            else
-                            {
-                                // Console.Log($"{matches.Count()} textures found for {matches.Key}, not adding either");
-                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Monitor.Log($"Error loading content pack {contentPack.Manifest.Name}: {ex}", LogLevel.Error);
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        Monitor.Log($"Error loading content pack {contentPack.Manifest.Name}: {ex}", LogLevel.Error);
-                    }
+                );
 
-                    individualLoadingStopwatch.Stop();
-                    // Monitor.Log(
-                    //     $"{TAG} finished loading in {individualLoadingStopwatch.Elapsed.TotalSeconds} seconds",
-                    //     LogLevel.Trace
-                    // );
-                }
-            );
-
-            justLoadingStopwatch.Stop();
-            Monitor.Log($"Ending things: {result} in {justLoadingStopwatch.Elapsed.TotalSeconds}", LogLevel.Trace);
-            collection.CompleteAdding();
+                justLoadingStopwatch.Stop();
+                Monitor.Log($"Ending things: {result} in {justLoadingStopwatch.Elapsed.TotalSeconds}", LogLevel.Trace);
+            }
+            finally
+            {
+                /// Always complete, otherwise the main thread blocks forever on GetConsumingEnumerable
+                collection.CompleteAdding();
+            }
         });
 
         /// Do the last check (and the adding of the textures) in the main thread
         /// because I don't trust textureManager to be thread safe.
         foreach (var textureModel in collection.GetConsumingEnumerable())
         {
-            // var _ = textureModel.Texture;
             textureManager.AddAlternativeTexture(textureModel);
         }
-        collectiveLoadingStopwatch.Stop();
 
-        // Monitor.Log(
-        //     $"Finished loading all content packs in {collectiveLoadingStopwatch.Elapsed.TotalSeconds} seconds",
-        //     LogLevel.Trace
-        // );
+        try
+        {
+            parallelTask.Wait();
+        }
+        catch (Exception ex)
+        {
+            Monitor.Log($"Error while loading content packs: {ex}", LogLevel.Error);
+        }
+
+        collectiveLoadingStopwatch.Stop();
         Console.Log($"Finished loading all content packs in {collectiveLoadingStopwatch.Elapsed.TotalSeconds} seconds");
 
         // Clear the wallpaper / flooring cache
@@ -109,21 +117,16 @@ static class ContentPackLoaderAsync
     }
 
     internal static IEnumerable<AlternativeTextureModel> LoadPackContents(
-        // IContentPack contentPack,
         string contentPackRootFolder,
         IManifest contentPackManifest
     )
     {
-        // var contentPackRootFolder = contentPack.DirectoryPath;
-        // var contentPackName = contentPack.Manifest.Name;
-
         var texturesRootFolder = Path.Combine(contentPackRootFolder, "Textures");
         var textureFolders = new DirectoryInfo(texturesRootFolder).GetDirectories("*", SearchOption.AllDirectories);
 
         if (textureFolders.Length == 0)
             throw new ContentPackException("No folders found inside content pack");
 
-        // var mutable_TextureModels = new List<AlternativeTextureModel>();
         var mutable_files = new List<TextureGroup>();
         var TAG = $"[{contentPackManifest.Name}]".Blue();
 
@@ -146,8 +149,6 @@ static class ContentPackLoaderAsync
                 var file =
                     JsonConvert.DeserializeObject<AlternativeTextureFile>(text)
                     ?? throw new ContentPackTextureException("Couldn't parse texture.json");
-
-                // Console.Log($"Extra: {file.Extra}");
 
                 var ids = file.ItemId is null ? file.CollectiveIds : [.. file.CollectiveIds, file.ItemId];
                 var names = file.ItemName is null ? file.CollectiveNames : [.. file.CollectiveNames, file.ItemName];
@@ -214,16 +215,19 @@ static class ContentPackLoaderAsync
                         ? Enumerable.Range(0, file.Variations).Select(index => new VariationFromFile() { Id = index })
                         : file.ManualVariations;
 
-                var textureVariations = File.Exists(Path.Combine(textureFolder.FullName, "texture.png"))
-                    ? LoadTexturesFromSingleFile(file, textureFolder.FullName)
-                    : LoadTexturesFromMultipleFiles(file, textureFolder.FullName);
+                /// Materialized once, so every model/season shares the same decoded `ImageBytes`
+                /// instead of re-reading and re-decoding the PNG for each of them.
+                var textureVariations = (
+                    File.Exists(Path.Combine(textureFolder.FullName, "texture.png"))
+                        ? LoadTexturesFromSingleFile(file, textureFolder.FullName)
+                        : LoadTexturesFromMultipleFiles(file, textureFolder.FullName)
+                ).ToList();
 
                 /// Not checking now if there are more `textureVariations` than there are `variations`,
                 /// but that might something we might want to add
-                var variationCombination = Enumerable.Zip(variations, textureVariations);
+                var variationCombination = Enumerable.Zip(variations, textureVariations).ToList();
 
-                /// Add `null` as a Season when no season are defined
-                /// (Could also add all the seasons, but that feels a bit extreme)
+                /// When no seasons are defined, the texture applies to all seasons
                 var seasons =
                     file.Seasons.Count == 0 ? [Season.Spring, Season.Summer, Season.Fall, Season.Winter] : file.Seasons;
 
@@ -237,7 +241,7 @@ static class ContentPackLoaderAsync
                             if (texture.Height <= 0)
                                 throw new ContentPackException($"[{relativeFolderName}] Texture height <= 0 {texture}");
                             if (texture.Width <= 0)
-                                throw new ContentPackException($"[{relativeFolderName}] Texture height <= 0 {texture}");
+                                throw new ContentPackException($"[{relativeFolderName}] Texture width <= 0 {texture}");
 
                             mutable_TextureModels.Add(
                                 new AlternativeTextureModel()
@@ -260,7 +264,7 @@ static class ContentPackLoaderAsync
                                     Keywords = [.. file.Keywords, .. variation.Keywords, contentPackManifest.UniqueID],
 
                                     IgnoreBuildingColorMask = file.IgnoreBuildingColorMask,
-                                    // Animation = file.Animation,
+                                    /// TODO: `file.Animation` is not loaded yet
                                 }
                             );
                         }
@@ -330,7 +334,6 @@ static class ContentPackLoaderAsync
                             $"{TAG} provided colliding textures for {group.Key.ToString().Green()}.".BrightBlack(),
                             LogLevel.Warn
                         );
-                        // Monitor.Log(PrettyPrint.InspectFormat($"{(file1, file2)}"), LogLevel.Info);
                     }
 
                     break;
@@ -345,24 +348,12 @@ static class ContentPackLoaderAsync
         }
     }
 
-    static IEnumerable<int> Infinite()
-    {
-        var i = 0;
-        while (true)
-            yield return i++;
-    }
-
     internal static IEnumerable<ImageBytes> LoadTexturesFromSingleFile(
         AlternativeTextureFile textureFile,
         string textureFolderPath
     )
     {
         var filePath = Path.Combine(textureFolderPath, "texture.png");
-        // Load in the single vertical texture
-        // var tilesheetPath = contentPack
-        //     .ModContent.GetInternalAssetName(Path.Combine(textureFolderPath, "texture.png"))
-        //     .Name;
-        // var texture = contentPack.ModContent.Load<Texture2D>(tilesheetPath);
 
         using var stream = File.OpenRead(filePath);
         using var bitmap =
@@ -390,7 +381,10 @@ static class ContentPackLoaderAsync
                     yield return LoadSubtextureSync(
                         bitmap,
                         new SKRectI(left: left, top: top, right: left + 32, bottom: top + 32),
-                        new(left: 0, top: 0, right: 256, bottom: bitmap.Height)
+                        /// Each floor is registered as its own `ModWallpaperOrFlooring` with `Count = 1`,
+                        /// so only index 0 (the top-left 32x32 cell) is ever used. Keep the sheet 256 wide
+                        /// so tile index math for index 0 matches a vanilla-shaped (16 tiles wide) sheet.
+                        new(left: 0, top: 0, right: 256, bottom: 32)
                     );
                 }
             }
@@ -405,7 +399,10 @@ static class ContentPackLoaderAsync
                     yield return LoadSubtextureSync(
                         bitmap,
                         new SKRectI(left: left, top: top, right: left + 16, bottom: top + 48),
-                        new(left: 0, top: 0, right: 256, bottom: bitmap.Height)
+                        /// Each wallpaper is registered as its own `ModWallpaperOrFlooring` with `Count = 1`,
+                        /// so only index 0 (the top-left 16x48 cell) is ever used. Keep the sheet 256 wide
+                        /// so tile index math for index 0 matches a vanilla-shaped (16 tiles wide) sheet.
+                        new(left: 0, top: 0, right: 256, bottom: 48)
                     );
                 }
             }
@@ -416,12 +413,8 @@ static class ContentPackLoaderAsync
         }
         else
         {
-            /// We are going to split soley based on the given TextureWidth and TextureHeight
-            /// TODO I guess not, this seems to be part of the deal somehow...
-            // if (texture.Width != textureFile.TextureWidth)
-            //     throw new ContentPackTextureException(
-            //         $"Texture file has different width than provided TextureWidth (defined: {textureFile.TextureWidth}, actual: {texture.Width})"
-            //     );
+            /// We split solely based on the given TextureHeight,
+            /// the image width is not checked against TextureWidth.
 
             if (bitmap.Height % textureFile.TextureHeight != 0)
                 throw new ContentPackTextureException(
@@ -445,26 +438,6 @@ static class ContentPackLoaderAsync
         }
     }
 
-    // internal static SKBitmap FlattenDecorationTexture(SKBitmap source, SKRectI sourceRect)
-    // {
-    //     var target = new SKBitmap(256, source.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
-    //     target.Erase(SKColors.Transparent);
-
-    //     using var canvas = new SKCanvas(target);
-    //     var destRect = new SKRectI(0, 0, sourceRect.Width, sourceRect.Height);
-    //     canvas.DrawBitmap(source, sourceRect, destRect);
-    //     return target;
-    // }
-
-    // internal static SKBitmap ExtractSubSprite(SKBitmap source, SKRectI sourceRect)
-    // {
-    //     var target = new SKBitmap(sourceRect.Height, source.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
-    //     using var canvas = new SKCanvas(target);
-    //     var destRect = new SKRectI(0, 0, sourceRect.Width, sourceRect.Height);
-    //     canvas.DrawBitmap(source, sourceRect, destRect);
-    //     return target;
-    // }
-
     public static ImageBytes LoadSubtextureSync(SKBitmap source, SKRectI sourceRect, SKRectI? destinationSize = null)
     {
         var targetInfo = new SKImageInfo(
@@ -483,7 +456,7 @@ static class ContentPackLoaderAsync
         var destRect = new SKRect(0, 0, sourceRect.Width, sourceRect.Height);
         canvas.DrawBitmap(source, sourceRect, destRect);
 
-        // 6. Extract the perfectly formatted byte array
+        // Extract the perfectly formatted byte array
         return new ImageBytes()
         {
             Bytes = targetBitmap.Bytes,
@@ -520,12 +493,9 @@ static class ContentPackLoaderAsync
                 SKBitmap.Decode(stream)
                 ?? throw new ContentPackTextureException($"This doesn't seem to be a valid PNG image.");
 
-            yield return new ImageBytes()
-            {
-                Bytes = bitmap.Bytes,
-                Width = bitmap.Width,
-                Height = bitmap.Height,
-            };
+            /// `SKBitmap.Decode` uses the platform color type (usually BGRA8888),
+            /// so convert to the RGBA8888 + Premul layout MonoGame expects.
+            yield return LoadSubtextureSync(bitmap, new SKRectI(0, 0, bitmap.Width, bitmap.Height));
         }
     }
 }
