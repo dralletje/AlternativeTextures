@@ -50,7 +50,15 @@ public record Sprite : ISprite
     /// Bounds are a pure function of <see cref="Parts"/>, so they are computed once whenever
     /// Parts is set (also through <c>with</c>). Because children cache their bounds too,
     /// this is linear in the size of the tree instead of exponential in its depth.
+    ///
+    /// Two kinds, like CSS layout vs. transforms:
+    /// - <see cref="bounds"/> (layout) ignores rotation, so an animated rotation (e.g. a shaking
+    ///   sapling) doesn't change the sprite's size or position when drawn into a rectangle.
+    ///   The rotated sprite may overflow its layout box a little.
+    /// - <see cref="visualBounds"/> includes rotation: everything that actually gets drawn.
+    ///   Used where nothing may be cut off, e.g. <c>Flatten</c>.
     private readonly Rectangle bounds;
+    private readonly Rectangle visualBounds;
 
     public ImmutableArray<SpritePart> Parts
     {
@@ -58,7 +66,8 @@ public record Sprite : ISprite
         init
         {
             field = value.IsDefault ? ImmutableArray<SpritePart>.Empty : value;
-            bounds = ComputeBounds(field);
+            bounds = ComputeBounds(field, includeRotation: false);
+            visualBounds = ComputeBounds(field, includeRotation: true);
         }
     }
 
@@ -90,23 +99,50 @@ public record Sprite : ISprite
                 .ToImmutableArray()
         );
 
+    /// Rotate around <paramref name="origin"/>.
+    ///
+    /// Each part is re-expressed as "placed at the pivot, rotating around the pivot in its own
+    /// coordinates" instead of moving its position along a circle. Drawing is identical either way,
+    /// but this way the layout bounds (which ignore rotation, see <see cref="GetBounds"/>) don't
+    /// move or change size, so e.g. a shaking sapling stays put in its layout box.
     public Sprite Rotate(float angle, Vector2 origin)
     {
-        var (sin, cos) = MathF.SinCos(angle);
         return new(
             Parts
                 .Select(p =>
-                    p with
+                {
+                    /// The part draws as `Position + R(Rotation)((c - Origin) * Scale)`.
+                    /// Moving Position to the pivot means shifting Origin by the old offset,
+                    /// expressed in the part's own (unrotated, unscaled) coordinates.
+                    if (p.Scale.X == 0f || p.Scale.Y == 0f)
+                        return RotatePartPosition(p, angle, origin);
+
+                    var (sin, cos) = MathF.SinCos(-p.Rotation);
+                    var offset = p.Position - origin;
+                    var localOffset = new Vector2((offset.X * cos) - (offset.Y * sin), (offset.X * sin) + (offset.Y * cos));
+                    return p with
                     {
-                        Position = new(
-                            ((p.Position.X - origin.X) * cos) - ((p.Position.Y - origin.Y) * sin) + origin.X,
-                            ((p.Position.X - origin.X) * sin) + ((p.Position.Y - origin.Y) * cos) + origin.Y
-                        ),
+                        Position = origin,
+                        Origin = p.Origin - (localOffset / p.Scale),
                         Rotation = p.Rotation + angle,
-                    }
-                )
+                    };
+                })
                 .ToImmutableArray()
         );
+    }
+
+    /// Fallback for degenerate (zero) scales: rotate the part's position around the pivot.
+    static SpritePart RotatePartPosition(SpritePart p, float angle, Vector2 origin)
+    {
+        var (sin, cos) = MathF.SinCos(angle);
+        return p with
+        {
+            Position = new(
+                ((p.Position.X - origin.X) * cos) - ((p.Position.Y - origin.Y) * sin) + origin.X,
+                ((p.Position.X - origin.X) * sin) + ((p.Position.Y - origin.Y) * cos) + origin.Y
+            ),
+            Rotation = p.Rotation + angle,
+        };
     }
 
     public Sprite MultiplyColor(Color color) =>
@@ -147,7 +183,7 @@ public record Sprite : ISprite
         );
     }
 
-    private static Rectangle ComputeBounds(ImmutableArray<SpritePart> parts)
+    private static Rectangle ComputeBounds(ImmutableArray<SpritePart> parts, bool includeRotation)
     {
         if (parts.Length == 0)
             return Rectangle.Empty;
@@ -158,10 +194,12 @@ public record Sprite : ISprite
             maxY = float.MinValue;
         foreach (var p in parts)
         {
-            var childBounds = p.Drawable.GetBounds();
-            var (sin, cos) = MathF.SinCos(p.Rotation);
+            var childBounds = includeRotation ? p.Drawable.GetVisualBounds() : p.Drawable.GetBounds();
+            var rotation = includeRotation ? p.Rotation : 0f;
+            var (sin, cos) = MathF.SinCos(rotation);
 
             /// Transform the corners of the child's bounds the same way Draw does
+            /// (without the rotation for layout bounds)
             Span<Vector2> corners =
             [
                 new(childBounds.Left, childBounds.Top),
@@ -173,7 +211,7 @@ public record Sprite : ISprite
             {
                 var rel = (corner - p.Origin) * p.Scale;
                 var point =
-                    p.Rotation == 0f
+                    rotation == 0f
                         ? p.Position + rel
                         : p.Position + new Vector2((rel.X * cos) - (rel.Y * sin), (rel.X * sin) + (rel.Y * cos));
 
@@ -187,6 +225,8 @@ public record Sprite : ISprite
     }
 
     public virtual Rectangle GetBounds() => bounds;
+
+    public virtual Rectangle GetVisualBounds() => visualBounds;
 
     public int Height => GetBounds().Height;
     public int Width => GetBounds().Width;

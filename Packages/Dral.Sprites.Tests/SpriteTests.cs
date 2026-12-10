@@ -235,11 +235,46 @@ public class BoundsTests
     }
 
     [Fact]
-    public void SpriteBoundsIncludeRotation()
+    public void RotationOnlyAffectsVisualBounds()
     {
         var sprite = Part(new(0, 0, 4, 2), Vector2.Zero).Rotate(MathF.PI / 2, Vector2.Zero);
+        /// Layout ignores rotation, like a CSS transform
+        Assert.Equal(new Rectangle(0, 0, 4, 2), sprite.GetBounds());
         /// (4 x 2) rotated a quarter turn around (0, 0) spans x -2..0, y 0..4
-        Assert.Equal(new Rectangle(-2, 0, 2, 4), sprite.GetBounds());
+        Assert.Equal(new Rectangle(-2, 0, 2, 4), sprite.GetVisualBounds());
+    }
+
+    [Fact]
+    public void RotatingAroundAPivotKeepsTheLayoutBoxInPlace()
+    {
+        /// Like a shaking sapling: 16 x 32, rotating around its bottom center
+        var unrotated = Part(new(0, 0, 16, 32), Vector2.Zero);
+        foreach (var angle in new[] { 0.1f, -0.25f, MathF.PI / 2 })
+        {
+            Assert.Equal(new Rectangle(0, 0, 16, 32), unrotated.Rotate(angle, new Vector2(8, 32)).GetBounds());
+        }
+
+        /// The visual bounds still match rotating every corner around the pivot:
+        /// a quarter turn around (8, 32) spans x 8..40, y 24..40
+        Assert.Equal(
+            new Rectangle(8, 24, 32, 16),
+            unrotated.Rotate(MathF.PI / 2, new Vector2(8, 32)).GetVisualBounds()
+        );
+    }
+
+    [Fact]
+    public void RotationsCompose()
+    {
+        var part = Part(new(0, 0, 16, 32), Vector2.Zero);
+        var twice = part.Rotate(MathF.PI / 4, new Vector2(8, 32)).Rotate(MathF.PI / 4, new Vector2(8, 32));
+        var once = part.Rotate(MathF.PI / 2, new Vector2(8, 32));
+        Assert.Equal(once.GetVisualBounds(), twice.GetVisualBounds());
+        Assert.Equal(once.GetBounds(), twice.GetBounds());
+
+        /// Different pivots: a quarter turn around (0, 0) spans x -32..0, y 0..16;
+        /// another quarter turn around (100, 0) then spans x 84..100, y -132..-100
+        var a = part.Rotate(MathF.PI / 2, Vector2.Zero).Rotate(MathF.PI / 2, new Vector2(100, 0));
+        Assert.Equal(new Rectangle(84, -132, 16, 32), a.GetVisualBounds());
     }
 
     [Fact]

@@ -34,6 +34,13 @@ public interface ISprite : IDraw
     /// </summary>
     public Rectangle GetBounds() => new(0, 0, Width, Height);
 
+    /// <summary>
+    /// The area this sprite actually covers when drawn, including rotations.
+    /// <see cref="GetBounds"/> is the layout box (rotation ignored, like a CSS transform),
+    /// which is what drawing into a rectangle uses. Equal to it unless the sprite rotates.
+    /// </summary>
+    public Rectangle GetVisualBounds() => GetBounds();
+
     void IDraw.Draw(SpriteBatch spriteBatch, Rectangle destination)
     {
         var bounds = GetBounds();

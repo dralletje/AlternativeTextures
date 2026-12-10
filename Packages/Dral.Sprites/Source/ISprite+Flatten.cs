@@ -44,18 +44,31 @@ public static class ITextureExtensions
 {
     extension(ISprite sprite)
     {
-        public Texture2D Flatten(GraphicsDevice graphicsDevice) =>
-            Renderer.Render(
+        /// Renders the whole visible sprite (rotations included, see <c>GetVisualBounds</c>)
+        /// at scale 1, with the top-left of its visual bounds at (0, 0) of the texture.
+        public Texture2D Flatten(GraphicsDevice graphicsDevice)
+        {
+            var visualBounds = sprite.GetVisualBounds();
+            return Renderer.Render(
                 graphicsDevice,
-                sprite.Width,
-                sprite.Height,
+                visualBounds.Width,
+                visualBounds.Height,
                 (batch) =>
                 {
-                    var rectangle = new Rectangle(0, 0, sprite.Width, sprite.Height);
                     batch.Begin();
-                    sprite.Draw(batch, rectangle);
+                    sprite.Draw(
+                        batch,
+                        Vector2.Zero,
+                        Color.White,
+                        0f,
+                        new(visualBounds.X, visualBounds.Y),
+                        Vector2.One,
+                        SpriteEffects.None,
+                        0f
+                    );
                     batch.End();
                 }
             );
+        }
     }
 }
