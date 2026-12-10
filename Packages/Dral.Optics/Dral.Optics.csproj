@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The public `IPrism` interface, so prisms generated in one assembly can be used by code in another
+    (e.g. Dral.Signals' `ZoomStruct`). When an assembly references this, the Prisms generator doesn't
+    emit its own internal copy of `IPrism`.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

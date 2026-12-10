@@ -279,4 +279,94 @@ public class PrismGeneratorTests
             result.GeneratedSources.Single(s => s.HintName.Contains("InScrollbar")).SourceText.ToString()
         );
     }
+
+    /// What the Dral.Optics package provides
+    static MetadataReference PublicPrismInterface()
+    {
+        var compilation = GeneratorHarness.CreateCompilation(
+            """
+            namespace Dral.Optics;
+            public interface IPrism<Outer, Inner>
+            {
+                bool TryDowncast(Outer outer, [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out Inner inner);
+                Outer Upcast(Inner inner);
+            }
+            """
+        );
+        GeneratorHarness.AssertNoErrors(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
+        return compilation.ToMetadataReference();
+    }
+
+    [Fact]
+    public void WithoutThePackage_EmitsItsOwnInternalIPrism()
+    {
+        var (output, diagnostics, result) = GeneratorHarness.Run(GeneratorHarness.CreateCompilation(NestedSource));
+        Assert.Empty(diagnostics);
+        GeneratorHarness.AssertNoErrors(output.GetDiagnostics(TestContext.Current.CancellationToken));
+
+        Assert.Contains(result.GeneratedSources, s => s.HintName == "Dral.Optics.IPrism.g.cs");
+        var prism = output.GetTypeByMetadataName(PrismGenerator.PrismInterfaceMetadataName)!;
+        Assert.Equal(Accessibility.Internal, prism.DeclaredAccessibility);
+    }
+
+    [Fact]
+    public void WithThePackage_UsesItsPublicIPrism()
+    {
+        var package = PublicPrismInterface();
+        var (output, diagnostics, result) = GeneratorHarness.Run(GeneratorHarness.CreateCompilation(NestedSource, package));
+        Assert.Empty(diagnostics);
+        GeneratorHarness.AssertNoErrors(output.GetDiagnostics(TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain(result.GeneratedSources, s => s.HintName == "Dral.Optics.IPrism.g.cs");
+
+        /// The generated prism implements the package's interface, not some local copy
+        var prismType = output
+            .GetSymbolsWithName("PrismImpl", SymbolFilter.Type, TestContext.Current.CancellationToken)
+            .OfType<INamedTypeSymbol>()
+            .Single();
+        var implemented = prismType.AllInterfaces.Single(i => i.Name == "IPrism");
+        Assert.Equal("Dral.Optics.IPrism<Outer, Inner>", implemented.OriginalDefinition.ToDisplayString());
+        Assert.False(SymbolEqualityComparer.Default.Equals(implemented.ContainingAssembly, output.Assembly));
+    }
+
+    [Fact]
+    public void WithThePackage_PrismsFromTwoAssembliesShareOneInterface()
+    {
+        var package = PublicPrismInterface();
+        var (library, libraryDiagnostics, _) = GeneratorHarness.Run(
+            GeneratorHarness.CreateCompilation(
+                """
+                namespace Library;
+                public abstract record Result
+                {
+                    [Dral.Optics.Generate.Prism]
+                    public record Ok(int Value) : Result;
+                }
+                public static class Prisms
+                {
+                    public static Dral.Optics.IPrism<Result, int> Ok => Result.Ok.Prism;
+                }
+                """,
+                package
+            )
+        );
+        Assert.Empty(libraryDiagnostics);
+        GeneratorHarness.AssertNoErrors(library.GetDiagnostics(TestContext.Current.CancellationToken));
+
+        /// The consumer can use the library's prism through the shared interface
+        var consumer = GeneratorHarness.CreateCompilation(
+            """
+            public static class Consumer
+            {
+                public static bool IsOk(Library.Result result) =>
+                    Library.Prisms.Ok.TryDowncast(result, out _);
+            }
+            """,
+            package,
+            library.ToMetadataReference()
+        );
+        var (output, diagnostics, _) = GeneratorHarness.Run(consumer);
+        Assert.Empty(diagnostics);
+        GeneratorHarness.AssertNoErrors(output.GetDiagnostics(TestContext.Current.CancellationToken));
+    }
 }
