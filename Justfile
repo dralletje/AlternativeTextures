@@ -11,12 +11,12 @@ build project="AlternativeTextures": _install-folder-exists
 run: build
     "{{ LOCAL_GAME_PATH }}"/StardewModdingAPI --mods-path {{ absolute_path("./Mods") }}
 
-[doc('Run the unit tests (no game needed): geometry, sprites, the Prisms generator and the UI library')]
+[doc('Run the unit tests (no game needed): geometry, sprites, the Prisms generator, signals and layout')]
 test:
     #!/usr/bin/env bash
     set -uo pipefail
     FAILED=()
-    for project in Packages/DralGeometry.Tests Packages/Dral.Sprites.Tests Packages/Prisms/Tests Packages/Incubator.Tests; do
+    for project in Packages/DralGeometry.Tests Packages/Dral.Sprites.Tests Packages/Prisms/Tests Packages/Dral.Signals.Tests Packages/Dral.Layout.Tests; do
       echo "── $project ──"
       # Each from its own folder: some pick their test runner through a global.json there
       OUTPUT=$(cd "$project" && dotnet test -v quiet 2>&1)
@@ -82,6 +82,14 @@ test-ingame save filter="": _install-folder-exists
     grep -E "^\[[0-9:]+ (ERROR|WARN )" "$RESULTS/smapi.log" 2>/dev/null \
       | grep -vE "Alternative Textures\] (FAILED|ERROR|SKIPPED|NOT-RUN|In-game tests finished)" | head -40
     echo
+    # The game sometimes aborts while shutting down audio (OpenAL "device not closed", exit 134),
+    # after the results were written, so trust the exit code the test runner recorded
+    if [[ -f "$RESULTS/results.json" ]]; then
+      CODE=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["exitCode"])' "$RESULTS/results.json")
+    else
+      echo "No results.json: the game exited (code $CODE) before the tests finished" >&2
+      CODE=2
+    fi
     echo "Full results: $RESULTS/results.json (exit code $CODE)"
     exit $CODE
 

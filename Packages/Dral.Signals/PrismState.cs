@@ -1,11 +1,11 @@
 using Dral.Optics;
 
-namespace Incubator;
+namespace Dral.Signals;
 
 /// Views a state holding a union (e.g. `GridMenu.FocusElement?`) as a state of one of its variants,
 /// through a generated prism. Reading gives null when the union holds another variant (or nothing);
 /// writing a value stores that variant, writing null clears the union.
-static class PrismState
+public static class PrismState
 {
     class PrismStateStruct<Outer, Inner>(IState<Outer?> state, IPrism<Outer, Inner> prism) : IState<Inner?>
         where Outer : class

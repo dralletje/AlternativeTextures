@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Incubator;
+namespace Dral.Signals;
 
 public interface IState<T>
 {

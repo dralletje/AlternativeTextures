@@ -1,10 +1,9 @@
-using AlternativeTextures.App.UI;
+using Dral.Layout;
 using Dral.Sprites;
-using Incubator.MonoGame;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Incubator.Tests;
+namespace Dral.Layout.Tests;
 
 public class DrawableBuilderTests
 {

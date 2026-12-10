@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reactive state for the UI: State, Computed, Watcher, and views on states (mapped, clamped, through a prism). -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <EnablePreviewFeatures>true</EnablePreviewFeatures>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AlternativeTextures" />
+    <InternalsVisibleTo Include="Dral.Signals.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Compiler attributes (required members, compound operators, ...) that net6.0 doesn't have -->
+    <PackageReference Include="PolySharp" Version="1.16.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dral.Optics\Dral.Optics.csproj" />
+  </ItemGroup>
+</Project>

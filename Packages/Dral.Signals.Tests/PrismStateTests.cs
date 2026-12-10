@@ -1,7 +1,7 @@
 using Dral.Optics;
-using Incubator;
+using Dral.Signals;
 
-namespace Incubator.Tests;
+namespace Dral.Signals.Tests;
 
 /// Same shape as GridMenu.FocusElement: a union where one variant wraps an enum
 public abstract record Focus

@@ -1,6 +1,6 @@
-using Incubator;
+using Dral.Signals;
 
-namespace Incubator.Tests;
+namespace Dral.Signals.Tests;
 
 public class StateTests
 {

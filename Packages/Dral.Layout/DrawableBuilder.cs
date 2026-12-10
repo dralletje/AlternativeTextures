@@ -1,11 +1,10 @@
 using System;
 using System.Collections.Generic;
-using AlternativeTextures.App.UI;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Dral.Sprites;
 
-namespace Incubator.MonoGame;
+namespace Dral.Layout;
 
 public readonly ref struct ActionDisposableStruct(Action? a) : IDisposable
 {
@@ -28,7 +27,7 @@ public interface IGroupLayout : ILayout
     public ILayout WithChildren(IEnumerable<ILayout> Children);
 }
 
-static class ILayoutExtensions
+public static class ILayoutExtensions
 {
     extension(ILayout component)
     {
@@ -38,7 +37,7 @@ static class ILayoutExtensions
     }
 }
 
-record FramedLayout(ILayout Layout, Rectangle Frame) : ILayout
+public record FramedLayout(ILayout Layout, Rectangle Frame) : ILayout
 {
     public void Render(ref DrawableBuilder UI)
     {

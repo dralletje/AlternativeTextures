@@ -1,6 +1,6 @@
 using System;
 
-namespace AlternativeTextures.App.UI;
+namespace Dral.Layout;
 
 public enum Direction
 {
