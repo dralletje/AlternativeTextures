@@ -164,6 +164,6 @@ internal class CharacterPatch(IModHelper modHelper) : PatchTemplate()
 
     public static void DrawReversePatch(Character __instance, SpriteBatch b)
     {
-        new NotImplementedException("It's a stub!");
+        throw new NotImplementedException("It's a stub!");
     }
 }
