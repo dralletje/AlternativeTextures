@@ -66,8 +66,29 @@ public record Collector<T>
     public void operator +=(T value) => Values.Add(value);
 }
 
-/// TODO Turns into `ref struct` when I got rid of all lambda based uses
-public ref struct DrawableBuilder(Rectangle rootFrame, SpriteBatch? ImmediatePainter = null)
+/// Values that survive re-renders of the same root, one instance per type (a bit like React's `useRef`).
+/// Whoever owns the render loop (e.g. `LayoutMenu`) keeps one and hands it to every `DrawableBuilder`.
+public sealed class RenderMemory
+{
+    private readonly Dictionary<Type, object> _values = [];
+
+    public T Get<T>()
+        where T : class, new()
+    {
+        if (!_values.TryGetValue(typeof(T), out var value))
+        {
+            value = new T();
+            _values[typeof(T)] = value;
+        }
+        return (T)value;
+    }
+}
+
+public ref struct DrawableBuilder(
+    Rectangle rootFrame,
+    SpriteBatch? ImmediatePainter = null,
+    RenderMemory? memory = null
+)
 {
     public record Result
     {
@@ -78,6 +99,10 @@ public ref struct DrawableBuilder(Rectangle rootFrame, SpriteBatch? ImmediatePai
         public required List<Action<Direction>> MovementKeyHandlers { get; init; }
         public required List<Func<Point, bool>> HoverHandlers { get; init; }
     }
+
+    /// Persistent across renders when the caller passes the same `RenderMemory` every time,
+    /// otherwise fresh (and thus forgotten) on every render.
+    public RenderMemory Memory = memory ?? new();
 
     public Collector<Func<Point, bool>> OnLeftClick = new();
     public Collector<Func<Point, bool>> OnHover = new();
@@ -122,7 +147,7 @@ public ref struct DrawableBuilder(Rectangle rootFrame, SpriteBatch? ImmediatePai
     public ActionDisposableStruct Group(Rectangle newFrame)
     {
         if (DrawablesStack.Count is 0)
-            throw new ArgumentException("DrawableBuilder is dead!!");
+            throw new InvalidOperationException("DrawableBuilder is already finished");
 
         var layer = new Layer() { Frame = newFrame };
         DrawablesStack.Push(layer);
