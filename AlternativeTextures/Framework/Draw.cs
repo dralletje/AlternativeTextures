@@ -24,8 +24,13 @@ static class DrawPaintable
             WorldObject.TerrainFeature(Flooring flooring)
                 when textureIdentifier.IsDefault && Flooring.TryGetData(flooring.whichFloor.Value, out var data) =>
                 Game1.content.Load<Texture2D>(data.Texture).Clip(new Rectangle(data.Corner.X, data.Corner.Y, 64, 64)),
-            _ => new TextureSprite(AlternativeTextures.textureManager.GetTexture(textureIdentifier)!.Texture),
+            _ => AlternativeTextures.textureManager.GetTexture(textureIdentifier)?.Texture is { } texture
+                ? new TextureSprite(texture)
+                : null,
         };
+
+        if (fullTexture is null)
+            return null;
 
         var sourceRectPosition = maybeRelated switch
         {
@@ -125,8 +130,6 @@ static class DrawPaintable
 
                     var texture = ModHelper.shared.GameContent.Load<Texture2D>(textureName);
 
-                    // Console.Log($"buildingData: {buildingData.DrawLayers}");
-
                     /// .SeasonOffset ???
                     /// .DrawOffset ???
                     /// .DrawPosition ???
@@ -181,9 +184,6 @@ static class DrawPaintable
                             ),
                             WorldObject.TerrainFeature(var terrainFeature) => terrainFeature switch
                             {
-                                // Tree tree => textureModel.Texture.Clip(
-                                //     SourceRects.GetTreeSourceRect(tree, textureModel.Variation, textureModel.TextureHeight)
-                                // ),
                                 Tree tree => new ClippableSprite([
                                     new ClippableSprite([
                                         textureModel.Texture.Clip(Tree.shadowSourceRect),
@@ -235,171 +235,6 @@ static class DrawPaintable
                             _ => null,
                         };
                     }
-
-                    // if (variation == -1 || option.TextureIdentifier.Owner == AlternativeTextures.DEFAULT_OWNER)
-                    // {
-                    //     if (PatchTemplate.IsDGAUsed() && PatchTemplate.IsDGAObject(PatchTemplate.GetObjectAt(Game1.currentLocation, (int)_position.X, (int)_position.Y)))
-                    //     {
-                    //         this.availableTextures[i].item.drawInMenu(b, new Vector2(this.availableTextures[i].bounds.X, this.availableTextures[i].bounds.Y + 32f), 2, 1f, 0.87f, StackDrawType.Hide, colorOverlay, false);
-                    //     }
-                    //     else if (_textureTarget is Fence)
-                    //     {
-                    //         this.availableTextures[i].texture = (_textureTarget as Fence).loadFenceTexture();
-                    //         this.availableTextures[i].sourceRect = PaintBucketMenu.GetFenceSourceRect(textureModel, _textureTarget as Fence, this.availableTextures[i].sourceRect.Height, -1);
-                    //         this.availableTextures[i].draw(b, colorOverlay, 0.87f);
-                    //     }
-                    //     else if (_textureType is TextureType.Character && PatchTemplate.GetCharacterAt(Game1.currentLocation, (int)_position.X, (int)_position.Y) is Character character && character != null)
-                    //     {
-                    //         character.Sprite.loadedTexture = String.Empty;
-                    //         if (character is FarmAnimal animal && _skinIdToTextures.ContainsKey(target.modData[_textureNameKey]))
-                    //         {
-                    //             this.availableTextures[i].texture = _skinIdToTextures[target.modData[_textureNameKey]];
-                    //             this.availableTextures[i].sourceRect = character.Sprite.SourceRect;
-                    //         }
-                    //         else if (character is Pet pet && _breedIdToTextures.ContainsKey(target.modData[_textureNameKey]))
-                    //         {
-                    //             this.availableTextures[i].texture = _breedIdToTextures[target.modData[_textureNameKey]];
-                    //             this.availableTextures[i].sourceRect = character.Sprite.SourceRect;
-                    //         }
-                    //         else
-                    //         {
-                    //             this.availableTextures[i].texture = character.Sprite.Texture;
-                    //             this.availableTextures[i].sourceRect = character.Sprite.SourceRect;
-                    //         }
-
-                    //         this.availableTextures[i].draw(b, colorOverlay, 0.87f);
-                    //     }
-                    //     else if (_textureType is TextureType.Craftable && PatchTemplate.GetObjectAt(Game1.currentLocation, (int)_position.X, (int)_position.Y) != null)
-                    //     {
-                    //         this.availableTextures[i].texture = _textureTarget.bigCraftable.Value ? Game1.bigCraftableSpriteSheet : Game1.objectSpriteSheet;
-                    //         this.availableTextures[i].sourceRect = _textureTarget.bigCraftable.Value ? Object.getSourceRectForBigCraftable(_textureTarget.ParentSheetIndex) : GameLocation.getSourceRectForObject(_textureTarget.ParentSheetIndex);
-                    //         this.availableTextures[i].draw(b, colorOverlay, 0.87f);
-                    //     }
-                    //     else if (PatchTemplate.GetObjectAt(Game1.currentLocation, (int)_position.X, (int)_position.Y) != null)
-                    //     {
-                    //         this.availableTextures[i].item.drawInMenu(b, new Vector2(this.availableTextures[i].bounds.X, this.availableTextures[i].bounds.Y + 32f), 2, 1f, 0.87f, StackDrawType.Hide, colorOverlay, false);
-                    //     }
-                    //     else if (PatchTemplate.GetResourceClumpAt(Game1.currentLocation, (int)_position.X, (int)_position.Y) is GiantCrop giantCrop)
-                    //     {
-                    //         var moreGiantCropsApi = AlternativeTextures.apiManager.GetMoreGiantCropsApi();
-                    //         if (moreGiantCropsApi is not null && moreGiantCropsApi.GetTexture(giantCrop.parentSheetIndex.Value) is Texture2D moreGiantCropsTexture)
-                    //         {
-                    //             this.availableTextures[i].texture = moreGiantCropsTexture;
-                    //             this.availableTextures[i].sourceRect = new Rectangle(0, 0, 48, 63);
-                    //         }
-                    //         else
-                    //         {
-                    //             GiantCropData data = giantCrop.GetData();
-
-                    //             this.availableTextures[i].texture = Game1.content.Load<Texture2D>(data.Texture);
-                    //             this.availableTextures[i].sourceRect = new Rectangle(data.TexturePosition.X, data.TexturePosition.Y, 16 * data.TileSize.X, 16 * (data.TileSize.Y + 1));
-                    //         }
-                    //         this.availableTextures[i].draw(b, colorOverlay, 0.87f);
-                    //     }
-                    //     else if (Game1.currentLocation is Farm farm && farm.GetMainFarmHouse().occupiesTile(new Vector2(_position.X, _position.Y) / 64))
-                    //     {
-                    //         var farmerHouse = farm.GetMainFarmHouse();
-
-                    //         Texture2D house_texture = BuildingPainter.Apply(Farm.houseTextures, "Buildings\\houses_PaintMask", farmerHouse.netBuildingPaintColor.Value);
-                    //         if (house_texture is null)
-                    //         {
-                    //             house_texture = Farm.houseTextures;
-                    //         }
-
-                    //         b.Draw(house_texture, new Vector2(this.availableTextures[i].bounds.X, this.availableTextures[i].bounds.Y), BuildingPatch.GetSourceRectReversePatch(farmerHouse), farmerHouse.color, 0f, new Vector2(0f, 0f), _buildingScale, SpriteEffects.None, 0.89f);
-                    //     }
-                    //     else if (Game1.currentLocation is Farm mailBoxFarm && mailBoxFarm.GetMainMailboxPosition() is Point mailboxPosition && PatchTemplate.IsPositionNearMailbox(Game1.currentLocation, mailboxPosition, (int)(_position.X / 64), (int)(_position.Y / 64)))
-                    //     {
-                    //         Texture2D mailboxTexture = Game1.content.Load<Texture2D>($"Maps\\{Game1.GetSeasonForLocation(Game1.currentLocation).ToString().ToLower()}_outdoorsTileSheet");
-                    //         b.Draw(mailboxTexture, new Vector2(this.availableTextures[i].bounds.X, this.availableTextures[i].bounds.Y), new Rectangle(80, 1232, 16, 32), Color.White, 0f, new Vector2(0f, 0f), 4f, SpriteEffects.None, 0.89f);
-                    //     }
-                    //     else if (PatchTemplate.GetBuildingAt(Game1.currentLocation, (int)_position.X, (int)_position.Y) is Building building)
-                    //     {
-                    //         if (_skinIdToTextures.ContainsKey(target.modData[_textureDisplayNameKey]))
-                    //         {
-                    //             this.availableTextures[i].texture = _skinIdToTextures[target.modData[_textureDisplayNameKey]];
-                    //             building.skinId.Value = target.modData[_textureDisplayNameKey];
-                    //         }
-                    //         else
-                    //         {
-                    //             building.skinId.Value = null;
-                    //         }
-                    //         BuildingPatch.ResetTextureReversePatch(building);
-                    //         BuildingPatch.CondensedDrawInMenu(building, building.texture.Value, b, this.availableTextures[i].bounds.X, this.availableTextures[i].bounds.Y, _buildingScale);
-
-                    //         if (building is ShippingBin shippingBin)
-                    //         {
-                    //             b.Draw(Game1.mouseCursors, new Vector2(this.availableTextures[i].bounds.X + 4, this.availableTextures[i].bounds.Y - 20), new Rectangle(134, 226, 30, 25), colorOverlay, 0f, Vector2.Zero, _buildingScale, SpriteEffects.None, 1f);
-                    //         }
-                    //     }
-                    //     else if (Game1.currentLocation is DecoratableLocation decoratableLocation && (string.IsNullOrEmpty(decoratableLocation.GetFloorID((int)_position.X, (int)_position.Y)) is false || string.IsNullOrEmpty(decoratableLocation.GetWallpaperID((int)_position.X, (int)_position.Y)) is false))
-                    //     {
-                    //         var which = variation;
-                    //         var isFloor = _modelName.Contains("Floor");
-
-                    //         this.availableTextures[i].texture = Game1.content.Load<Texture2D>("Maps\\walls_and_floors");
-                    //         this.availableTextures[i].sourceRect = (isFloor ? new Rectangle(which % 8 * 32, 336 + which / 8 * 32, 32, 32) : new Rectangle(which % 16 * 16, which / 16 * 48, 16, 48));
-                    //         this.availableTextures[i].draw(b, colorOverlay, 0.87f);
-                    //     }
-                    // }
-                    // else if (PatchTemplate.IsDGAUsed() && PatchTemplate.IsDGAObject(PatchTemplate.GetObjectAt(Game1.currentLocation, (int)_position.X, (int)_position.Y)) && PatchTemplate.GetObjectAt(Game1.currentLocation, (int)_position.X, (int)_position.Y) is Furniture)
-                    // {
-                    //     var offset = textureModel.TextureHeight <= 16 ? 32 : 0;
-                    //     this.availableTextures[i].texture = textureModel.GetTexture(variation);
-                    //     this.availableTextures[i].sourceRect = GetSourceRectangle(textureModel, _textureTarget, textureModel.TextureWidth, textureModel.TextureHeight, variation);
-                    //     b.Draw(this.availableTextures[i].texture, new Vector2((float)this.availableTextures[i].bounds.X + (float)(this.availableTextures[i].sourceRect.Width / 2) * this.availableTextures[i].baseScale, (float)this.availableTextures[i].bounds.Y + (float)(this.availableTextures[i].sourceRect.Height / 2) * this.availableTextures[i].baseScale + offset), this.availableTextures[i].sourceRect, colorOverlay, 0f, new Vector2(this.availableTextures[i].sourceRect.Width / 2, this.availableTextures[i].sourceRect.Height / 2), this.availableTextures[i].scale, SpriteEffects.None, 0.87f);
-                    // }
-                    // else if (_textureType is TextureType.Character && PatchTemplate.GetCharacterAt(Game1.currentLocation, (int)_position.X, (int)_position.Y) is Character character && character != null)
-                    // {
-                    //     this.availableTextures[i].texture = textureModel.GetTexture(variation);
-                    //     this.availableTextures[i].sourceRect = GetCharacterSourceRectangle(textureModel, character, textureModel.TextureWidth, textureModel.TextureHeight, variation);
-                    //     this.availableTextures[i].draw(b, colorOverlay, 0.87f);
-                    // }
-                    // else if (PatchTemplate.GetObjectAt(Game1.currentLocation, (int)_position.X, (int)_position.Y) is Furniture)
-                    // {
-                    //     this.availableTextures[i].item.drawInMenu(b, new Vector2(this.availableTextures[i].bounds.X, this.availableTextures[i].bounds.Y + 32f), 2f, 1f, 0.87f, StackDrawType.Hide, colorOverlay, false);
-                    // }
-                    // else if (PatchTemplate.GetObjectAt(Game1.currentLocation, (int)_position.X, (int)_position.Y) != null)
-                    // {
-                    //     this.availableTextures[i].texture = textureModel.GetTexture(variation);
-                    //     this.availableTextures[i].sourceRect = GetSourceRectangle(textureModel, _textureTarget, textureModel.TextureWidth, textureModel.TextureHeight, variation);
-                    //     this.availableTextures[i].draw(b, colorOverlay, 0.87f);
-                    // }
-                    // else if (PatchTemplate.GetResourceClumpAt(Game1.currentLocation, (int)_position.X, (int)_position.Y) is GiantCrop giantCrop)
-                    // {
-                    //     this.availableTextures[i].texture = textureModel.GetTexture(variation);
-                    //     this.availableTextures[i].sourceRect = new Rectangle(0, textureModel.GetTextureOffset(variation), 48, 63);
-                    //     this.availableTextures[i].draw(b, colorOverlay, 0.87f);
-                    // }
-                    // else if (Game1.currentLocation is Farm farm && farm.GetMainFarmHouse().occupiesTile(new Vector2(_position.X, _position.Y) / 64))
-                    // {
-                    //     var farmerHouse = farm.GetMainFarmHouse();
-                    //     var sourceRectangle = BuildingPatch.GetSourceRectReversePatch(farmerHouse);
-
-                    //     b.Draw(BuildingPatch.GetBuildingTextureWithPaint(farmerHouse, textureModel, variation, true), new Vector2(this.availableTextures[i].bounds.X, this.availableTextures[i].bounds.Y), new Rectangle(0, 0, sourceRectangle.Width, sourceRectangle.Height), farmerHouse.color, 0f, new Vector2(0f, 0f), _buildingScale, SpriteEffects.None, 0.89f);
-                    // }
-                    // else if (Game1.currentLocation is Farm mailBoxFarm && mailBoxFarm.GetMainMailboxPosition() is Point mailboxPosition && PatchTemplate.IsPositionNearMailbox(Game1.currentLocation, mailboxPosition, (int)(_position.X / 64), (int)(_position.Y / 64)))
-                    // {
-                    //     b.Draw(textureModel.GetTexture(variation), new Vector2(this.availableTextures[i].bounds.X, this.availableTextures[i].bounds.Y), new Rectangle(0, textureModel.GetTextureOffset(variation), 16, 32), Color.White, 0f, new Vector2(0f, 0f), 4f, SpriteEffects.None, 0.89f);
-                    // }
-                    // else if (PatchTemplate.GetBuildingAt(Game1.currentLocation, (int)_position.X, (int)_position.Y) is Building building)
-                    // {
-                    //     BuildingPatch.CondensedDrawInMenu(building, BuildingPatch.GetBuildingTextureWithPaint(building, textureModel, variation), b, this.availableTextures[i].bounds.X, this.availableTextures[i].bounds.Y, _buildingScale);
-
-                    //     if (building is ShippingBin shippingBin)
-                    //     {
-                    //         b.Draw(textureModel.GetTexture(variation), new Vector2(this.availableTextures[i].bounds.X + 4, this.availableTextures[i].bounds.Y - 20), new Rectangle(32, textureModel.GetTextureOffset(variation), 30, 25), colorOverlay, 0f, Vector2.Zero, _buildingScale, SpriteEffects.None, 1f);
-                    //     }
-                    // }
-                    // else if (Game1.currentLocation is DecoratableLocation decoratableLocation && (string.IsNullOrEmpty(decoratableLocation.GetFloorID((int)_position.X, (int)_position.Y)) is false || string.IsNullOrEmpty(decoratableLocation.GetWallpaperID((int)_position.X, (int)_position.Y)) is false))
-                    // {
-                    //     var isFloor = _modelName.Contains("Floor");
-                    //     var decorationOffset = isFloor ? 8 : 16;
-
-                    //     this.availableTextures[i].texture = textureModel.GetTexture(variation);
-                    //     this.availableTextures[i].sourceRect = new Rectangle((variation % decorationOffset) * textureModel.TextureWidth, (variation / decorationOffset) * textureModel.TextureHeight, textureModel.TextureWidth, textureModel.TextureHeight);
-                    //     this.availableTextures[i].draw(b, colorOverlay, 0.87f);
-                    // }
                 }
         }
     }
@@ -407,16 +242,6 @@ static class DrawPaintable
 
 static class TextureHelper
 {
-    // public static Vector2 stumpPositionForTree()
-    // {
-    //     // var shakeTimer = 0f;
-    //     // return new Vector2(
-    //     //     ((shakeTimer > 0f) ? ((float)Math.Sin(Math.PI * 2.0 / (double)shakeTimer) * 3f) : 0f),
-    //     //      -64f
-    //     // );
-    //     return new Vector2
-    // }
-
     /// TODO: Do this without `related`?
     public static ClippableSprite? GetDefault(ModelIdentifier modelIdentifier, WorldObject? related)
     {
@@ -435,14 +260,12 @@ static class TextureHelper
 
                 (_, Furniture furniture) when ItemRegistry.GetData(furniture.QualifiedItemId) is { } data =>
                     data.GetTexture().Clip(furniture.sourceRect.Value),
-                // new TextureSprite(data.GetTexture()),
 
                 _ => null,
             },
 
             WorldObject.TerrainFeature(var terrainFeature) => terrainFeature switch
             {
-                // Tree tree => tree.texture.Value.Clip(SourceRects.GetTreeSourceRect(tree, variation, 0)),
                 Tree tree => new ClippableSprite([
                     new ClippableSprite([
                         tree.texture.Value.Clip(Tree.shadowSourceRect),

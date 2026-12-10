@@ -33,7 +33,8 @@ static class UniqueTextureIdentifierExtensions
 {
     extension(UniqueTextureIdentifier identifier)
     {
-        public static (string owner, TextureType type, string objectName, Season? season) ParseOldId(string name)
+        /// Returns null when `name` isn't a valid `{owner}.{Type}_{objectName}[_{Season}]` id.
+        public static (string owner, TextureType type, string objectName, Season? season)? TryParseOldId(string name)
         {
             var nameWithoutSeason = name;
             var season = (Season?)null;
@@ -47,40 +48,39 @@ static class UniqueTextureIdentifierExtensions
                 }
             }
 
-            var (owner, typeAndNameAndSeason) = nameWithoutSeason.Split(".") switch
-            {
-                [.. var _owner, var _rest] => (string.Join(".", _owner), _rest),
-                _ => throw new ArgumentException($"Not a valid name '{name}' #2"),
-            };
+            if (nameWithoutSeason.Split(".") is not [.. var ownerParts, var typeAndName] || ownerParts.Length == 0)
+                return null;
 
-            var (type, objectName) = typeAndNameAndSeason.Split("_") switch
-            {
-                [var _typeString, .. var _objectName] when Enum.TryParse<TextureType>(_typeString, out var _type) => (
-                    _type,
-                    string.Join("_", _objectName)
-                ),
-                _ => throw new ArgumentException($"Not a valid name '{name}'"),
-            };
+            if (
+                typeAndName.Split("_") is not [var typeString, .. var objectNameParts]
+                || !Enum.TryParse<TextureType>(typeString, out var type)
+            )
+                return null;
 
-            return (owner, type, objectName, season);
+            return (string.Join(".", ownerParts), type, string.Join("_", objectNameParts), season);
         }
 
-        public static UniqueTextureIdentifier FromString(string name, int variation)
-        {
-            var (owner, type, objectName, season) = ParseOldId(name);
-            return new()
-            {
-                ForModel = new()
+        public static (string owner, TextureType type, string objectName, Season? season) ParseOldId(string name) =>
+            TryParseOldId(name) ?? throw new ArgumentException($"Not a valid name '{name}'");
+
+        /// Falls back to the current season when the id has no season suffix.
+        /// `Game1.season` is used because `Game1.currentLocation` is null on the title screen/while loading.
+        public static UniqueTextureIdentifier? TryFromString(string name, int variation) =>
+            TryParseOldId(name) is { } parsed
+                ? new()
                 {
-                    Type = type,
-                    IsName = true,
-                    String = objectName,
-                },
-                Owner = owner,
-                Variation = variation,
-                Season = season ?? Game1.currentLocation.GetSeason(),
-            };
-        }
+                    ForModel = parsed.type.WithName(parsed.objectName),
+                    Owner = parsed.owner,
+                    Variation = variation,
+                    Season = parsed.season ?? Game1.season,
+                }
+                : null;
+
+        public static UniqueTextureIdentifier? TryFromString(string name, string variationString) =>
+            int.TryParse(variationString, out var variation) ? TryFromString(name, variation) : null;
+
+        public static UniqueTextureIdentifier FromString(string name, int variation) =>
+            TryFromString(name, variation) ?? throw new ArgumentException($"Not a valid name '{name}'");
 
         public static UniqueTextureIdentifier FromString(string name, string variationString) =>
             FromString(name, int.Parse(variationString));
@@ -114,13 +114,17 @@ static class TextureIdentifierWithoutSeasonExtensions
         public UniqueTextureIdentifier WithSeason(Season season) =>
             new(identifier.Owner, identifier.ForModel, identifier.Variation, season);
 
-        public static TextureIdentifierWithoutSeason FromString(string name, int variation)
-        {
-            var (owner, type, objectName, season) = UniqueTextureIdentifier.ParseOldId(name);
+        /// Returns null when `name` can't be parsed.
+        public static TextureIdentifierWithoutSeason? TryFromString(string name, int variation) =>
+            UniqueTextureIdentifier.TryParseOldId(name) is { } parsed
+                ? new(parsed.owner, parsed.type.WithName(parsed.objectName), variation)
+                : null;
 
-            /// Error is `season` is not null?
-            return new(owner, type.WithName(objectName), variation);
-        }
+        public static TextureIdentifierWithoutSeason? TryFromString(string name, string variationString) =>
+            int.TryParse(variationString, out var variation) ? TryFromString(name, variation) : null;
+
+        public static TextureIdentifierWithoutSeason FromString(string name, int variation) =>
+            TryFromString(name, variation) ?? throw new ArgumentException($"Not a valid name '{name}'");
 
         public static TextureIdentifierWithoutSeason FromString(string name, string variationString) =>
             FromString(name, int.Parse(variationString));
@@ -156,10 +160,6 @@ public partial record AlternativeTextureModel
 
     public required ImageBytes TextureRaw;
 
-    // public Texture2D Texture => field ??= this.CreateTexture();
-
-    // public required Texture2D Texture;
-
     public bool IgnoreBuildingColorMask; // Only usable by Type == "Building"
     public List<string> Keywords = [];
     public List<AnimationModel> Animation = [];
@@ -177,11 +177,6 @@ static class AlternativeTextureModelExtensions
 {
     extension(AlternativeTextureModel textureModel)
     {
-        // public Texture2D CreateTexture()
-        // {
-        //     return textureModel.Texture.CreateSelectiveCopy(Game1.graphics.GraphicsDevice, textureModel.Texture.Bounds);
-        // }
-
         public Texture2D CreateTexture()
         {
             var texture = new Texture2D(
@@ -199,11 +194,6 @@ static class AlternativeTextureModelExtensions
         }
 
         /////////////////////////////
-
-        // internal string ModelName
-        // {
-        //     get { return Season is null ? $"{Type}_{ItemName}" : $"{Type}_{ItemName}_{Season}"; }
-        // }
 
         /// <summary>
         /// This is what is currently saved to items, so we need it for compatibitily.
@@ -224,8 +214,6 @@ static class AlternativeTextureModelExtensions
         public int GetVariations()
         {
             return 1;
-            // var manualCount = ManualVariations.Count(v => v.Id >= 0);
-            // return manualCount > 0 ? manualCount : Variations;
         }
 
         [Obsolete("Use version without variation")]
@@ -237,37 +225,6 @@ static class AlternativeTextureModelExtensions
         public AnimationModel? GetAnimationDataAtIndex(int variation, int index) => null;
 
         public AnimationModel? GetAnimationDataAtIndex(int index) => null;
-
-        // public AnimationModel? GetAnimationDataAtIndex(int variation, int index)
-        // {
-        //     var animationData = GetAnimationData(variation);
-        //     if (animationData is null || animationData.Count == 0)
-        //     {
-        //         return null;
-        //     }
-        //     else if (animationData.Count <= index)
-        //     {
-        //         index = 0;
-        //     }
-
-        //     return animationData.ElementAt(index);
-        // }
-
-        // public int GetNextValidFrameFromIndex(int variation, int index, bool isMachineActive)
-        // {
-        //     var animationData = GetAnimationData(variation);
-
-        //     index += 1;
-        //     if (index >= GetAnimationData(variation).Count)
-        //     {
-        //         index = 0;
-        //         return index;
-        //     }
-
-        //     return IsFrameValid(variation, index, isMachineActive)
-        //         ? index
-        //         : GetNextValidFrameFromIndex(variation, index, isMachineActive);
-        // }
 
         [Obsolete("Should get `.Texture` directly")]
         public Texture2D GetTexture(int variation)
@@ -289,37 +246,6 @@ static class AlternativeTextureModelExtensions
 
             return texture.Texture;
         }
-
-        // public Color GetRandomTint(int variation)
-        // {
-        //     if (!HasTint(variation))
-        //     {
-        //         return Color.White;
-        //     }
-
-        //     var tints = ManualVariations.First(v => v.Id == variation).Tints;
-        //     var selectedTint = tints[Game1.random.Next(tints.Count)];
-        //     return new Color(selectedTint[0], selectedTint[1], selectedTint[2], selectedTint[3]);
-        // }
-
-        // public bool HasKeyword(string variationString, string keyword)
-        // {
-        //     return int.TryParse(variationString, out var variation) && HasKeyword(variation, keyword);
-        // }
-
-        // public bool HasKeyword(int variation, string keyword)
-        // {
-        //     return ManualVariations.Any(v => v.Id == variation)
-        //         ? ManualVariations
-        //             .First(v => v.Id == variation)
-        //             .Keywords.Any(k => k.Contains(keyword, StringComparison.OrdinalIgnoreCase))
-        //         : Keywords.Any(k => k.Contains(keyword, StringComparison.OrdinalIgnoreCase));
-        // }
-
-        // public bool HasAnimation(int variation)
-        // {
-        //     return Animation.Count > 0 || ManualVariations.Any(v => v.Id == variation && v.HasAnimation());
-        // }
 
         [Obsolete("Smakes Smo Smense!!!!")]
         public int GetTextureOffset(int _) => 0;
@@ -359,205 +285,5 @@ static class AlternativeTextureModelExtensions
             $"{AlternativeTextures.TEXTURE_TOKEN_HEADER}{textureModel.Owner}/{textureModel.ForModel.Type}/{textureModel.ForModel.String}/{textureModel.Variation}/{textureModel.Season}";
 
         internal bool IsFrameValid(int currentFrame, bool isMachineActive) => false;
-
-        // public string GetTokenId(int? variation = null)
-        // {
-        //     var seasonSuffix = String.IsNullOrEmpty(Season) ? String.Empty : String.Concat("_", Season);
-        //     var variationSuffix = variation is null ? String.Empty : String.Concat("_", variation);
-        //     return String.Concat(Owner, ".", ItemName, seasonSuffix, variationSuffix);
-        // }
-
-        // public bool HasTint(int variation)
-        // {
-        //     return ManualVariations.Any(v => v.Id == variation && v.HasTint());
-        // }
-
-        // internal bool IsFrameValid(int variation, int currentFrame, bool isMachineActive)
-        // {
-        //     var animationData = GetAnimationDataAtIndex(variation, currentFrame);
-        //     return animationData is not null
-        //         && (animationData.Type is not FrameType.MachineActive || isMachineActive is true)
-        //         && (animationData.Type is not FrameType.MachineIdle || isMachineActive is false);
-        // }
-
-        // public override string ToString()
-        // {
-        //     return $"\n[\n"
-        //         + $"\tOwner: {Owner} | ItemName: {ItemName} | ItemId: {ItemId} | Type: {Type} | Season: {Season}\n"
-        //         + $"\tTextureWidth x TextureHeight: [{TextureWidth}x{TextureHeight}] | Variations: {Variations}\n";
-        // }
     }
 }
-
-
-// public class AlternativeTextureModel
-// {
-//     public string? Owner;
-//     public string? PackName;
-//     public string? Author;
-//     public string? ItemName
-//     {
-//         get { return string.IsNullOrEmpty(field) ? ItemId : field; }
-//         set;
-//     }
-
-//     public string? ItemId;
-//     public List<string> CollectiveNames = [];
-//     public List<string> CollectiveIds = [];
-
-//     public required TextureType Type;
-//     public required int TextureWidth;
-//     public required int TextureHeight;
-//     public required int Variations = 1;
-
-//     [Obsolete("No longer used due SMAPI 3.14.0 allowing for passive invalidation checks.")]
-//     public bool EnableContentPatcherCheck;
-
-//     public bool IgnoreBuildingColorMask; // Only usable by Type == "Building"
-//     public List<string> Keywords = [];
-//     public List<string> Seasons = []; // For use by mod user to determine which seasons the texture is valid for
-//     public int? DefaultVariation;
-//     public List<AnimationModel> Animation = [];
-
-//     internal string? Season; // Used by framework to split the Seasons property into individual AlternativeTextureModel models
-//     internal string? TileSheetPath;
-//     internal Dictionary<int, Texture2D> Textures = [];
-
-//     internal string ModelName
-//     {
-//         get { return Season is null ? $"{Type}_{ItemName}" : $"{Type}_{ItemName}_{Season}"; }
-//     }
-//     internal string TextureId
-//     {
-//         get { return $"{Owner}.{ModelName}"; }
-//     }
-
-//     public static int MAX_TEXTURE_HEIGHT
-//     {
-//         get { return 16384; }
-//     }
-
-//     public AlternativeTextureModel ShallowCopy()
-//     {
-//         return (AlternativeTextureModel)this.MemberwiseClone();
-//     }
-
-//     public string GetTextureType()
-//     {
-//         return Type.ToString();
-//     }
-
-//     public string GetId()
-//     {
-//         return TextureId;
-//     }
-
-//     public bool IsUsingItemId()
-//     {
-//         return string.IsNullOrEmpty(ItemId) is false;
-//     }
-
-//     public string GetTokenId(int? variation = null)
-//     {
-//         var seasonSuffix = String.IsNullOrEmpty(Season) ? String.Empty : String.Concat("_", Season);
-//         var variationSuffix = variation is null ? String.Empty : String.Concat("_", variation);
-//         return String.Concat(Owner, ".", ItemName, seasonSuffix, variationSuffix);
-//     }
-
-//     public string? GetNameWithSeason()
-//     {
-//         return ModelName;
-//     }
-
-//     public int GetVariations()
-//     {
-//         var manualCount = ManualVariations.Count(v => v.Id >= 0);
-//         return manualCount > 0 ? manualCount : Variations;
-//     }
-
-//     public bool IsManualVariationsValid()
-//     {
-//         return ManualVariations.Any(v => v.Id == 1) is false || ManualVariations.Any(v => v.Id == 0) is true;
-//     }
-
-//     public List<AnimationModel> GetAnimationData(int variation)
-//     {
-//         var manualVariation = ManualVariations.FirstOrDefault(v => v.Id == variation && v.HasAnimation());
-//         return manualVariation != null ? manualVariation.Animation : Animation;
-//     }
-
-//     public AnimationModel? GetAnimationDataAtIndex(int variation, int index)
-//     {
-//         var animationData = GetAnimationData(variation);
-//         if (animationData is null || animationData.Count == 0)
-//         {
-//             return null;
-//         }
-//         else if (animationData.Count <= index)
-//         {
-//             index = 0;
-//         }
-
-//         return animationData.ElementAt(index);
-//     }
-
-//     public int GetNextValidFrameFromIndex(int variation, int index, bool isMachineActive)
-//     {
-//         var animationData = GetAnimationData(variation);
-
-//         index += 1;
-//         if (index >= GetAnimationData(variation).Count)
-//         {
-//             index = 0;
-//             return index;
-//         }
-
-//         return IsFrameValid(variation, index, isMachineActive)
-//             ? index
-//             : GetNextValidFrameFromIndex(variation, index, isMachineActive);
-//     }
-
-//     public Color GetRandomTint(int variation)
-//     {
-//         if (!HasTint(variation))
-//         {
-//             return Color.White;
-//         }
-
-//         var tints = ManualVariations.First(v => v.Id == variation).Tints;
-//         var selectedTint = tints[Game1.random.Next(tints.Count)];
-//         return new Color(selectedTint[0], selectedTint[1], selectedTint[2], selectedTint[3]);
-//     }
-
-//     public bool HasKeyword(string variationString, string keyword)
-//     {
-//         return int.TryParse(variationString, out var variation) && HasKeyword(variation, keyword);
-//     }
-
-//     public bool HasKeyword(int variation, string keyword)
-//     {
-//         return ManualVariations.Any(v => v.Id == variation)
-//             ? ManualVariations
-//                 .First(v => v.Id == variation)
-//                 .Keywords.Any(k => k.Contains(keyword, StringComparison.OrdinalIgnoreCase))
-//             : Keywords.Any(k => k.Contains(keyword, StringComparison.OrdinalIgnoreCase));
-//     }
-
-//     public bool HasAnimation(int variation)
-//     {
-//         return Animation.Count > 0 || ManualVariations.Any(v => v.Id == variation && v.HasAnimation());
-//     }
-
-//     public bool HasTint(int variation)
-//     {
-//         return ManualVariations.Any(v => v.Id == variation && v.HasTint());
-//     }
-
-//     internal bool IsFrameValid(int variation, int currentFrame, bool isMachineActive)
-//     {
-//         var animationData = GetAnimationDataAtIndex(variation, currentFrame);
-//         return animationData is not null
-//             && (animationData.Type is not FrameType.MachineActive || isMachineActive is true)
-//             && (animationData.Type is not FrameType.MachineIdle || isMachineActive is false);
-//     }
-// }

@@ -16,23 +16,6 @@ namespace AlternativeTextures.PatchDrawMod.Patches;
 
 internal class PatchTemplate()
 {
-    // internal static string GetObjectName(Object obj)
-    // {
-    //     if (obj.bigCraftable.Value)
-    //     {
-    //         return !Game1.bigCraftableData.ContainsKey(obj.ItemId) ? obj.name : Game1.bigCraftableData[obj.ItemId].Name;
-    //     }
-    //     else if (obj is Furniture)
-    //     {
-    //         var dataSheet = Game1.content.Load<Dictionary<string, string>>("Data\\Furniture");
-    //         return !dataSheet.ContainsKey(obj.ItemId) ? obj.name : dataSheet[obj.ItemId].Split('/')[0];
-    //     }
-    //     else
-    //     {
-    //         return !Game1.objectData.ContainsKey(obj.ItemId) ? obj.name : Game1.objectData[obj.ItemId].Name;
-    //     }
-    // }
-
     internal static string GetCharacterName(Character character)
     {
         if (character is Child child)
@@ -159,39 +142,6 @@ internal class PatchTemplate()
         return location.isCharacterAtTile(tileLocation);
     }
 
-    // internal static string GetFlooringName(Flooring floor)
-    // {
-    //     return ItemRegistry.GetData(floor.GetData()?.ItemId)?.InternalName ?? string.Empty;
-    // }
-
-    // internal static string GetTreeTypeString(Tree tree)
-    // {
-    //     return tree.treeType.Value switch
-    //     {
-    //         Tree.bushyTree => "Oak",
-    //         Tree.leafyTree => "Maple",
-    //         Tree.pineTree => "Pine",
-    //         Tree.mahoganyTree => "Mahogany",
-    //         Tree.mushroomTree => "Mushroom",
-    //         Tree.palmTree => "Palm_1",
-    //         Tree.palmTree2 => "Palm_2",
-    //         _ => tree.treeType.Value,
-    //     };
-    // }
-
-    // internal static string GetBushTypeString(Bush bush)
-    // {
-    //     return bush.size.Value switch
-    //     {
-    //         0 => "Small",
-    //         1 => bush.townBush.Value ? "Town" : "Medium",
-    //         2 => "Large",
-    //         3 => "Tea",
-    //         4 => "Walnut",
-    //         _ => String.Empty,
-    //     };
-    // }
-
     internal static bool HasCachedTextureName<T>(T type, bool probe = false)
     {
         if (type is Object obj && obj.modData.ContainsKey("AlternativeTextureNameCached"))
@@ -208,6 +158,27 @@ internal class PatchTemplate()
         return false;
     }
 
+    /// Parsed `(name, variation)` modData pairs, including failures (null), so draw prefixes
+    /// don't re-parse the same strings every frame. Drawing is single-threaded.
+    private static readonly Dictionary<(string name, string variation), TextureIdentifierWithoutSeason?> ParsedIdentifierCache = [];
+    private const int ParsedIdentifierCacheLimit = 4096;
+
+    private static TextureIdentifierWithoutSeason? ParseCached(string name, string variation)
+    {
+        if (ParsedIdentifierCache.TryGetValue((name, variation), out var cached))
+            return cached;
+
+        if (ParsedIdentifierCache.Count >= ParsedIdentifierCacheLimit)
+            ParsedIdentifierCache.Clear();
+
+        var parsed = TextureIdentifierWithoutSeason.TryFromString(name, variation);
+        ParsedIdentifierCache[(name, variation)] = parsed;
+        return parsed;
+    }
+
+    /// `Game1.currentLocation` is null on the title screen and while loading.
+    private static Season CurrentSeason => Game1.currentLocation?.GetSeason() ?? Game1.season;
+
     public static AlternativeTextureModel? GetTextureForUse(string? nameMaybe, string? variation)
     {
         if (nameMaybe is not { } name)
@@ -215,13 +186,10 @@ internal class PatchTemplate()
         if (variation is not { } rawVariationIndex)
             return null;
 
-        var textureIdentifier = UniqueTextureIdentifier.FromString(name, rawVariationIndex);
-
-        if (textureIdentifier.IsDefault)
+        if (ParseCached(name, rawVariationIndex) is not { } textureIdentifier || textureIdentifier.IsDefault)
             return null;
 
-        var season = Game1.currentLocation.GetSeason();
-        return AlternativeTextures.textureManager.GetTexture(textureIdentifier.WithoutSeason.WithSeason(season));
+        return AlternativeTextures.textureManager.GetTexture(textureIdentifier.WithSeason(CurrentSeason));
     }
 
     public static AlternativeTextureModel? GetTextureForUse(IPaintable? maybePaintable)
@@ -229,10 +197,9 @@ internal class PatchTemplate()
         if (maybePaintable is not { } paintable)
             return null;
 
-        if (paintable.TextureIdentifier is null || paintable.TextureIdentifier.IsDefault)
+        if (paintable.TextureIdentifier is not { } textureIdentifier || textureIdentifier.IsDefault)
             return null;
 
-        var season = Game1.currentLocation.GetSeason();
-        return AlternativeTextures.textureManager.GetTexture(paintable.TextureIdentifier.WithSeason(season));
+        return AlternativeTextures.textureManager.GetTexture(textureIdentifier.WithSeason(CurrentSeason));
     }
 }
