@@ -331,29 +331,3 @@ internal class GridMenu(
     /// .... because I don't know what they are, but they aint mouseCursors
     TextureSprite MouseCursorOrSomethingSprite = Game1.mouseCursors.Clip(new Rectangle(384, 373, 18, 18));
 }
-
-static class IPrismExtensions
-{
-    class PrismStateStruct<Outer, Inner>(IState<Outer?> state, IPrism<Outer, Inner> prism) : IState<Inner?>
-        where Inner : struct
-    {
-        public Inner? Value
-        {
-            /// Careful: in a switch with an `x` arm, `default` would be `default(Inner)` (the first enum
-            /// value), not null, and the element with that value would think it's focused.
-            get => state.Value is { } notnull && prism.TryDowncast(notnull, out var x) ? x : (Inner?)null;
-            set => state.Value = value is { } notnull ? prism.Upcast(notnull) : default;
-        }
-
-        public IState<Inner?> asState() => this;
-    }
-
-    extension<From, To>(IPrism<From, To> prism)
-        where To : struct
-    {
-        public IState<To?> ZoomStruct(IState<From?> outerState)
-        {
-            return new PrismStateStruct<From, To>(outerState, prism);
-        }
-    }
-}

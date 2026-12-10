@@ -11,6 +11,25 @@ build project="AlternativeTextures": _install-folder-exists
 run: build
     "{{ LOCAL_GAME_PATH }}"/StardewModdingAPI --mods-path {{ absolute_path("./Mods") }}
 
+[doc('Run the unit tests (no game needed): geometry, sprites, the Prisms generator and the UI library')]
+test:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    FAILED=()
+    for project in Packages/DralGeometry.Tests Packages/Dral.Sprites.Tests Packages/Prisms/Tests Packages/Incubator.Tests; do
+      echo "── $project ──"
+      # Each from its own folder: some pick their test runner through a global.json there
+      OUTPUT=$(cd "$project" && dotnet test -v quiet 2>&1)
+      CODE=$?
+      grep -E "^failed|error|total:|failed:|succeeded:|Passed!|Failed!" <<< "$OUTPUT"
+      (( CODE == 0 )) || FAILED+=("$project")
+    done
+    if (( ${#FAILED[@]} )); then
+      echo "Failed: ${FAILED[*]}" >&2
+      exit 1
+    fi
+    echo "All unit tests passed"
+
 [doc('
 Run the in-game tests: builds the mod with the test runner compiled in (into ./.test-mods, so
 ./Mods is untouched), starts SMAPI, loads `save` (a folder name from your Saves folder, e.g.

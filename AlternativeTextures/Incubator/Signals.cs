@@ -72,6 +72,9 @@ public interface ISignal<out T> : ISignalBase
 
 internal static class ReactiveContext
 {
+    /// The watcher/computed currently tracking reads. Per thread: a read on another thread
+    /// (e.g. the async content pack loader) must not subscribe whatever runs on the main thread.
+    [ThreadStatic]
     internal static (object Owner, Action Callback, HashSet<ISignalBase> Deps)? Current;
 
     internal static void Track(ISignalBase signal)
