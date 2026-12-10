@@ -40,23 +40,6 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
             ),
             prefix: new HarmonyMethod(GetType(), nameof(DrawAtNonTileSpotPrefix))
         );
-        // harmony.Patch(
-        //     AccessTools.Method(
-        //         _object,
-        //         nameof(Furniture.drawInMenu),
-        //         [
-        //             typeof(SpriteBatch),
-        //             typeof(Vector2),
-        //             typeof(float),
-        //             typeof(float),
-        //             typeof(float),
-        //             typeof(StackDrawType),
-        //             typeof(Color),
-        //             typeof(bool),
-        //         ]
-        //     ),
-        //     prefix: new HarmonyMethod(GetType(), nameof(DrawInMenuPrefix))
-        // );
     }
 
     internal static bool DrawPrefix(
@@ -542,97 +525,5 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
         );
 
         return false;
-    }
-
-    // private static bool DrawInMenuPrefix(
-    //     Furniture __instance,
-    //     NetInt ___sourceIndexOffset,
-    //     SpriteBatch spriteBatch,
-    //     Vector2 location,
-    //     float scaleSize,
-    //     float transparency,
-    //     float layerDepth,
-    //     StackDrawType drawStackNumber,
-    //     Color color,
-    //     bool drawShadow
-    // )
-    // {
-    //     if (
-    //         (
-    //             Game1.activeClickableMenu is PaintBucketMenu
-    //         /// IMMEDIATE TODO
-    //         // ||  Game1.activeClickableMenu is CatalogueMenu
-    //         ) && !PatchTemplate.IsDGAObject(__instance)
-    //     )
-    //     {
-    //         var texture = ItemRegistry.GetDataOrErrorItem(__instance.QualifiedItemId).GetTexture();
-    //         var sourceRect =
-    //             __instance.rotations.Value > 1 ? __instance.sourceRect.Value : __instance.defaultSourceRect.Value;
-
-    //         if (
-    //             __instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME)
-    //             && AlternativeTextures.textureManager.GetSpecificTextureModel(
-    //                 __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME)
-    //             )
-    //                 is AlternativeTextureModel textureModel
-    //             && Int32.TryParse(
-    //                 __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION),
-    //                 out var textureVariation
-    //             )
-    //             && textureVariation != -1
-    //         )
-    //         {
-    //             texture = textureModel.GetTexture(textureVariation);
-    //             sourceRect.X = Math.Max(0, __instance.sourceRect.X - __instance.defaultSourceRect.X);
-    //             sourceRect.Y = textureModel.GetTextureOffset(textureVariation);
-    //         }
-
-    //         sourceRect.X += sourceRect.Width * ___sourceIndexOffset.Value;
-    //         spriteBatch.Draw(
-    //             texture,
-    //             location + new Vector2(32f, 32f),
-    //             sourceRect,
-    //             color * transparency,
-    //             0f,
-    //             new Vector2(sourceRect.Width / 2, sourceRect.Height / 2),
-    //             1f * GetScaleSize(sourceRect) * scaleSize,
-    //             __instance.Flipped ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
-    //             layerDepth
-    //         );
-
-    //         return false;
-    //     }
-    //     return true;
-    // }
-
-    private static float GetScaleSize(Rectangle sourceRect)
-    {
-        var tilesWide = sourceRect.Width / 16;
-        var tilesHigh = sourceRect.Height / 16;
-        if (tilesWide >= 7)
-        {
-            return 0.5f;
-        }
-        if (tilesWide >= 6)
-        {
-            return 0.66f;
-        }
-        if (tilesWide >= 5)
-        {
-            return 0.75f;
-        }
-        if (tilesHigh >= 5)
-        {
-            return 0.8f;
-        }
-        if (tilesHigh >= 3)
-        {
-            return 1f;
-        }
-        if (tilesWide <= 2)
-        {
-            return 1.5f;
-        }
-        return tilesWide <= 4 ? 1f : 0.1f;
     }
 }

@@ -20,57 +20,36 @@ class PaintBucketTool(IModHelper Helper, GenericTool tool) : ICustomTool
 {
     public IDisposable? Start()
     {
-        Helper.Events.Input.ButtonPressed += OnButtonPressed;
-        return new ActionDisposable(() =>
-        {
-            Helper.Events.Input.ButtonPressed -= OnButtonPressed;
-        });
+        return null;
     }
 
-    public void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
+    public IEnumerator<bool> OnButton(ButtonPressedEventArgs e)
     {
         if (e.Button.IsUseToolButton())
         {
-            OnUse(sender, e);
+            Helper.Input.Suppress(e.Button);
+            OnUse();
+            yield return false;
         }
     }
 
-    public void OnUse(object? sender, ButtonPressedEventArgs e)
+    private void OnUse()
     {
-        if (!Context.IsPlayerFree)
-            return;
-        if (e.IsMenuPress)
-            return;
-
         var tile = Game1.player.ActiveTargetTile;
         var objects = tile.GetWorldObjects().ToList();
-        var farmer = Game1.player;
-        var location = farmer.currentLocation;
-
-        Helper.Input.Suppress(e.Button);
 
         /// If you stand before a wall with something on it and you try to use this,
         /// it will only find the wall, not the item.
         /// So a small fix to check on tile above if standing in front of a wall:
-        if (objects.All(x => x is WorldObject.Wallpaper))
+        if (objects.Count > 0 && objects.All(x => x is WorldObject.Wallpaper))
         {
             objects = [.. (tile with { Y = tile.Y - 1 }).GetWorldObjects()];
-            // if (location is DecoratableLocation loc && loc.GetWallpaperID(tile.X, tile.Y) is { } roomId)
-            // {
-            //     objects = [.. (tile with { Y = tile.Y - 1 }).GetWorldObjects()];
-            // }
         }
-
-        Console.Log($"objects: {objects.Select(x => x.ToString()).ToList()}");
 
         foreach (var worldObject in objects)
         {
-            Console.Log($"worldObject: {worldObject.ToString()}");
             if (IPaintable.From(worldObject) is not { } paintable)
                 continue;
-            Console.Log($"paintable: {paintable.ModelIdentifier}");
-
-            Console.Log($"PAINTBUCKET: {paintable.TextureIdentifier}");
 
             List<TextureInfo> items =
             [

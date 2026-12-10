@@ -57,8 +57,7 @@
   <PropertyGroup>
 	  <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
 	   <NoWarn>$(NoWarn);CA2252</NoWarn>
-    <WarningsAsErrors>CS8509</WarningsAsErrors>
-    <WarningsAsErrors>CS8618</WarningsAsErrors>
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8618</WarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>

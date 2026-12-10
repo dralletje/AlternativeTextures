@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using AlternativeTextures.Framework;
 using Dral.Sprites;
 using HarmonyLib;
@@ -36,18 +37,6 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
             AccessTools.Method(_entity, nameof(Building.draw), [typeof(SpriteBatch)]),
             prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
         );
-        // harmony
-        //     .CreateReversePatcher(
-        //         AccessTools.Method(_entity, nameof(Building.resetTexture), null),
-        //         new HarmonyMethod(GetType(), nameof(ResetTextureReversePatch))
-        //     )
-        //     .Patch();
-        // harmony
-        //     .CreateReversePatcher(
-        //         AccessTools.Method(_entity, nameof(Building.getSourceRect), null),
-        //         new HarmonyMethod(GetType(), nameof(GetSourceRectReversePatch))
-        //     )
-        //     .Patch();
     }
 
     private static void UpdatePostfix(Building __instance, GameTime time)
@@ -106,221 +95,6 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
             }
         }
     }
-
-    // internal static void CondensedDrawInMenu(
-    //     Building building,
-    //     Texture2D texture,
-    //     SpriteBatch b,
-    //     int x,
-    //     int y,
-    //     float scale,
-    //     float alpha = 1f
-    // )
-    // {
-    //     switch (building)
-    //     {
-    //         case FishPond fishPond:
-    //             y += 32;
-    //             //building.drawShadow(b, x, y);
-    //             b.Draw(
-    //                 texture,
-    //                 new Vector2(x, y),
-    //                 new Rectangle(0, 80, 80, 80),
-    //                 new Color(60, 126, 150) * alpha,
-    //                 0f,
-    //                 new Vector2(0f, 0f),
-    //                 scale,
-    //                 SpriteEffects.None,
-    //                 1f
-    //             );
-    //             for (var yWater = building.tileY.Value; yWater < building.tileY.Value + 5; yWater++)
-    //             {
-    //                 for (var xWater = building.tileX.Value; xWater < building.tileX.Value + 4; xWater++)
-    //                 {
-    //                     var num = yWater == building.tileY.Value + 4;
-    //                     var topY = yWater == building.tileY.Value;
-    //                     if (num)
-    //                     {
-    //                         b.Draw(
-    //                             Game1.mouseCursors,
-    //                             new Vector2(
-    //                                 x + (xWater * 64) + 32,
-    //                                 y + ((yWater + 1) * 64) - (int)Game1.currentLocation.waterPosition - 32
-    //                             ),
-    //                             new Rectangle(
-    //                                 Game1.currentLocation.waterAnimationIndex * 64,
-    //                                 2064
-    //                                     + (
-    //                                         ((xWater + yWater) % 2 != 0)
-    //                                             ? ((!Game1.currentLocation.waterTileFlip) ? 128 : 0)
-    //                                             : (Game1.currentLocation.waterTileFlip ? 128 : 0)
-    //                                     ),
-    //                                 64,
-    //                                 32 + (int)Game1.currentLocation.waterPosition - 5
-    //                             ),
-    //                             Game1.currentLocation.waterColor.Value,
-    //                             0f,
-    //                             Vector2.Zero,
-    //                             1f,
-    //                             SpriteEffects.None,
-    //                             1f
-    //                         );
-    //                     }
-    //                     else
-    //                     {
-    //                         b.Draw(
-    //                             Game1.mouseCursors,
-    //                             new Vector2(
-    //                                 x + (xWater * 64) + 32,
-    //                                 y + (yWater * 64) + 32 - (int)((!topY) ? Game1.currentLocation.waterPosition : 0f)
-    //                             ),
-    //                             new Rectangle(
-    //                                 Game1.currentLocation.waterAnimationIndex * 64,
-    //                                 2064
-    //                                     + (
-    //                                         ((xWater + yWater) % 2 != 0)
-    //                                             ? ((!Game1.currentLocation.waterTileFlip) ? 128 : 0)
-    //                                             : (Game1.currentLocation.waterTileFlip ? 128 : 0)
-    //                                     )
-    //                                     + (topY ? ((int)Game1.currentLocation.waterPosition) : 0),
-    //                                 64,
-    //                                 64 + (topY ? ((int)(0f - Game1.currentLocation.waterPosition)) : 0)
-    //                             ),
-    //                             Game1.currentLocation.waterColor.Value,
-    //                             0f,
-    //                             Vector2.Zero,
-    //                             1f,
-    //                             SpriteEffects.None,
-    //                             1f
-    //                         );
-    //                     }
-    //                 }
-    //             }
-    //             b.Draw(
-    //                 texture,
-    //                 new Vector2(x, y),
-    //                 new Rectangle(0, 0, 80, 80),
-    //                 Color.White * alpha,
-    //                 0f,
-    //                 new Vector2(0f, 0f),
-    //                 scale,
-    //                 SpriteEffects.None,
-    //                 1f
-    //             );
-    //             b.Draw(
-    //                 texture,
-    //                 new Vector2(
-    //                     x + 32,
-    //                     y + 24 + ((Game1.currentGameTime.TotalGameTime.TotalMilliseconds % 2500.0 < 1250.0) ? 4 : 0)
-    //                 ),
-    //                 new Rectangle(16, 160, 48, 7),
-    //                 Color.White * alpha,
-    //                 0f,
-    //                 Vector2.Zero,
-    //                 scale,
-    //                 SpriteEffects.None,
-    //                 1f
-    //             );
-    //             b.Draw(
-    //                 texture,
-    //                 new Vector2(x, y - 64),
-    //                 new Rectangle(80, fishPond.nettingStyle.Value * 48, 80, 48),
-    //                 Color.White * alpha,
-    //                 0f,
-    //                 new Vector2(0f, 0f),
-    //                 scale,
-    //                 SpriteEffects.None,
-    //                 1f
-    //             );
-    //             return;
-    //         case JunimoHut junimoHut:
-    //             //building.drawShadow(b, x, y);
-    //             b.Draw(
-    //                 texture,
-    //                 new Vector2(x, y),
-    //                 junimoHut.getSourceRect(),
-    //                 Color.White,
-    //                 0f,
-    //                 new Vector2(0f, 0f),
-    //                 scale,
-    //                 SpriteEffects.None,
-    //                 0.89f
-    //             );
-    //             return;
-    //         case ShippingBin shippingBin:
-    //         default:
-    //             //building.drawShadow(b, x, y);
-    //             //b.Draw(texture, new Vector2(x, y), building.getSourceRect(), Color.White, 0f, new Vector2(0f, 0f), scale, SpriteEffects.None, 0.89f);
-
-    //             var data = building.GetData();
-    //             if (data != null)
-    //             {
-    //                 x += (int)(data.DrawOffset.X * 4f);
-    //                 y += (int)(data.DrawOffset.Y * 4f);
-    //             }
-    //             float baseSortY = building.tilesHigh.Value * 64;
-    //             var sortY = baseSortY;
-    //             if (data != null)
-    //             {
-    //                 sortY -= data.SortTileOffset * 64f;
-    //             }
-    //             sortY /= 10000f;
-    //             if (building.ShouldDrawShadow(data))
-    //             {
-    //                 //building.drawShadow(b, x, y);
-    //             }
-    //             var mainSourceRect = GetSourceRectReversePatch(building);
-    //             b.Draw(
-    //                 texture,
-    //                 new Vector2(x, y),
-    //                 mainSourceRect,
-    //                 building.color,
-    //                 0f,
-    //                 new Vector2(0f, 0f),
-    //                 scale,
-    //                 SpriteEffects.None,
-    //                 sortY
-    //             );
-    //             if (data?.DrawLayers == null)
-    //             {
-    //                 return;
-    //             }
-    //             foreach (var drawLayer in data.DrawLayers)
-    //             {
-    //                 if (drawLayer.OnlyDrawIfChestHasContents == null)
-    //                 {
-    //                     sortY = baseSortY - (drawLayer.SortTileOffset * 64f);
-    //                     sortY += 1f;
-    //                     if (drawLayer.DrawInBackground)
-    //                     {
-    //                         sortY = 0f;
-    //                     }
-    //                     sortY /= 10000f;
-    //                     var sourceRect = drawLayer.GetSourceRect(
-    //                         (int)Game1.currentGameTime.TotalGameTime.TotalMilliseconds
-    //                     );
-    //                     sourceRect = building.ApplySourceRectOffsets(sourceRect);
-    //                     var layerTexture = texture;
-    //                     if (drawLayer.Texture != null)
-    //                     {
-    //                         layerTexture = Game1.content.Load<Texture2D>(drawLayer.Texture);
-    //                     }
-    //                     b.Draw(
-    //                         layerTexture,
-    //                         new Vector2(x, y) + (drawLayer.DrawPosition * scale),
-    //                         sourceRect,
-    //                         Color.White,
-    //                         0f,
-    //                         new Vector2(0f, 0f),
-    //                         scale,
-    //                         SpriteEffects.None,
-    //                         sortY
-    //                     );
-    //                 }
-    //             }
-    //             return;
-    //     }
-    // }
 
     internal static bool ResetTexturePrefix(Building __instance)
     {
@@ -524,6 +298,79 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
         return true;
     }
 
+    /// Snapshot of the (net) paint color values, so we can detect when the paint changed.
+    private readonly record struct PaintSnapshot(
+        bool Color1Default,
+        int Color1Hue,
+        int Color1Saturation,
+        int Color1Lightness,
+        bool Color2Default,
+        int Color2Hue,
+        int Color2Saturation,
+        int Color2Lightness,
+        bool Color3Default,
+        int Color3Hue,
+        int Color3Saturation,
+        int Color3Lightness
+    )
+    {
+        public static PaintSnapshot? From(BuildingPaintColor? color) =>
+            color is null
+                ? null
+                : new(
+                    color.Color1Default.Value,
+                    color.Color1Hue.Value,
+                    color.Color1Saturation.Value,
+                    color.Color1Lightness.Value,
+                    color.Color2Default.Value,
+                    color.Color2Hue.Value,
+                    color.Color2Saturation.Value,
+                    color.Color2Lightness.Value,
+                    color.Color3Default.Value,
+                    color.Color3Hue.Value,
+                    color.Color3Saturation.Value,
+                    color.Color3Lightness.Value
+                );
+    }
+
+    private sealed class PaintedTextureCacheEntry(
+        AlternativeTextureModel textureModel,
+        int textureVariation,
+        Texture2D baseTexture,
+        bool canReallyBePainted,
+        PaintSnapshot? paint,
+        Texture2D texture,
+        Texture2D? paintedTexture
+    )
+    {
+        public Texture2D Texture => texture;
+        public Texture2D? PaintedTexture => paintedTexture;
+
+        public bool Matches(
+            AlternativeTextureModel otherTextureModel,
+            int otherTextureVariation,
+            Texture2D otherBaseTexture,
+            bool otherCanReallyBePainted,
+            PaintSnapshot? otherPaint
+        ) =>
+            ReferenceEquals(textureModel, otherTextureModel)
+            && textureVariation == otherTextureVariation
+            && ReferenceEquals(baseTexture, otherBaseTexture)
+            && canReallyBePainted == otherCanReallyBePainted
+            && paint == otherPaint
+            && IsUsable(texture)
+            && (paintedTexture is null || IsUsable(paintedTexture));
+
+        /// Flatten renders into a RenderTarget2D, whose contents can be lost (e.g. on graphics device reset)
+        private static bool IsUsable(Texture2D texture) =>
+            !texture.IsDisposed && texture is not RenderTarget2D { IsContentLost: true };
+    }
+
+    /// GetBuildingTextureWithPaint is called every frame from DrawPrefix (stables / tractor garages),
+    /// and flattening renders to a RenderTarget, so cache the result per building
+    /// until the texture, variation or paint color changes.
+    private static readonly ConditionalWeakTable<Building, PaintedTextureCacheEntry> paintedTextureCache = new();
+
     internal static Texture2D GetBuildingTextureWithPaint(
         Building building,
         AlternativeTextureModel textureModel,
@@ -547,6 +394,17 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
             }
         }
 
+        var paint = canReallyBePainted ? PaintSnapshot.From(building.netBuildingPaintColor.Value) : null;
+
+        if (
+            paintedTextureCache.TryGetValue(building, out var cached)
+            && cached.Matches(textureModel, textureVariation, baseTexture, canReallyBePainted, paint)
+        )
+        {
+            building.paintedTexture = cached.PaintedTexture;
+            return cached.Texture;
+        }
+
         if (building.paintedTexture != null)
         {
             building.paintedTexture = null;
@@ -557,7 +415,6 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
             : building is ShippingBin ? textureModel.TextureWidth
             : baseTexture.Width;
 
-        /// TODO Pretty sure this happens during drawing, and .Flatten will make the screen flash UGHHH
         var texture2D = baseTexture.Clip(new(0, yOffset, textureWidth, baseTexture.Height)).Flatten(Game1.graphics.GraphicsDevice);
 
         if (canReallyBePainted)
@@ -570,11 +427,26 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
                 paintedTexture2D,
                 building.netBuildingPaintColor.Value
             );
+            paintedTexture2D.Dispose();
             if (building.paintedTexture != null)
             {
+                texture2D.Dispose();
                 texture2D = building.paintedTexture;
             }
         }
+
+        paintedTextureCache.AddOrUpdate(
+            building,
+            new PaintedTextureCacheEntry(
+                textureModel,
+                textureVariation,
+                baseTexture,
+                canReallyBePainted,
+                paint,
+                texture2D,
+                building.paintedTexture
+            )
+        );
 
         return texture2D;
     }
@@ -614,7 +486,6 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
         }
         catch (Exception)
         {
-            //_monitor.Log($"Unhandled error occured while getting paint overlay for buildings: {ex}", LogLevel.Debug);
             return null;
         }
 
@@ -704,14 +575,4 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
             pixels[index] = color;
         }
     }
-
-    // public static void ResetTextureReversePatch(Building __instance)
-    // {
-    //     new NotImplementedException("It's a stub!");
-    // }
-
-    // public static Rectangle GetSourceRectReversePatch(Building __instance)
-    // {
-    //     return new Rectangle();
-    // }
 }

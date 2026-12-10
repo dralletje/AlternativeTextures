@@ -32,52 +32,42 @@ class PatchDrawMod<TParent>(DralModContext<TParent, PatchDrawMod<TParent>> conte
     {
         PatchApiContainer.shared = new PatchApiContainer() { };
 
-        try
-        {
-            var harmony = new Harmony(ModManifest.UniqueID);
+        var harmony = new Harmony(ModManifest.UniqueID);
 
-            // Apply texture override related patches
-            new GameLocationPatch(Helper).Apply(harmony);
-            new ObjectPatch(Helper).Apply(harmony);
-            new FencePatch(Helper).Apply(harmony);
-            new CropPatch(Helper).Apply(harmony);
-            new GiantCropPatch(Helper).Apply(harmony);
-            new GrassPatch(Helper).Apply(harmony);
-            new TreePatch(Helper).Apply(harmony);
-            new FruitTreePatch(Helper).Apply(harmony);
-            new ResourceClumpPatch(Helper).Apply(harmony);
-            new BushPatch(Helper).Apply(harmony);
-            new FlooringPatch(Helper).Apply(harmony);
-            new FurniturePatch(Helper).Apply(harmony);
-            new BedFurniturePatch(Helper).Apply(harmony);
-            new FishTankFurniturePatch(Helper).Apply(harmony);
+        // Apply texture override related patches
+        ApplyPatch(nameof(GameLocationPatch), () => new GameLocationPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(ObjectPatch), () => new ObjectPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(FencePatch), () => new FencePatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(CropPatch), () => new CropPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(GiantCropPatch), () => new GiantCropPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(GrassPatch), () => new GrassPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(TreePatch), () => new TreePatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(FruitTreePatch), () => new FruitTreePatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(ResourceClumpPatch), () => new ResourceClumpPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(BushPatch), () => new BushPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(FlooringPatch), () => new FlooringPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(FurniturePatch), () => new FurniturePatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(BedFurniturePatch), () => new BedFurniturePatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(FishTankFurniturePatch), () => new FishTankFurniturePatch(Helper).Apply(harmony));
 
-            // Start of special objects
-            new ChestPatch(Helper).Apply(harmony);
-            new CrabPotPatch(Helper).Apply(harmony);
-            new IndoorPotPatch(Helper).Apply(harmony);
-            new PhonePatch(Helper).Apply(harmony);
-            new TorchPatch(Helper).Apply(harmony);
-            new WoodChipperPatch(Helper).Apply(harmony);
+        // Start of special objects
+        ApplyPatch(nameof(ChestPatch), () => new ChestPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(CrabPotPatch), () => new CrabPotPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(IndoorPotPatch), () => new IndoorPotPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(PhonePatch), () => new PhonePatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(TorchPatch), () => new TorchPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(WoodChipperPatch), () => new WoodChipperPatch(Helper).Apply(harmony));
 
-            // Start of entity patches
-            new CharacterPatch(Helper).Apply(harmony);
-            new FarmAnimalPatch(Helper).Apply(harmony);
-            new HorsePatch(Helper).Apply(harmony);
-            new PetPatch(Helper).Apply(harmony);
-            new MonsterPatch(Helper).Apply(harmony);
+        // Start of entity patches
+        ApplyPatch(nameof(CharacterPatch), () => new CharacterPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(FarmAnimalPatch), () => new FarmAnimalPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(HorsePatch), () => new HorsePatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(PetPatch), () => new PetPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(MonsterPatch), () => new MonsterPatch(Helper).Apply(harmony));
 
-            // Start of building patches
-            new BuildingPatch(Helper).Apply(harmony);
-            new ShippingBinPatch(Helper).Apply(harmony);
-
-            // Start of location patches
-            new GameLocationPatch(Helper).Apply(harmony);
-        }
-        catch (Exception e)
-        {
-            Monitor.Log($"Issue with Harmony patching: {e}", LogLevel.Error);
-        }
+        // Start of building patches
+        ApplyPatch(nameof(BuildingPatch), () => new BuildingPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(ShippingBinPatch), () => new ShippingBinPatch(Helper).Apply(harmony));
 
         Helper.Events.Multiplayer.ModMessageReceived += OnModMessageReceived;
 
@@ -85,6 +75,18 @@ class PatchDrawMod<TParent>(DralModContext<TParent, PatchDrawMod<TParent>> conte
         {
             Helper.Events.Multiplayer.ModMessageReceived -= OnModMessageReceived;
         });
+    }
+
+    private void ApplyPatch(string name, Action apply)
+    {
+        try
+        {
+            apply();
+        }
+        catch (Exception e)
+        {
+            Monitor.Log($"Issue with Harmony patching {name}: {e}", LogLevel.Error);
+        }
     }
 
     private void OnModMessageReceived(object? sender, ModMessageReceivedEventArgs e)
