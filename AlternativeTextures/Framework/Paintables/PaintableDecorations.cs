@@ -14,7 +14,7 @@ record WallpaperDecorationPaintable(DecoratableLocation location, string roomId)
                 ModelIdentifier.Wallpaper,
                 variant
             ),
-            { Name: { } name } => DecorationIdHelper.FromString(name, ModelIdentifier.Wallpaper),
+            { Name: { } name } => DecorationIdHelper.TryFromString(name, ModelIdentifier.Wallpaper),
             null => null,
         };
 
@@ -46,7 +46,7 @@ record FloorDecorationPaintable(DecoratableLocation location, string roomId) : I
                 ModelIdentifier.Floor,
                 variant
             ),
-            { Name: { } name } => DecorationIdHelper.FromString(name, ModelIdentifier.Floor),
+            { Name: { } name } => DecorationIdHelper.TryFromString(name, ModelIdentifier.Floor),
             null => null,
         };
 

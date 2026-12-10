@@ -11,7 +11,11 @@ record PaintableBuilding(Building Building) : IPaintable
     public TextureIdentifierWithoutSeason? TextureIdentifier =>
         modDataPaintable.TextureIdentifier is { } textureIdentifier
             ? textureIdentifier
-            : new(Building.skinId.Value, ModelIdentifier, -1);
+            : new(
+                string.IsNullOrEmpty(Building.skinId.Value) ? AlternativeTextures.DEFAULT_OWNER : Building.skinId.Value,
+                ModelIdentifier,
+                -1
+            );
 
     public void ApplyTexture(TextureIdentifierWithoutSeason? maybeTexture)
     {
@@ -22,7 +26,8 @@ record PaintableBuilding(Building Building) : IPaintable
         else if (texture.IsDefault)
         {
             modDataPaintable.ApplyTexture(null);
-            Building.skinId.Value = texture.Owner;
+            /// Vanilla skins are stored as `skinId`; the "Default" entry means no skin at all.
+            Building.skinId.Value = texture.Owner is AlternativeTextures.DEFAULT_OWNER ? null : texture.Owner;
         }
         else
         {

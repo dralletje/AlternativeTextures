@@ -16,7 +16,7 @@ record MailboxPaintable(GameLocation Location) : IPaintable
         (
             Location.modData.GetValueOrNull(TEXTURE_NAME_KEY) is { } name
             && Location.modData.GetValueOrNull(TEXTURE_VARIATION_KEY) is { } variation
-                ? TextureIdentifierWithoutSeason.FromString(name, variation)
+                ? TextureIdentifierWithoutSeason.TryFromString(name, variation)
                 : null
         );
 

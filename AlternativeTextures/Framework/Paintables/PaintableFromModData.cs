@@ -12,7 +12,7 @@ record PaintableFromModData(ModDataDictionary modData) : IPaintable
         (
             modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } name
             && modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation
-                ? TextureIdentifierWithoutSeason.FromString(name, variation)
+                ? TextureIdentifierWithoutSeason.TryFromString(name, variation)
                 : null
         );
 
