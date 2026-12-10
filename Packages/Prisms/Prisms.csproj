@@ -13,10 +13,12 @@
 
   <ItemGroup>
     <Compile Remove="Tests\**" />
+    <None Remove="Tests\**" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ConsoleLog\ConsoleLog.csproj" />
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
   </ItemGroup>
 
   <ItemGroup>
