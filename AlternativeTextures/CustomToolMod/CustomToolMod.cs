@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using AlternativeTextures.MetaFramework;
 using AlternativeTextures.Stardew;
-using ConsoleLog;
 using HarmonyLib;
 using Incubator;
 using StardewModdingAPI;
@@ -57,6 +56,7 @@ public class CustomToolMod<TParent>(DralModContext<TParent, CustomToolMod<TParen
         Helper.Events.Input.ButtonPressed += OnButtonPressed;
         Helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
         Helper.Events.Input.ButtonReleased += OnButtonReleased;
+        Helper.Events.GameLoop.ReturnedToTitle += OnReturnedToTitle;
 
         return new ActionDisposable(() =>
         {
@@ -65,19 +65,29 @@ public class CustomToolMod<TParent>(DralModContext<TParent, CustomToolMod<TParen
             Helper.Events.Input.ButtonPressed -= OnButtonPressed;
             Helper.Events.GameLoop.UpdateTicked -= OnUpdateTicked;
             Helper.Events.Input.ButtonReleased -= OnButtonReleased;
+            Helper.Events.GameLoop.ReturnedToTitle -= OnReturnedToTitle;
+
+            ClearPressRoutine();
+            CustomToolGlobal.currentCustomToolCache.Disposable?.Dispose();
+            CustomToolGlobal.currentCustomToolCache = new();
         });
     }
 
     static public ICustomTool? Current => CustomToolGlobal.Current;
 
+    private void OnReturnedToTitle(object? sender, ReturnedToTitleEventArgs e)
+    {
+        ClearPressRoutine();
+        CustomToolGlobal.currentCustomToolCache.Disposable?.Dispose();
+        CustomToolGlobal.currentCustomToolCache = new();
+    }
+
     private void OnTickUpdateCurrentTool(object? sender, UpdateTickedEventArgs e)
     {
         if (Game1.player.CurrentItem != CustomToolGlobal.currentCustomToolCache.Item)
         {
-            if (CustomToolGlobal.currentCustomToolCache.Disposable is { } disposable)
-            {
-                disposable.Dispose();
-            }
+            ClearPressRoutine();
+            CustomToolGlobal.currentCustomToolCache.Disposable?.Dispose();
 
             if (
                 Game1.player.CurrentTool is GenericTool currentTool
@@ -110,14 +120,18 @@ public class CustomToolMod<TParent>(DralModContext<TParent, CustomToolMod<TParen
 
     private PressRoutine? currentPressRoutine;
 
+    private void ClearPressRoutine()
+    {
+        currentPressRoutine?.Routine.Dispose();
+        currentPressRoutine = null;
+    }
+
     private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
         if (!Context.IsPlayerFree)
             return;
         if (e.IsMenuPress)
             return;
-
-        Console.Log($"[OnButtonPressed] {e.Button}");
 
         if (Current is { } tool)
         {
@@ -128,12 +142,12 @@ public class CustomToolMod<TParent>(DralModContext<TParent, CustomToolMod<TParen
                 if (routine.Current)
                 {
                     /// Wants to continue receiving events
+                    ClearPressRoutine();
                     this.currentPressRoutine = new PressRoutine(tool, e.Button, routine);
                 }
                 else
                 {
                     /// Is fine with what it has, Dispose just in case
-                    Console.Log($"Explicit release on start");
                     routine.Dispose();
                 }
             }
@@ -146,37 +160,27 @@ public class CustomToolMod<TParent>(DralModContext<TParent, CustomToolMod<TParen
         {
             if (this.currentPressRoutine is { } routine && routine.Button == e.Button && routine.Tool == tool)
             {
-                Console.Log($"DISPOSE RELEASE: {e.Button.ToString()}");
-                routine.Routine.Dispose();
-                this.currentPressRoutine = null;
+                ClearPressRoutine();
             }
         }
     }
 
     private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
     {
-        if (Current is { } tool)
+        if (this.currentPressRoutine is not { } routine)
+            return;
+
+        if (routine.Tool != Current)
         {
-            if (this.currentPressRoutine is { } routine)
-            {
-                if (routine.Routine.MoveNext())
-                {
-                    if (routine.Routine.Current)
-                    {
-                        /// Wants next events too, no change
-                    }
-                    else
-                    {
-                        Console.Log($"Hmmm, dispose in OnUpdateTicked");
-                        routine.Routine.Dispose();
-                        this.currentPressRoutine = null;
-                    }
-                }
-                else
-                {
-                    this.currentPressRoutine = null;
-                }
-            }
+            /// Active tool changed while the routine was running
+            ClearPressRoutine();
+            return;
+        }
+
+        if (!routine.Routine.MoveNext() || !routine.Routine.Current)
+        {
+            /// Routine finished or doesn't want further events
+            ClearPressRoutine();
         }
     }
 }
