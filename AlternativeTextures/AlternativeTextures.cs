@@ -55,7 +55,7 @@ static class ModHelper
 
 public static class Game2
 {
-    public static readonly State<bool> SnappyMenus = new(Game1.options.SnappyMenus);
+    public static readonly State<bool> SnappyMenus = new(Game1.options?.SnappyMenus ?? false);
 }
 
 class ModConfigStub
@@ -88,7 +88,6 @@ public class AlternativeTextures : Mod
 
     internal static readonly ModConfigStub modConfig = new();
 
-    // internal static Multiplayer multiplayer;
     internal static TextureManager textureManager = null!;
 
     AlternativeTexturesDralMod? mod = null;
@@ -99,8 +98,6 @@ public class AlternativeTextures : Mod
         global::AlternativeTextures.ModHelper.shared = helper;
 
         textureManager = new(helper);
-
-        // multiplayer = helper.Reflection.GetField<Multiplayer>(typeof(Game1), "multiplayer").GetValue();
 
         mod = new AlternativeTexturesDralMod(
             new DralModContext<ValueTuple, AlternativeTexturesDralMod>()
@@ -151,29 +148,19 @@ class AlternativeTexturesDralMod(DralModContext<ValueTuple, AlternativeTexturesD
 
     public override IDisposable? Entry()
     {
-        // Set up the monitor, helper and multiplayer
-
-        // multiplayer.broadcastSprites;
-
-        // modConfigHolder = new ModConfigHolder(this);
-
-        // this.customToolPlugin = new CustomToolPlugin(helper);
-
-        // this.customToolPlugin.Start();
-
-        // new Commands(this).Register();
+#if DEBUG
+        new DebugCommands(Helper, Monitor).Register();
+#endif
 
         Helper.Events.GameLoop.UpdateTicking += (sender, input) =>
         {
-            if (Game2.SnappyMenus.Value != Game1.options.SnappyMenus)
+            if (Game1.options is { } options && Game2.SnappyMenus.Value != options.SnappyMenus)
             {
-                Game2.SnappyMenus.Value = Game1.options.SnappyMenus;
+                Game2.SnappyMenus.Value = options.SnappyMenus;
             }
         };
 
-        // // Hook into the Content events
         Helper.Events.Content.AssetRequested += OnContentAssetRequested;
-        // // helper.Events.Content.AssetReady += OnContentAssetReady;
 
         CustomToolPlugin.Entry();
         contentPackLoaderMod.Entry();
@@ -183,17 +170,6 @@ class AlternativeTexturesDralMod(DralModContext<ValueTuple, AlternativeTexturesD
         return null;
     }
 
-    // private void OnContentAssetReady(object? sender, AssetReadyEventArgs e)
-    // {
-    //     var asset = e.Name;
-    //     if (textureManager.GetTextureByToken(asset.Name) is Texture2D texture)
-    //     {
-    //         var loadedTexture = Helper.GameContent.Load<Texture2D>(asset.Name);
-
-    //         textureManager.UpdateTexture(asset.Name, loadedTexture);
-    //     }
-    // }
-
     private void OnContentAssetRequested(object? sender, AssetRequestedEventArgs e)
     {
         if (e.DataType == typeof(Texture2D))
@@ -201,28 +177,7 @@ class AlternativeTexturesDralMod(DralModContext<ValueTuple, AlternativeTexturesD
             var asset = e.Name;
             if (textureManager.GetTextureForPath(asset.Name) is { } textureModel)
             {
-                var isCurrentlyDrawing = Helper.Reflection.GetField<bool>(Game1.spriteBatch, "_beginCalled").GetValue();
-                Console.Log(
-                    $"Loading {asset.Name} ({textureModel.Texture.Height} x {textureModel.Texture.Width}) where drawing = {isCurrentlyDrawing}"
-                );
-
-                e.LoadFrom(
-                    () =>
-                    {
-                        var isCurrentlyDrawing = Helper
-                            .Reflection.GetField<bool>(Game1.spriteBatch, "_beginCalled")
-                            .GetValue();
-                        Console.Log($"Loaded {asset.Name} while drawing = {isCurrentlyDrawing}");
-                        // var clonedTexture = isCurrentlyDrawing
-                        //     ? textureModel.CreateTexture()
-                        //     : textureModel.Texture.Flatten(Game1.graphics.GraphicsDevice);
-                        // return clonedTexture;
-                        return textureModel.CreateTexture();
-                    },
-                    AssetLoadPriority.Exclusive
-                );
-
-                // e.LoadFrom(() => textureModel.Texture, AssetLoadPriority.Exclusive);
+                e.LoadFrom(() => textureModel.CreateTexture(), AssetLoadPriority.Exclusive);
             }
         }
         else if (e.NameWithoutLocale.IsEquivalentTo("Data/AdditionalWallpaperFlooring"))
@@ -242,8 +197,6 @@ class AlternativeTexturesDralMod(DralModContext<ValueTuple, AlternativeTexturesD
                         )
                 )
                 {
-                    // var texture =
-                    //     $"{AlternativeTextures.TEXTURE_TOKEN_HEADER}{textureModel.Owner}/{textureModel.ForModel.Type}/{textureModel.ForModel.String}/{textureModel.Variation}";
                     var texture = textureModel.TexturePath;
                     var decoration = new ModWallpaperOrFlooring()
                     {
@@ -257,12 +210,5 @@ class AlternativeTexturesDralMod(DralModContext<ValueTuple, AlternativeTexturesD
                 }
             });
         }
-    }
-
-    private void OnGameLaunched(object? sender, GameLaunchedEventArgs e)
-    {
-        Monitor.Log($"Finished loading Alternative Textures content packs", LogLevel.Debug);
-        // Hook into GMCM, if applicable
-        // modConfigHolder!.RegisterWithGMC();
     }
 }
