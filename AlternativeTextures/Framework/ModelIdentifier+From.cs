@@ -9,6 +9,22 @@ namespace AlternativeTextures.Framework;
 
 public static class ModelIdentifier_From
 {
+    /// Packs can target an item by id (`ItemId` in texture.json) instead of by name.
+    /// When a pack did that for this item, use the id-based model, otherwise the name-based one.
+    static ModelIdentifier ByIdOrName(TextureType type, Item item, string name)
+    {
+        if (AlternativeTextures.textureManager is { } manager)
+        {
+            foreach (var id in (string[])[item.ItemId, item.QualifiedItemId])
+            {
+                var byId = new ModelIdentifier { Type = type, IsName = false, String = id };
+                if (manager.HasTexturesFor(byId))
+                    return byId;
+            }
+        }
+        return type.WithName(name);
+    }
+
     extension(ModelIdentifier modelIdentifier)
     {
         public static ModelIdentifier? From(WorldObject worldObject) =>
@@ -38,29 +54,25 @@ public static class ModelIdentifier_From
         public static ModelIdentifier From(StardewValley.Object obj) =>
             obj switch
             {
-                { bigCraftable.Value: true } bigcraftable => new()
-                {
-                    Type = TextureType.Craftable,
-                    IsName = true,
-                    String = Game1.bigCraftableData.GetValueOrNull(bigcraftable.ItemId)?.Name ?? obj.name,
-                },
-                Furniture furniture => new()
-                {
-                    Type = TextureType.Furniture,
-                    IsName = true,
-                    String =
-                        Game1
-                            .content.Load<Dictionary<string, string>>("Data\\Furniture")
-                            .GetValueOrNull(furniture.ItemId)
-                            ?.Split('/')[0]
-                        ?? obj.name,
-                },
-                { } anything => new()
-                {
-                    Type = TextureType.Craftable,
-                    IsName = true,
-                    String = Game1.objectData.GetValueOrNull(anything.ItemId)?.Name ?? obj.name,
-                },
+                { bigCraftable.Value: true } bigcraftable => ByIdOrName(
+                    TextureType.Craftable,
+                    obj,
+                    Game1.bigCraftableData.GetValueOrNull(bigcraftable.ItemId)?.Name ?? obj.name
+                ),
+                Furniture furniture => ByIdOrName(
+                    TextureType.Furniture,
+                    obj,
+                    Game1
+                        .content.Load<Dictionary<string, string>>("Data\\Furniture")
+                        .GetValueOrNull(furniture.ItemId)
+                        ?.Split('/')[0]
+                    ?? obj.name
+                ),
+                { } anything => ByIdOrName(
+                    TextureType.Craftable,
+                    obj,
+                    Game1.objectData.GetValueOrNull(anything.ItemId)?.Name ?? obj.name
+                ),
             };
 
         public static ModelIdentifier? From(TerrainFeature terrainFeature) =>

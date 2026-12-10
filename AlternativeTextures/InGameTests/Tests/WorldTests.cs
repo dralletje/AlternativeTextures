@@ -22,7 +22,44 @@ static class WorldTests
             new("World: broken or unknown modData draws without errors", BrokenModData),
             new("World: building skins and the 'Default' entry", BuildingSkins),
             new("World: painted things don't create textures every frame", NoPerFrameTextures),
+            new("World: textures that target an item by ItemId apply, survive a reload, and draw", ItemIdTextures),
         ];
+
+    /// Added to Data/Furniture by `[CP] Content Patcher Example`; `[AT] Example Pack` has a texture with
+    /// `"ItemId": "PeacefulEnd.AlternativeTextures_TestChair"` for it.
+    const string TestChairId = "PeacefulEnd.AlternativeTextures_TestChair";
+
+    static IEnumerable<Wait> ItemIdTextures(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+
+        if (ItemRegistry.Create($"(F){TestChairId}", allowNull: true) is not StardewValley.Objects.Furniture chair)
+            throw ctx.Skip("The example Content Patcher pack didn't add the test chair");
+
+        var location = Game1.currentLocation;
+        chair.TileLocation = FindFreeTile(ctx, location, Game1.player.Tile);
+        location.furniture.Add(chair);
+        ctx.Defer(() => location.furniture.Remove(chair));
+
+        var paintable = IPaintable.From(chair);
+        ctx.Equal(
+            new ModelIdentifier { Type = TextureType.Furniture, IsName = false, String = TestChairId },
+            paintable.ModelIdentifier,
+            "Model of the test chair is id-based"
+        );
+
+        var available = PaintBucketMenuData.GetTexturesFor(paintable.ModelIdentifier).ToList();
+        ctx.True(available.Count > 1, $"Paint bucket offers the pack's textures (got {available.Count} entries)");
+
+        var model = ExampleTexture(paintable.ModelIdentifier, 1) ?? throw ctx.Skip("Example pack has no ItemId texture variation 1");
+        paintable.ApplyTexture(model.UniqueIdentifierWithoutSeason);
+
+        /// TextureIdentifier is parsed back from modData, like after loading a save
+        ctx.Equal(model.UniqueIdentifierWithoutSeason, paintable.TextureIdentifier, "Texture read back from modData");
+        ctx.Equal(model, PatchTemplate.GetTextureForUse(paintable), "Texture the draw patches will use");
+        yield return Wait.Draws(5);
+    }
 
     static IEnumerable<Wait> PaintPlacedObject(TestContext ctx)
     {

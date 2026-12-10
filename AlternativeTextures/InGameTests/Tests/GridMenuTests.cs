@@ -80,6 +80,8 @@ static class GridMenuTests
         ctx.Equal(Cell(0, 0), menu.CurrentFocus, "Initial focus");
         var mouseAtStart = Mouse;
         ctx.True(menu.isWithinBounds(mouseAtStart.X, mouseAtStart.Y), $"Mouse snapped into the menu (at {mouseAtStart})");
+        /// The grid is centred and the scrollbar is on its right, so the first item is left of the centre
+        ctx.True(mouseAtStart.X < menu.xPositionOnScreen + (menu.width / 2), $"Mouse snapped to the first item, not the scrollbar (at {mouseAtStart})");
 
         foreach (var wait in Press(menu, Down, 2)) yield return wait;
         ctx.Equal(Cell(0, 2), menu.CurrentFocus, "Focus after Down x2");

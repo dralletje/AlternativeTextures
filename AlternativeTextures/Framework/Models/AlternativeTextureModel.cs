@@ -31,6 +31,12 @@ public record UniqueTextureIdentifier()
 
 static class UniqueTextureIdentifierExtensions
 {
+    /// An old id doesn't say whether `objectName` is an item name or an item id (`ItemId` in texture.json),
+    /// so use whatever model a pack registered under that id, and assume a name otherwise.
+    internal static ModelIdentifier ModelForOldId(string owner, TextureType type, string objectName) =>
+        (AlternativeTextures.textureManager is { } manager ? manager.ModelForLegacyId($"{owner}.{type}_{objectName}") : null)
+        ?? type.WithName(objectName);
+
     extension(UniqueTextureIdentifier identifier)
     {
         /// Returns null when `name` isn't a valid `{owner}.{Type}_{objectName}[_{Season}]` id.
@@ -48,16 +54,23 @@ static class UniqueTextureIdentifierExtensions
                 }
             }
 
-            if (nameWithoutSeason.Split(".") is not [.. var ownerParts, var typeAndName] || ownerParts.Length == 0)
-                return null;
+            /// Both the owner (a mod id) and the object name can contain dots, e.g.
+            /// `Author.Pack.Craftable_Author.DgaPack/Item`, so split at the first `.{Type}_`.
+            for (var dot = nameWithoutSeason.IndexOf('.'); dot > 0; dot = nameWithoutSeason.IndexOf('.', dot + 1))
+            {
+                var typeAndName = nameWithoutSeason[(dot + 1)..];
+                var underscore = typeAndName.IndexOf('_');
+                if (underscore <= 0)
+                    continue;
 
-            if (
-                typeAndName.Split("_") is not [var typeString, .. var objectNameParts]
-                || !Enum.TryParse<TextureType>(typeString, out var type)
-            )
-                return null;
+                /// Only real names: Enum.TryParse would also accept numbers like "3"
+                var typeString = typeAndName[..underscore];
+                if (!Enum.GetNames<TextureType>().Contains(typeString) || !Enum.TryParse<TextureType>(typeString, out var type))
+                    continue;
 
-            return (string.Join(".", ownerParts), type, string.Join("_", objectNameParts), season);
+                return (nameWithoutSeason[..dot], type, typeAndName[(underscore + 1)..], season);
+            }
+            return null;
         }
 
         public static (string owner, TextureType type, string objectName, Season? season) ParseOldId(string name) =>
@@ -69,7 +82,7 @@ static class UniqueTextureIdentifierExtensions
             TryParseOldId(name) is { } parsed
                 ? new()
                 {
-                    ForModel = parsed.type.WithName(parsed.objectName),
+                    ForModel = ModelForOldId(parsed.owner, parsed.type, parsed.objectName),
                     Owner = parsed.owner,
                     Variation = variation,
                     Season = parsed.season ?? Game1.season,
@@ -117,7 +130,7 @@ static class TextureIdentifierWithoutSeasonExtensions
         /// Returns null when `name` can't be parsed.
         public static TextureIdentifierWithoutSeason? TryFromString(string name, int variation) =>
             UniqueTextureIdentifier.TryParseOldId(name) is { } parsed
-                ? new(parsed.owner, parsed.type.WithName(parsed.objectName), variation)
+                ? new(parsed.owner, UniqueTextureIdentifierExtensions.ModelForOldId(parsed.owner, parsed.type, parsed.objectName), variation)
                 : null;
 
         public static TextureIdentifierWithoutSeason? TryFromString(string name, string variationString) =>

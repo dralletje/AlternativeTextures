@@ -32,10 +32,12 @@ internal class TextureManager(IModHelper helper)
     private ModelsByIdentifier textures = [];
     private Dictionary<string, AlternativeTextureModel> legacyIdToModel = [with(StringComparer.OrdinalIgnoreCase)];
     private Dictionary<string, AlternativeTextureModel> texturePathToModel = [with(StringComparer.OrdinalIgnoreCase)];
+    private HashSet<ModelIdentifier> modelsWithTextures = [];
 
     public void AddAlternativeTexture(AlternativeTextureModel model)
     {
         textures.Add(model);
+        modelsWithTextures.Add(model.ForModel);
         legacyIdToModel[model.LegacyId] = model;
         texturePathToModel[model.TexturePath] = model;
     }
@@ -50,6 +52,12 @@ internal class TextureManager(IModHelper helper)
     {
         return legacyIdToModel.GetValueOrNull(textureId);
     }
+
+    public bool HasTexturesFor(ModelIdentifier modelIdentifier) => modelsWithTextures.Contains(modelIdentifier);
+
+    /// The model a legacy id (`{owner}.{Type}_{name or id}`, no season) was loaded for.
+    /// The string itself can't tell an item name from an item id, so this is how we find out.
+    public ModelIdentifier? ModelForLegacyId(string legacyId) => legacyIdToModel.GetValueOrNull(legacyId)?.ForModel;
 
     public List<AlternativeTextureModel> GetTexturesForModel(ModelIdentifier modelIdentifier, Season season)
     {

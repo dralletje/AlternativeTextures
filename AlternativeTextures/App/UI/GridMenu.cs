@@ -339,13 +339,9 @@ static class IPrismExtensions
     {
         public Inner? Value
         {
-            get =>
-                state.Value switch
-                {
-                    null => default,
-                    { } notnull when prism.TryDowncast(notnull, out var x) => x,
-                    _ => default,
-                };
+            /// Careful: in a switch with an `x` arm, `default` would be `default(Inner)` (the first enum
+            /// value), not null, and the element with that value would think it's focused.
+            get => state.Value is { } notnull && prism.TryDowncast(notnull, out var x) ? x : (Inner?)null;
             set => state.Value = value is { } notnull ? prism.Upcast(notnull) : default;
         }
 
