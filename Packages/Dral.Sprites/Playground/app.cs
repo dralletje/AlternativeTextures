@@ -11,6 +11,8 @@ public class TestGame : Game
   private GraphicsDeviceManager _graphics;
   private SpriteBatch? _spriteBatch;
   private Texture2D? _texture;
+  private Texture2D? _blackTexture;
+  private Texture2D? _redTexture;
 
   public TestGame()
   {
@@ -24,20 +26,28 @@ public class TestGame : Game
     // Using FileStream avoids file-locking issues
     using var stream = File.OpenRead("texture.png");
     _texture = Texture2D.FromStream(GraphicsDevice, stream);
+
+    _blackTexture = new Texture2D(GraphicsDevice, 1, 1);
+    _blackTexture.SetData([Color.Black]);
+
+    _redTexture = new Texture2D(GraphicsDevice, 1, 1);
+    _redTexture.SetData([Color.Red]);
+  }
+
+  protected override void UnloadContent()
+  {
+    _blackTexture?.Dispose();
+    _redTexture?.Dispose();
+    _texture?.Dispose();
+    _spriteBatch?.Dispose();
+    base.UnloadContent();
   }
 
   protected override void Draw(GameTime gameTime)
   {
-    var blackTexture = new Texture2D(this._graphics.GraphicsDevice, 1, 1);
-    blackTexture.SetData([Color.Black]);
-
-    var redTexture = new Texture2D(this._graphics.GraphicsDevice, 1, 1);
-    redTexture.SetData([Color.Red]);
-
-
     GraphicsDevice.Clear(Color.CornflowerBlue);
 
-    if (_spriteBatch != null && _texture != null)
+    if (_spriteBatch is { } && _texture is { } && _blackTexture is { } blackTexture && _redTexture is { } redTexture)
     {
       _spriteBatch.Begin();
 

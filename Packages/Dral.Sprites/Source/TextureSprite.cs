@@ -21,19 +21,18 @@ public record TextureSprite(Texture2D Texture, Rectangle SourceRect) : ISprite
         float depth
     )
     {
-        // spriteBatch.Draw(Texture, position, SourceRect, color, rotation, origin, scale, effects, depth);
         spriteBatch.Draw(Texture, position, SourceRect, color, rotation, origin, scale, effects, depth);
     }
 
-    public int Height { get; } = SourceRect.Height;
-    public int Width { get; } = SourceRect.Width;
+    /// Computed from <see cref="SourceRect"/>, so these stay correct after <c>with { SourceRect = ... }</c>.
+    public int Height => SourceRect.Height;
+    public int Width => SourceRect.Width;
 
+    public Rectangle GetBounds() => new(0, 0, Width, Height);
 
     [return: NotNullIfNotNull(nameof(w))]
     public static implicit operator ClippableSprite?(TextureSprite? w) =>
         w is null ? null : new ClippableSprite(w.Texture).Clip(w.SourceRect);
-    // public static implicit operator ClippableSprite(TextureSprite? w) => w is null ? null : new ClippableSprite(w.Texture).Clip(w.SourceRect);
-    // public static implicit operator ClippableSprite(TextureSprite w) => new ClippableSprite(w.Texture).Clip(w.SourceRect);
 }
 
 public static class Texture2D_TextureSprite

@@ -37,6 +37,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Single source of truth for the C# preview polyfills (closed/union), compiled as internal types in both assemblies -->
+    <Compile Include="..\Packages\Dral.Sprites\Source\Polyfills\*.cs" Link="Polyfills\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Packages\ConsoleLog\ConsoleLog.csproj" />
     <ProjectReference Include="..\Packages\DralGeometry\DralGeometry.csproj" />
     <ProjectReference Include="..\Packages\Dral.Sprites\Dral.Sprites.csproj" />

@@ -4,6 +4,14 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Dral.Sprites;
 
+/// <summary>
+/// Something that can be drawn like a <see cref="Texture2D"/>.
+///
+/// Coordinates passed to <see cref="Draw"/> follow <see cref="SpriteBatch"/> semantics:
+/// the sprite's local point <c>origin</c> is placed at <c>position</c>, then the sprite is scaled and
+/// rotated around it. <see cref="SpriteEffects"/> mirror the sprite within its own bounds
+/// (exactly like a texture is mirrored within its source rectangle); they do not move it.
+/// </summary>
 public interface ISprite : IDraw
 {
     public void Draw(
@@ -20,51 +28,51 @@ public interface ISprite : IDraw
     public int Height { get; }
     public int Width { get; }
 
+    /// <summary>
+    /// The area (in the sprite's own coordinates) this sprite draws into.
+    /// Simple sprites span <c>(0, 0, Width, Height)</c>, composed sprites may start elsewhere.
+    /// </summary>
+    public Rectangle GetBounds() => new(0, 0, Width, Height);
+
     void IDraw.Draw(SpriteBatch spriteBatch, Rectangle destination)
     {
+        var bounds = GetBounds();
         Draw(
             spriteBatch,
             new(destination.X, destination.Y),
             Color.White,
             0f,
-            new(0, 0),
-            // Width is 0 || Height is 0 ? new(0, 0) : new(destination.Width / Width, destination.Height / Height),
-            new((float)destination.Width / (float)Width, (float)destination.Height / (float)Height),
+            new(bounds.X, bounds.Y),
+            SpriteMath.ScaleToFit(bounds, destination),
             SpriteEffects.None,
             0f
         );
     }
 }
 
-// public static class ISpriteExtensions
-// {
-//   extension(ISprite sprite)
-//   {
-//     /// Has destination position and scale arguments
-//     public FitSprite Fit() => new(sprite);
-//   }
-// }
+internal static class SpriteMath
+{
+    /// <summary>
+    /// The scale needed to stretch <paramref name="bounds"/> onto <paramref name="destination"/>.
+    /// Returns <c>(0, 0)</c> for empty bounds, so an empty sprite never divides by zero.
+    /// </summary>
+    public static Vector2 ScaleToFit(Rectangle bounds, Rectangle destination) =>
+        bounds.Width is 0 || bounds.Height is 0
+            ? Vector2.Zero
+            : new Vector2((float)destination.Width / bounds.Width, (float)destination.Height / bounds.Height);
 
-// public record FitSprite(ISprite sprite) : ISprite
-// {
-//   public int Height => sprite.Height;
-//   public int Width => sprite.Width;
-
-//   public void Draw(
-//       SpriteBatch spriteBatch,
-//       Vector2 position,
-//       Color color,
-//       float rotation,
-//       Vector2 origin,
-//       Vector2 scale,
-//       SpriteEffects effects,
-//       float depth
-//   )
-//   {
-//     var lowestScale = Math.Min(scale.X, scale.Y);
-//     sprite.Draw(spriteBatch, position, color, rotation, origin, new(lowestScale, lowestScale), effects, depth);
-//   }
-// }
+    /// <summary>
+    /// Smallest integer rectangle that contains the float span [min, max].
+    /// </summary>
+    public static Rectangle Enclose(float minX, float minY, float maxX, float maxY)
+    {
+        var left = (int)MathF.Floor(minX);
+        var top = (int)MathF.Floor(minY);
+        var right = (int)MathF.Ceiling(maxX);
+        var bottom = (int)MathF.Ceiling(maxY);
+        return new Rectangle(left, top, right - left, bottom - top);
+    }
+}
 
 public static class SpriteBatch_ISprite
 {
@@ -108,7 +116,9 @@ public static class SpriteBatch_ISprite
             texture.Draw(spritebatch, position, color, rotation, origin, scale, effects, layerDepth);
         }
 
-        /// Has destinationRectangle, so no scale
+        /// Has destinationRectangle, so no scale.
+        /// Like <see cref="SpriteBatch.Draw(Texture2D, Rectangle, Rectangle?, Color, float, Vector2, SpriteEffects, float)"/>,
+        /// <paramref name="origin"/> is relative to the top left of the sprite's bounds.
         public void Draw(
             ISprite texture,
             Rectangle destinationRectangle,
@@ -119,17 +129,14 @@ public static class SpriteBatch_ISprite
             float layerDepth
         )
         {
+            var bounds = texture.GetBounds();
             texture.Draw(
                 spritebatch,
                 new Vector2(destinationRectangle.X, destinationRectangle.Y),
                 color,
                 rotation,
-                origin,
-                /// Don't think it should happen often that these are zero...
-                /// But I'm at least building in a non-error path
-                texture.Width is 0 || texture.Height is 0
-                    ? new Vector2(0, 0)
-                    : new Vector2((float)destinationRectangle.Width / texture.Width, (float)destinationRectangle.Height / texture.Height),
+                origin + new Vector2(bounds.X, bounds.Y),
+                SpriteMath.ScaleToFit(bounds, destinationRectangle),
                 effects,
                 layerDepth
             );

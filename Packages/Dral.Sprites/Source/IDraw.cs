@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Dral.Sprites;
 
 namespace Dral.Sprites;
 
@@ -22,11 +21,9 @@ public static class IDraw_At
 
         public IDraw Frame(Rectangle frame) => new FramedDrawable(drawable, frame.X, frame.Y, frame.Width, frame.Height);
 
+        /// Any argument left out is taken from the destination (x/y offset 0, full width/height).
         public IDraw Frame(int? x = null, int? y = null, int? width = null, int? height = null) =>
             new FramedDrawable(drawable, X: x, Y: y, Width: width, Height: height);
-
-        public IDraw Frame(int? width = null, int? height = null) =>
-            new FramedDrawable(drawable, Width: width, Height: height);
 
         public IDraw Padding(Padding padding) => new PaddedDrawable(drawable, padding);
 
@@ -86,24 +83,6 @@ public record HorizontalCenteredDrawable(IDraw Drawable, int Width) : IDraw
     }
 }
 
-// public record CenteredLayout(Calc Width, ) : IGroupLayout
-// {
-//     public void Draw(SpriteBatch spriteBatch, Rectangle destination)
-//     {
-//         var width = Width.Calculate(
-//             pc: destination.Width,
-//             vw: Game1.graphics.GraphicsDevice.Viewport.Width,
-//             vh: Game1.graphics.GraphicsDevice.Viewport.Height
-//         );
-//         Console.Log($"width: {width}");
-//         var spareSpace = destination.Width - width;
-//         Drawable.Draw(
-//             spriteBatch,
-//             new(destination.X + (spareSpace / 2), destination.Y, destination.Width - spareSpace, destination.Height)
-//         );
-//     }
-// }
-
 public static class Geometry
 {
     public static Rectangle Centered(Rectangle frame, int width)
@@ -121,16 +100,10 @@ public record PaddedDrawable(IDraw Drawable, Padding Padding) : IDraw
     }
 }
 
-// [CollectionBuilder(typeof(DrawableGroup), nameof(DrawableGroup.Create))]
 public record DrawableGroup(IEnumerable<IDraw> Drawables) : IDraw, IEnumerable<IDraw>
 {
-    // public static DrawableGroup Create(ReadOnlySpan<IDraw> values) => new(values);
-
     public DrawableGroup()
         : this([]) { }
-
-    // public DrawableGroup(Action<DrawableBuilder> buildFn)
-    //     : this(DrawableBuilder.Create(buildFn)) { }
 
     public void Draw(SpriteBatch spriteBatch, Rectangle destination)
     {

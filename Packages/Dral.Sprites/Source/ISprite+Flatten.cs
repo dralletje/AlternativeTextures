@@ -1,28 +1,44 @@
-
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Dral.Sprites;
 
-file static class Renderer
+public static class Renderer
 {
+    /// <summary>
+    /// Render into a new texture of <paramref name="width"/> x <paramref name="height"/>.
+    /// The render targets and viewport that were bound before are restored afterwards
+    /// (Stardew renders into its own target for zoom / UI scale, so resetting to the
+    /// backbuffer makes the screen flash).
+    /// </summary>
     public static Texture2D Render(GraphicsDevice gd, int width, int height, Action<SpriteBatch> render)
     {
-        var renderTarget = new RenderTarget2D(gd, width, height);
-        gd.SetRenderTarget(renderTarget);
-        gd.Clear(Color.Transparent);
+        var previousTargets = gd.GetRenderTargets();
+        var previousViewport = gd.Viewport;
 
-        using (var batch = new SpriteBatch(gd))
+        var renderTarget = new RenderTarget2D(gd, Math.Max(width, 1), Math.Max(height, 1));
+        try
         {
+            gd.SetRenderTarget(renderTarget);
+            gd.Clear(Color.Transparent);
+
+            using var batch = new SpriteBatch(gd);
             render(batch);
         }
-
-        gd.SetRenderTarget(null);
+        catch
+        {
+            renderTarget.Dispose();
+            throw;
+        }
+        finally
+        {
+            gd.SetRenderTargets(previousTargets);
+            gd.Viewport = previousViewport;
+        }
         return renderTarget;
     }
 }
-
 
 public static class ITextureExtensions
 {

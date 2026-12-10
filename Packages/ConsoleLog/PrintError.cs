@@ -71,14 +71,13 @@ public class ErrorPrinter(Exception exception, int maxdepth, int depth) : ITextC
                     let method = frame.GetMethod()
                     let type = method?.DeclaringType
                     where type is not null
+                    let typeName = type.FullName ?? type.Name
                     where
                         !(
-                            type.FullName.StartsWith("System.")
-                            || type.FullName.StartsWith("Microsoft.")
+                            typeName.StartsWith("System.")
+                            || typeName.StartsWith("Microsoft.")
                         )
-                    let methodName = (
-                        type is null ? method?.Name : $"{type.FullName}.{method.Name}"
-                    )
+                    let methodName = $"{typeName}.{method?.Name}"
                     let file = frame.GetFileName()
                     let line = frame.GetFileLineNumber()
                     let fileInfo = (
