@@ -4,7 +4,8 @@
     <Nullable>enable</Nullable>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,10 +18,11 @@
 
   <ItemGroup>
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.0" />
+    <!-- Same MonoGame as Dral.Sprites, but with runtime assets so Rectangle/Vector2 can be used in tests -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.0.1641" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\DralGeometry\DralGeometry.csproj" />
-    <ProjectReference Include="..\ConsoleLog\ConsoleLog.csproj" />
+    <ProjectReference Include="..\Dral.Sprites\Dral.Sprites.csproj" />
   </ItemGroup>
 </Project>

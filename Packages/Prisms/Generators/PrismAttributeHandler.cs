@@ -1,62 +1,154 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Prisms;
 
+/// <summary>
+/// Equatable location, so the incremental pipeline can cache models that carry one.
+/// </summary>
+public sealed record LocationInfo(string FilePath, TextSpan Span, LinePositionSpan LineSpan)
+{
+    public Location ToLocation() => Location.Create(FilePath, Span, LineSpan);
+
+    public static LocationInfo? From(Location? location) =>
+        location?.SourceTree is null
+            ? null
+            : new LocationInfo(location.SourceTree.FilePath, location.SourceSpan, location.GetLineSpan().Span);
+}
+
+/// <summary>
+/// Everything the generator needs from a <c>[Prism]</c> target, as plain strings, so that
+/// the model is equatable and the incremental pipeline can cache it (symbols are not equatable
+/// across compilations).
+/// </summary>
+/// <param name="Namespace">null for the global namespace</param>
+/// <param name="Error">When set, no code is emitted and a diagnostic is reported instead</param>
+public sealed record PrismModel(
+    string DisplayName,
+    string HintName,
+    string? Namespace,
+    string ExtensionClassName,
+    string TargetType,
+    string OuterType,
+    string InnerType,
+    string? Error,
+    LocationInfo? Location
+);
+
 static class PrismAttributeHandler
 {
-    public static IEnumerable<GeneratorEntry> HandlePrism(
-        SourceProductionContext ctx,
-        INamedTypeSymbol? symbol
-    )
+    static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(
+        SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
+    );
+
+    public static PrismModel Analyze(INamedTypeSymbol symbol)
     {
-        if (symbol is null)
-            throw new SourceException("No type");
-        var location = symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax().GetLocation();
-        // Console.Log($"Hey there!");
-        var MyType = symbol;
-        var OuterType = symbol.BaseType ?? throw new SourceException("No outer type", location);
-        var InnerType =
-            Helpers.WrapsType(symbol) ?? throw new SourceException("No inner type", location);
+        var location = LocationInfo.From(symbol.Locations.FirstOrDefault());
+        var displayName = symbol.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
+        var containingTypes = ContainingTypes(symbol).ToList();
+        var nameChain = string.Join("_", containingTypes.Select(t => t.Name).Append(symbol.Name));
 
-        var access = AccessibilityUtility.GetEffectiveAccessibilityKeyword(symbol);
+        PrismModel Fail(string error) =>
+            new(displayName, "", null, "", "", "", "", error, location);
 
-        var props = symbol.GetMembers().OfType<IPropertySymbol>();
-        yield return new GeneratorEntry.SourceFile(
-            FileName: Helpers.GetUniqueFileName(symbol),
-            $$"""
-            using Dral.Optics;
+        if (symbol.TypeKind != TypeKind.Class)
+            return Fail("only (record) classes are supported, not structs or other kinds of types");
+        if (symbol.IsAbstract)
+            return Fail("the target can not be abstract, because Upcast has to construct it");
+        if (symbol.IsGenericType || containingTypes.Any(t => t.IsGenericType))
+            return Fail("generic types (or types nested in generic types) are not supported");
+        if (symbol.IsFileLocal || containingTypes.Any(t => t.IsFileLocal))
+            return Fail("file-local types are not supported");
+        if (symbol.BaseType is not { IsRecord: true } baseType)
+            return Fail("the target must derive from a record, which is used as the outer type of the prism");
+        if (!IsAccessibleFromNamespace(symbol))
+            return Fail("the target (and every type containing it) must be public or internal");
 
-            namespace {{symbol.ContainingNamespace}};
+        var innerType = Helpers.WrapsType(symbol);
+        if (innerType is null)
+            return Fail("the target must have a primary constructor with exactly one parameter (and a matching Deconstruct)");
 
-            {{access}} static class {{$"{symbol.Name}OpticsExtensions2"}}
+        var ns = symbol.ContainingNamespace is { IsGlobalNamespace: false } containingNamespace
+            ? containingNamespace.ToDisplayString()
+            : null;
+
+        return new PrismModel(
+            DisplayName: displayName,
+            HintName: Helpers.GetUniqueFileName(symbol),
+            Namespace: ns,
+            ExtensionClassName: $"{nameChain}_PrismExtensions",
+            TargetType: symbol.ToDisplayString(TypeFormat),
+            OuterType: baseType.ToDisplayString(TypeFormat),
+            InnerType: innerType.ToDisplayString(TypeFormat),
+            Error: null,
+            Location: location
+        );
+    }
+
+    public static string Generate(PrismModel model)
+    {
+        var namespaceLine = model.Namespace is null ? "" : $"namespace {model.Namespace};\n";
+        var prism = $"global::Dral.Optics.IPrism<{model.OuterType}, {model.InnerType}>";
+
+        return $$"""
+            // <auto-generated/>
+            #nullable enable
+
+            {{namespaceLine}}
+            internal static class {{model.ExtensionClassName}}
             {
-                class Prism : IPrism<{{OuterType}}, {{InnerType}}>
+                private sealed class PrismImpl : {{prism}}
                 {
-                    public bool TryDowncast({{OuterType}} outer, out {{InnerType}} inner)
+                    public bool TryDowncast(
+                        {{model.OuterType}} outer,
+                        [global::System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out {{model.InnerType}} inner
+                    )
                     {
-                        if (outer is {{MyType}}(var x))
+                        if (outer is {{model.TargetType}}(var x))
                         {
                             inner = x;
                             return true;
                         }
-                        else
-                        {
-                            inner = default;
-                            return false;
-                        }
+
+                        inner = default;
+                        return false;
                     }
 
-                    public {{OuterType}} Upcast({{InnerType}} inner) => new {{MyType}}(inner);
+                    public {{model.OuterType}} Upcast({{model.InnerType}} inner) => new {{model.TargetType}}(inner);
                 }
 
-                extension({{MyType}} target)
+                private static readonly PrismImpl Instance = new();
+
+                extension({{model.TargetType}})
                 {
-                    public static IPrism<{{OuterType}}, {{InnerType}}> Prism => new Prism();
+                    public static {{prism}} Prism => Instance;
                 }
             }
-            """
-        );
+
+            """;
+    }
+
+    static IEnumerable<INamedTypeSymbol> ContainingTypes(INamedTypeSymbol symbol)
+    {
+        var stack = new Stack<INamedTypeSymbol>();
+        for (var current = symbol.ContainingType; current is not null; current = current.ContainingType)
+            stack.Push(current);
+        return stack;
+    }
+
+    /// Whether a top-level internal class in the same assembly can refer to the type
+    static bool IsAccessibleFromNamespace(INamedTypeSymbol symbol)
+    {
+        for (ISymbol? current = symbol; current is INamedTypeSymbol type; current = type.ContainingType)
+        {
+            if (
+                type.DeclaredAccessibility
+                is not (Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal)
+            )
+                return false;
+        }
+        return true;
     }
 }

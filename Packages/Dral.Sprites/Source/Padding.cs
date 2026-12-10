@@ -19,13 +19,15 @@ public record Padding()
         Right = all;
     }
 
+    /// <param name="horizontal">Applied to <see cref="Left"/> and <see cref="Right"/></param>
+    /// <param name="vertical">Applied to <see cref="Top"/> and <see cref="Bottom"/></param>
     public Padding(int horizontal = 0, int vertical = 0)
         : this()
     {
-        Top = horizontal;
-        Bottom = horizontal;
-        Left = vertical;
-        Right = vertical;
+        Left = horizontal;
+        Right = horizontal;
+        Top = vertical;
+        Bottom = vertical;
     }
 
     public Padding(int left = 0, int right = 0, int top = 0, int bottom = 0)

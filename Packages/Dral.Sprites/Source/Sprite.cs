@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -43,13 +42,41 @@ public readonly record struct SpritePart(
     }
 }
 
-public record Sprite(IEnumerable<SpritePart> Parts) : ISprite
+/// <summary>
+/// A tree of sprites, each with its own transform.
+/// </summary>
+public record Sprite : ISprite
 {
+    /// Bounds are a pure function of <see cref="Parts"/>, so they are computed once whenever
+    /// Parts is set (also through <c>with</c>). Because children cache their bounds too,
+    /// this is linear in the size of the tree instead of exponential in its depth.
+    private readonly Rectangle bounds;
+
+    public ImmutableArray<SpritePart> Parts
+    {
+        get;
+        init
+        {
+            field = value.IsDefault ? ImmutableArray<SpritePart>.Empty : value;
+            bounds = ComputeBounds(field);
+        }
+    }
+
+    public Sprite(ImmutableArray<SpritePart> Parts)
+    {
+        this.Parts = Parts;
+    }
+
+    public Sprite(IEnumerable<SpritePart> parts)
+        : this(parts.ToImmutableArray()) { }
+
     public Sprite(ISprite drawable)
         : this(ImmutableArray.Create(SpritePart.Create(drawable))) { }
 
     public Sprite(IEnumerable<ISprite> values)
-        : this(values.Select(v => SpritePart.Create(v))) { }
+        : this(values.Select(v => SpritePart.Create(v)).ToImmutableArray()) { }
+
+    public void Deconstruct(out ImmutableArray<SpritePart> Parts) => Parts = this.Parts;
 
     ///////////////////////////////////////////////
 
@@ -90,54 +117,76 @@ public record Sprite(IEnumerable<SpritePart> Parts) : ISprite
     public Sprite AddDepth(float depthOffset) =>
         new(Parts.Select(p => p with { Depth = p.Depth + depthOffset }).ToImmutableArray());
 
-    public Sprite Flip(SpriteEffects effect, Vector2 origin) =>
-        new(
+    /// Mirror the sprite around <paramref name="origin"/>.
+    public Sprite Flip(SpriteEffects effect, Vector2 origin)
+    {
+        var flipX = effect.HasFlag(SpriteEffects.FlipHorizontally);
+        var flipY = effect.HasFlag(SpriteEffects.FlipVertically);
+        return new(
             Parts
                 .Select(p =>
-                    p with
+                {
+                    var childBounds = p.Drawable.GetBounds();
+                    return p with
                     {
                         Effects = p.Effects ^ effect,
-                        Position = p.Position with
-                        {
-                            X = effect.HasFlag(SpriteEffects.FlipHorizontally)
-                                ? origin.X - (p.Position.X - origin.X)
-                                : p.Position.X,
-                            Y = effect.HasFlag(SpriteEffects.FlipVertically)
-                                ? origin.Y - (p.Position.Y - origin.Y)
-                                : p.Position.Y,
-                        },
-                    }
-                )
+                        Rotation = flipX ^ flipY ? -p.Rotation : p.Rotation,
+                        Position = new(
+                            flipX ? origin.X - (p.Position.X - origin.X) : p.Position.X,
+                            flipY ? origin.Y - (p.Position.Y - origin.Y) : p.Position.Y
+                        ),
+                        /// Children flip within their own bounds, so mirror the origin to mirror the
+                        /// child itself around the part position.
+                        Origin = new(
+                            flipX ? childBounds.Left + childBounds.Right - p.Origin.X : p.Origin.X,
+                            flipY ? childBounds.Top + childBounds.Bottom - p.Origin.Y : p.Origin.Y
+                        ),
+                    };
+                })
                 .ToImmutableArray()
         );
+    }
 
-    public virtual Rectangle GetBounds()
+    private static Rectangle ComputeBounds(ImmutableArray<SpritePart> parts)
     {
-        if (Parts.Count() == 0)
+        if (parts.Length == 0)
             return Rectangle.Empty;
 
         float minX = float.MaxValue,
             minY = float.MaxValue,
             maxX = float.MinValue,
             maxY = float.MinValue;
-        foreach (var p in Parts)
+        foreach (var p in parts)
         {
-            var src = new Rectangle(0, 0, p.Drawable.Width, p.Drawable.Height);
-            var left = p.Position.X - (p.Origin.X * p.Scale.X);
-            var top = p.Position.Y - (p.Origin.Y * p.Scale.Y);
+            var childBounds = p.Drawable.GetBounds();
+            var (sin, cos) = MathF.SinCos(p.Rotation);
 
-            minX = MathF.Min(minX, left);
-            minY = MathF.Min(minY, top);
-            maxX = MathF.Max(maxX, left + (src.Width * p.Scale.X));
-            maxY = MathF.Max(maxY, top + (src.Height * p.Scale.Y));
+            /// Transform the corners of the child's bounds the same way Draw does
+            Span<Vector2> corners =
+            [
+                new(childBounds.Left, childBounds.Top),
+                new(childBounds.Right, childBounds.Top),
+                new(childBounds.Left, childBounds.Bottom),
+                new(childBounds.Right, childBounds.Bottom),
+            ];
+            foreach (var corner in corners)
+            {
+                var rel = (corner - p.Origin) * p.Scale;
+                var point =
+                    p.Rotation == 0f
+                        ? p.Position + rel
+                        : p.Position + new Vector2((rel.X * cos) - (rel.Y * sin), (rel.X * sin) + (rel.Y * cos));
+
+                minX = MathF.Min(minX, point.X);
+                minY = MathF.Min(minY, point.Y);
+                maxX = MathF.Max(maxX, point.X);
+                maxY = MathF.Max(maxY, point.Y);
+            }
         }
-        return new Rectangle(
-            (int)MathF.Floor(minX),
-            (int)MathF.Floor(minY),
-            (int)MathF.Ceiling(maxX - minX),
-            (int)MathF.Ceiling(maxY - minY)
-        );
+        return SpriteMath.Enclose(minX, minY, maxX, maxY);
     }
+
+    public virtual Rectangle GetBounds() => bounds;
 
     public int Height => GetBounds().Height;
     public int Width => GetBounds().Width;
@@ -156,19 +205,18 @@ public record Sprite(IEnumerable<SpritePart> Parts) : ISprite
         var flipX = effects.HasFlag(SpriteEffects.FlipHorizontally);
         var flipY = effects.HasFlag(SpriteEffects.FlipVertically);
         var invertRot = flipX ^ flipY;
+        var bounds = GetBounds();
 
         var (sinGrp, cosGrp) = MathF.SinCos(rotation);
 
         foreach (var p in Parts)
         {
-            var relPos = p.Position - origin;
-
-            if (flipX)
-                relPos.X = -relPos.X;
-            if (flipY)
-                relPos.Y = -relPos.Y;
-
-            relPos *= scale;
+            /// Flipping mirrors within our own bounds, like SpriteBatch does within a source rectangle
+            var partPosition = new Vector2(
+                flipX ? bounds.Left + bounds.Right - p.Position.X : p.Position.X,
+                flipY ? bounds.Top + bounds.Bottom - p.Position.Y : p.Position.Y
+            );
+            var relPos = (partPosition - origin) * scale;
 
             var rotatedRelPos = relPos;
             if (rotation != 0f)
@@ -182,13 +230,11 @@ public record Sprite(IEnumerable<SpritePart> Parts) : ISprite
             var finalPos = rotatedRelPos + position;
             var finalRot = (invertRot ? -p.Rotation : p.Rotation) + rotation;
 
-            // Origin mirroring
-            float srcWidth = p.Drawable.Width;
-            float srcHeight = p.Drawable.Height;
-
+            // Origin mirroring: the child flips within its own bounds, which need not start at 0
+            var childBounds = p.Drawable.GetBounds();
             Vector2 finalOrigin = new Vector2(
-                flipX ? srcWidth - p.Origin.X : p.Origin.X,
-                flipY ? srcHeight - p.Origin.Y : p.Origin.Y
+                flipX ? childBounds.Left + childBounds.Right - p.Origin.X : p.Origin.X,
+                flipY ? childBounds.Top + childBounds.Bottom - p.Origin.Y : p.Origin.Y
             );
 
             p.Drawable.Draw(
@@ -204,73 +250,14 @@ public record Sprite(IEnumerable<SpritePart> Parts) : ISprite
         }
     }
 
-    // public void Draw(
-    //     SpriteBatch spriteBatch,
-    //     Rectangle destRect,
-    //     Color color,
-    //     float rotation,
-    //     Vector2 origin,
-    //     SpriteEffects effects,
-    //     float depth
-    // )
-    // {
-    //     Rectangle bounds = GetBounds();
-    //     if (bounds.IsEmpty)
-    //         return;
-
-    //     float scaleX = (float)destRect.Width / bounds.Width;
-    //     float scaleY = (float)destRect.Height / bounds.Height;
-
-    //     Vector2 adjustedOrigin = origin + new Vector2(bounds.X, bounds.Y);
-
-    //     Draw(
-    //         spriteBatch,
-    //         new Vector2(destRect.X, destRect.Y),
-    //         color,
-    //         rotation,
-    //         adjustedOrigin,
-    //         new Vector2(scaleX, scaleY),
-    //         effects,
-    //         depth
-    //     );
-    // }
-
-    public virtual Sprite ProjectTo(Rectangle DestinationRectangle) =>
-    this
-        .Scale(new((float)DestinationRectangle.Width / (float)Width, (float)DestinationRectangle.Height / (float)Height), new(0, 0))
-        // .Scale(new(2, 5), new(0, 0))
-        .Translate(new(DestinationRectangle.X, DestinationRectangle.Y))
-    ;
-}
-
-file static class Helpers
-{
-    internal static ImmutableArray<SpritePart> Combine(ReadOnlySpan<Sprite> values)
+    /// <summary>
+    /// Move and stretch this sprite so that its bounds exactly cover <paramref name="destination"/>.
+    /// </summary>
+    public virtual Sprite ProjectTo(Rectangle destination)
     {
-        var size = 0;
-        foreach (var x in values)
-            size += x.Parts.Count();
-
-        var builder = ImmutableArray.CreateBuilder<SpritePart>(size);
-
-        foreach (var x in values)
-            builder.AddRange(x.Parts);
-
-        return builder.MoveToImmutable();
+        var bounds = GetBounds();
+        return this.Translate(new(-bounds.X, -bounds.Y))
+            .Scale(SpriteMath.ScaleToFit(bounds, destination), Vector2.Zero)
+            .Translate(new(destination.X, destination.Y));
     }
-
-    internal static ImmutableArray<SpritePart> Combine(IEnumerable<Sprite> values)
-    {
-        var size = 0;
-        foreach (var x in values)
-            size += x.Parts.Count();
-
-        var builder = ImmutableArray.CreateBuilder<SpritePart>(size);
-
-        foreach (var x in values)
-            builder.AddRange(x.Parts);
-
-        return builder.MoveToImmutable();
-    }
-
 }

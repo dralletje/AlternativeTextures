@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Dral.Sprites;
 
-static class ISprite_Sprite
+public static class ISprite_Sprite
 {
     extension(ISprite drawable)
     {
