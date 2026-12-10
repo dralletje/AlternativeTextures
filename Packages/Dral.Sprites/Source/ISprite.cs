@@ -52,6 +52,8 @@ public interface ISprite : IDraw
 
 internal static class SpriteMath
 {
+    const float Epsilon = 1e-4f;
+
     /// <summary>
     /// The scale needed to stretch <paramref name="bounds"/> onto <paramref name="destination"/>.
     /// Returns <c>(0, 0)</c> for empty bounds, so an empty sprite never divides by zero.
@@ -63,14 +65,16 @@ internal static class SpriteMath
 
     /// <summary>
     /// Smallest integer rectangle that contains the float span [min, max].
+    /// Values within <see cref="Epsilon"/> of an integer are treated as that integer, so float
+    /// noise (e.g. from rotating by a quarter turn) doesn't grow the bounds by a pixel.
     /// </summary>
     public static Rectangle Enclose(float minX, float minY, float maxX, float maxY)
     {
-        var left = (int)MathF.Floor(minX);
-        var top = (int)MathF.Floor(minY);
-        var right = (int)MathF.Ceiling(maxX);
-        var bottom = (int)MathF.Ceiling(maxY);
-        return new Rectangle(left, top, right - left, bottom - top);
+        var left = (int)MathF.Floor(minX + Epsilon);
+        var top = (int)MathF.Floor(minY + Epsilon);
+        var right = (int)MathF.Ceiling(maxX - Epsilon);
+        var bottom = (int)MathF.Ceiling(maxY - Epsilon);
+        return new Rectangle(left, top, Math.Max(right - left, 0), Math.Max(bottom - top, 0));
     }
 }
 
