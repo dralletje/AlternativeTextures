@@ -108,6 +108,13 @@ Well and Cabin) in ./.ingame/saves, by playing the game in a container. Prints t
 make-test-save farmer="Tester":
     InGameContainer/ingame.sh make-save "{{ farmer }}"
 
+[doc('
+Linux only: let a Claude model play the game in a container with a controller, towards a goal.
+Prints the cost and the model''s report; the recording is in .ingame/play-*. See InGameContainer/README.md.
+')]
+play save goal model="haiku":
+    InGameContainer/ingame.sh play "{{ save }}" "{{ goal }}" "{{ model }}"
+
 # Decompile Stardew Valley.dll into ./Decompiled
 # and generate a .pdb from it which we put next to  Stardew Valley.dll.
 # This will make it so debugger stacktraces will point to the correct file+line

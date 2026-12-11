@@ -6,7 +6,9 @@
 #   ingame.sh serve <save> <out dir>   the game with GameControl, for a program to play it (see game-mcp.py)
 #   ingame.sh play <save> <goal> [model]   let a Claude model play it towards <goal> (default model: haiku)
 #
-# Both record the screen: .ingame/savemaker-run/savemaker.mp4 and .test-results/test.mp4.
+# <save> is a name in .ingame/saves or a path to a save folder. serve and play use PLAY_MODS (folders separated
+# by ':') instead of Alternative Textures and its test packs when it's set.
+# Everything is recorded: .ingame/savemaker-run/savemaker.mp4, .test-results/test.mp4, .ingame/play-*/play.mp4.
 # Needs container-run-docker, and dotnet (or set DOTNET, e.g. DOTNET=stardew-dotnet).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -68,17 +70,15 @@ make_save() {
 }
 
 run_tests() {
-  local save="$1" filter="${2:-}"
-  if [[ ! -d ".ingame/saves/$save" ]]; then
-    echo "Error: no save '$save' in .ingame/saves. Make one with: InGameContainer/ingame.sh make-save" >&2
-    ls .ingame/saves >&2 2>/dev/null
-    exit 2
-  fi
+  local save_dir filter="${2:-}"
+  save_dir="$(save_folder "$1")" || { echo "Make one with: InGameContainer/ingame.sh make-save" >&2; exit 2; }
+  local save
+  save="$(basename "$save_dir")"
   prepare_test_mods
 
   # A copy of the save: the tests never save, but this keeps the original safe regardless
   rm -rf .ingame/test-saves && mkdir -p .ingame/test-saves
-  rsync -a ".ingame/saves/$save/" ".ingame/test-saves/$save/"
+  rsync -a "$save_dir/" ".ingame/test-saves/$save/"
 
   local results="$ROOT/.test-results"
   rm -rf "$results" && mkdir -p "$results"
@@ -115,24 +115,51 @@ run_tests() {
   exit "$code"
 }
 
-# The game with the GameControl mod, loading <save> and waiting for requests in <out>/control (foreground).
-# Recorded to <out>/play.mp4; the game log goes to <out>/game.log.
-serve() {
-  local save="$1" out="$2"
-  if [[ ! -d ".ingame/saves/$save" ]]; then
-    echo "Error: no save '$save' in .ingame/saves" >&2
+# A save given by name (in .ingame/saves) or as a path to a save folder; prints the folder
+save_folder() {
+  local save="$1"
+  if [[ "$save" != */* ]]; then save=".ingame/saves/$save"; fi
+  if [[ ! -f "$save/SaveGameInfo" ]]; then
+    echo "Error: '$1' is not a save folder (a name in .ingame/saves, or a path to a folder with SaveGameInfo)" >&2
     exit 2
   fi
-  prepare_test_mods
-  "$DOTNET" build InGameContainer/GameControl/GameControl.csproj -nologo -v quiet >&2
+  realpath "$save"
+}
+
+# The game with the GameControl mod, loading <save> and waiting for requests in <out>/control (foreground).
+# Recorded to <out>/play.mp4; the game log goes to <out>/game.log.
+# Mods: Alternative Textures with its test packs, or PLAY_MODS: folders separated by ':', each a mod or a folder of mods.
+serve() {
+  local save_dir out="$2"
+  save_dir="$(save_folder "$1")"
+  local save
+  save="$(basename "$save_dir")"
+
   local mods="$ROOT/.ingame/play-mods"
-  mkdir -p "$mods"
-  for mod in .test-mods/*/ .ingame/gamecontrol-mods/GameControl/; do
-    rsync -a --delete "${mod%/}/" "$mods/$(basename "$mod")/"
-  done
+  rm -rf "$mods" && mkdir -p "$mods"
+  if [[ -n "${PLAY_MODS:-}" ]]; then
+    local folder
+    IFS=: read -ra folders <<<"$PLAY_MODS"
+    for folder in "${folders[@]}"; do
+      if [[ -f "$folder/manifest.json" ]]; then
+        rsync -a "${folder%/}/" "$mods/$(basename "$folder")/"
+      elif [[ -d "$folder" ]]; then
+        rsync -a "${folder%/}/" "$mods/"
+      else
+        echo "Error: PLAY_MODS has '$folder', which is not a folder" >&2
+        exit 2
+      fi
+    done
+  else
+    prepare_test_mods
+    rsync -a .test-mods/ "$mods/"
+  fi
+  "$DOTNET" build InGameContainer/GameControl/GameControl.csproj -nologo -v quiet >&2
+  rsync -a .ingame/gamecontrol-mods/GameControl/ "$mods/GameControl/"
+
   # A copy of the save, so whatever happens while playing never reaches the original
   rm -rf .ingame/play-saves && mkdir -p .ingame/play-saves
-  rsync -a ".ingame/saves/$save/" ".ingame/play-saves/$save/"
+  rsync -a "$save_dir/" ".ingame/play-saves/$save/"
 
   mkdir -p "$out/control"
   run_game \
@@ -148,6 +175,7 @@ serve() {
 # Let a Claude model play: the game with the GameControl mod, and `claude -p` with only the game's tools
 play() {
   local save="$1" goal="$2" model="${3:-haiku}"
+  save_folder "$save" >/dev/null # fail before starting anything
   local out="$ROOT/.ingame/play-$(date +%Y%m%d-%H%M%S)"
   local control="$out/control"
   mkdir -p "$control"
@@ -193,5 +221,5 @@ case "${1:-}" in
   serve) shift; [[ $# -ge 2 ]] || { echo "Usage: $0 serve <save> <out dir>" >&2; exit 2; }; serve "$@" ;;
   play) shift; [[ $# -ge 2 ]] || { echo "Usage: $0 play <save> <goal> [model]" >&2; exit 2; }; play "$@" ;;
   test) shift; [[ $# -ge 1 ]] || { echo "Usage: $0 test <save> [filter]" >&2; exit 2; }; run_tests "$@" ;;
-  *) echo "Usage: $0 make-save [farmer] | test <save> [filter]" >&2; exit 2 ;;
+  *) echo "Usage: $0 make-save [farmer] | test <save> [filter] | serve <save> <out dir> | play <save> <goal> [model]" >&2; exit 2 ;;
 esac
