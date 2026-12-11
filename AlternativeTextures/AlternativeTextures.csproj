@@ -54,8 +54,8 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <!-- Merged into AlternativeTextures.dll, so not deployed on their own -->
-    <IgnoreModFilePatterns>^AlternativeTextures\.(Core|Rendering|Tools)\.(dll|pdb)$</IgnoreModFilePatterns>
+    <!-- Everything is merged into AlternativeTextures.dll (RepackMod below), so only that one is deployed -->
+    <IgnoreModFilePatterns>^(?!AlternativeTextures\.(dll|pdb)$).*\.(dll|pdb)$</IgnoreModFilePatterns>
   </PropertyGroup>
 
   <ItemGroup>
@@ -103,19 +103,39 @@
   </ItemGroup>
 
   <!-- Before AfterBuild: that's where ModBuildConfig deploys the mod, and it must deploy the merged assembly -->
+  <!--
+    Merges every assembly the mod brings into AlternativeTextures.dll, as private (internal) copies: the mod's parts,
+    the Dral packages, and the libraries we ship ourselves. Mods share one process, and SMAPI loads only one assembly
+    per name, so a separate Dral.Layout.dll (say) could clash with another mod's version of it.
+    Not merged: what we share with the game and the other mods (Stardew Valley, MonoGame, SMAPI, Harmony, SkiaSharp
+    with its native library); those are references, never in this list. Newtonsoft.Json is merged on purpose: we only
+    use it for our own parsing, so a private copy keeps us apart from global settings other mods might change.
+    Before AfterBuild: that's where ModBuildConfig deploys the mod, and it must deploy the merged assembly.
+  -->
   <Target Name="RepackMod" AfterTargets="CoreBuild" BeforeTargets="AfterBuild">
     <ItemGroup>
       <InputAssemblies Include="$(TargetPath)" />
       <InputAssemblies Include="$(TargetDir)AlternativeTextures.Core.dll" />
       <InputAssemblies Include="$(TargetDir)AlternativeTextures.Rendering.dll" />
       <InputAssemblies Include="$(TargetDir)AlternativeTextures.Tools.dll" />
+      <InputAssemblies Include="$(TargetDir)ConsoleLog.dll" />
+      <InputAssemblies Include="$(TargetDir)DralGeometry.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Extensions.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Layout.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Optics.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Signals.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Sprites.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Stardew.dll" />
+      <InputAssemblies Include="$(TargetDir)Newtonsoft.Json.dll" />
       <InputAssemblies Include="$(TargetDir)System.Collections.Immutable.dll" />
     </ItemGroup>
 
+    <!-- Keeps type names as they are (renaming them breaks logs and lookups by name); writes the merged debug info -->
     <ILRepack
       Parallel="true"
       Internalize="true"
-      RenameInternalized="true"
+      RenameInternalized="false"
+      DebugInfo="true"
       InputAssemblies="@(InputAssemblies)"
       OutputFile="$(TargetPath)"
       LibraryPath="$(TargetDir);@(ReferencePath->'%(RootDir)%(Directory)'->Distinct())"
