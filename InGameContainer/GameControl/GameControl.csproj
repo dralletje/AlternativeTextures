@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Lets an outside program (an agent) play the game with a controller: see ../README.md.
+    Deployed to ../../.ingame/gamecontrol-mods, never to ../../Mods.
+  -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <EnableModZip>false</EnableModZip>
+    <EnableHarmony>true</EnableHarmony>
+    <GamePath>../../stardew_install_symlink</GamePath>
+    <EnableModDeploy>true</EnableModDeploy>
+    <GameModsPath>../../.ingame/gamecontrol-mods</GameModsPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.1.1" />
+    <!-- SMAPI ships it -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" ExcludeAssets="runtime" />
+  </ItemGroup>
+</Project>

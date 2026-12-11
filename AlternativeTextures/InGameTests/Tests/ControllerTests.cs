@@ -9,6 +9,7 @@ using Microsoft.Xna.Framework.Input;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Locations;
+using StardewValley.Menus;
 using static AlternativeTextures.InGameTests.Tests.SwatchTests;
 
 namespace AlternativeTextures.InGameTests.Tests;
@@ -66,6 +67,11 @@ static class ControllerTests
             foreach (var wait in ScriptedGamepad.Press(Buttons.RightTrigger, afterTicks: 12))
                 yield return wait;
         }
+
+        /// The hidden mouse pointer can rest anywhere, also on the toolbar (where Xvfb leaves it); that mustn't matter
+        var toolbar = Game1.onScreenMenus.OfType<Toolbar>().FirstOrDefault();
+        if (toolbar is not null)
+            Game1.setMousePosition(toolbar.xPositionOnScreen + toolbar.width / 2, toolbar.yPositionOnScreen + toolbar.height / 2, ui_scale: true);
 
         /// Use it: X is the controller's use-tool button
         foreach (var wait in ScriptedGamepad.Press(Buttons.X))

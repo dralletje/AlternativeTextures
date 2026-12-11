@@ -3,6 +3,8 @@
 #
 #   ingame.sh make-save [farmer]       create a test save in .ingame/saves (prints its folder name)
 #   ingame.sh test <save> [filter]     run the in-game tests against .ingame/saves/<save>
+#   ingame.sh serve <save> <out dir>   the game with GameControl, for a program to play it (see game-mcp.py)
+#   ingame.sh play <save> <goal> [model]   let a Claude model play it towards <goal> (default model: haiku)
 #
 # Both record the screen: .ingame/savemaker-run/savemaker.mp4 and .test-results/test.mp4.
 # Needs container-run-docker, and dotnet (or set DOTNET, e.g. DOTNET=stardew-dotnet).
@@ -47,6 +49,7 @@ make_save() {
   prepare_test_mods
   "$DOTNET" build InGameContainer/SaveMaker/SaveMaker.csproj -nologo -v quiet >&2
   local mods="$ROOT/.ingame/savemaker-mods"
+  mkdir -p "$mods"
   for mod in .test-mods/*/ Mods/Local/SkipIntro/; do
     rsync -a --delete "${mod%/}/" "$mods/$(basename "$mod")/"
   done
@@ -112,8 +115,83 @@ run_tests() {
   exit "$code"
 }
 
+# The game with the GameControl mod, loading <save> and waiting for requests in <out>/control (foreground).
+# Recorded to <out>/play.mp4; the game log goes to <out>/game.log.
+serve() {
+  local save="$1" out="$2"
+  if [[ ! -d ".ingame/saves/$save" ]]; then
+    echo "Error: no save '$save' in .ingame/saves" >&2
+    exit 2
+  fi
+  prepare_test_mods
+  "$DOTNET" build InGameContainer/GameControl/GameControl.csproj -nologo -v quiet >&2
+  local mods="$ROOT/.ingame/play-mods"
+  mkdir -p "$mods"
+  for mod in .test-mods/*/ .ingame/gamecontrol-mods/GameControl/; do
+    rsync -a --delete "${mod%/}/" "$mods/$(basename "$mod")/"
+  done
+  # A copy of the save, so whatever happens while playing never reaches the original
+  rm -rf .ingame/play-saves && mkdir -p .ingame/play-saves
+  rsync -a ".ingame/saves/$save/" ".ingame/play-saves/$save/"
+
+  mkdir -p "$out/control"
+  run_game \
+    -e MODS_DIR="$mods" \
+    -e SAVES_DIR=.ingame/play-saves \
+    -e OUT_DIR="$out" \
+    -e RECORD=play.mp4 \
+    -e MAX_SECONDS=3600 \
+    -e GAMECONTROL_DIR="$out/control" \
+    -e GAMECONTROL_SAVE="$save" >"$out/game.log" 2>&1
+}
+
+# Let a Claude model play: the game with the GameControl mod, and `claude -p` with only the game's tools
+play() {
+  local save="$1" goal="$2" model="${3:-haiku}"
+  local out="$ROOT/.ingame/play-$(date +%Y%m%d-%H%M%S)"
+  local control="$out/control"
+  mkdir -p "$control"
+  echo "Session in $out" >&2
+
+  serve "$save" "$out" &
+  local game_pid=$!
+
+  python3 -I InGameContainer/game-mcp.py "$control" --wait-ready
+  echo "Game is ready; starting the agent ($model)…" >&2
+
+  # The agent runs in an empty folder, with no built-in tools: only the game's tools
+  local agent_dir
+  agent_dir="$(mktemp -d)"
+  cat >"$agent_dir/mcp.json" <<EOF
+{"mcpServers": {"game": {"command": "python3", "args": ["-I", "$ROOT/InGameContainer/game-mcp.py", "$control"]}}}
+EOF
+  (
+    cd "$agent_dir" &&
+      claude -p "$goal" \
+        --model "$model" \
+        --system-prompt "$(cat "$ROOT/InGameContainer/agent-prompt.md")" \
+        --tools "" \
+        --strict-mcp-config --mcp-config "$agent_dir/mcp.json" \
+        --allowedTools "mcp__game" \
+        --max-turns "${MAX_TURNS:-150}" \
+        --max-budget-usd "${MAX_BUDGET_USD:-3}" \
+        --output-format stream-json --verbose
+  ) >"$out/agent.jsonl" 2>"$out/agent.stderr"
+  rm -rf "$agent_dir"
+
+  # If the agent didn't call finish, close the game ourselves
+  if kill -0 "$game_pid" 2>/dev/null; then
+    python3 -I InGameContainer/game-mcp.py "$control" --quit 2>/dev/null || true
+  fi
+  wait "$game_pid" 2>/dev/null || true
+
+  python3 -I InGameContainer/play-summary.py "$out"
+}
+
 case "${1:-}" in
   make-save) shift; make_save "$@" ;;
+  serve) shift; [[ $# -ge 2 ]] || { echo "Usage: $0 serve <save> <out dir>" >&2; exit 2; }; serve "$@" ;;
+  play) shift; [[ $# -ge 2 ]] || { echo "Usage: $0 play <save> <goal> [model]" >&2; exit 2; }; play "$@" ;;
   test) shift; [[ $# -ge 1 ]] || { echo "Usage: $0 test <save> [filter]" >&2; exit 2; }; run_tests "$@" ;;
   *) echo "Usage: $0 make-save [farmer] | test <save> [filter]" >&2; exit 2 ;;
 esac

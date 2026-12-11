@@ -1,4 +1,5 @@
 using AlternativeTextures.Framework;
+using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
 
@@ -50,6 +51,9 @@ public static class MyExtensions
         {
             get
             {
+                /// A controller button never clicks the HUD, wherever the (hidden) mouse pointer happens to rest
+                if (e.Button.TryGetController(out _))
+                    return false;
                 var screenPixels = e.Cursor.ScreenPixels;
                 foreach (var menu in Game1.onScreenMenus)
                 {

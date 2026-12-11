@@ -1,0 +1,9 @@
+{
+  "Name": "Game Control",
+  "Author": "dralletje",
+  "Version": "1.0.0",
+  "Description": "Lets an outside program play with a controller, read the game state and take screenshots, through files in GAMECONTROL_DIR. Does nothing unless that is set.",
+  "UniqueID": "dralletje.GameControl",
+  "EntryDll": "GameControl.dll",
+  "MinimumApiVersion": "4.0.0"
+}
