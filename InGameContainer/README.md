@@ -30,7 +30,12 @@ The tests run against a copy of the save (`.ingame/test-saves`), so the original
 
 ## The save
 
-`make-save` starts a new game with one cabin. On the first morning it builds a Coop, Barn, Shed, Stable, Silo and Well, and puts a few craftables and furniture in the inventory.
+`make-save` starts a new game with one cabin, with the same mods as the tests. On the first morning it builds a Coop, Barn, Shed, Stable, Silo and Well, and puts the paint bucket and a few craftables and furniture in the inventory.
+
+## Mouse and controller tests
+
+- `Click:` tests use the real mouse through X (`xdotool`), so they only run in the container.
+- `Controller:` tests play with a scripted controller only: walking, the toolbar, the tool and the menus. Run them on their own to start from the bed: `ingame.sh test <save> Controller`.
 
 ## Test textures
 

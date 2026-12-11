@@ -23,19 +23,42 @@ run_game() {
   container-run-docker --fresh-home -v "$GAME:$GAME:ro" -e GAME_DIR="$GAME" "$@" "$IMAGE"
 }
 
+# Build the mod with the in-game test runner into .test-mods, with the same mod set as `just test-ingame`
+prepare_test_mods() {
+  if [[ ! -d "Mods/Local/ContentPatcher" ]]; then
+    echo "Error: Mods/Local/ContentPatcher is missing (needed by the [CP] Alternative Textures pack)." >&2
+    exit 2
+  fi
+  echo "Building with the in-game test runner…" >&2
+  # From the repo root: a containerized dotnet only sees the folder it runs in
+  "$DOTNET" build AlternativeTextures/AlternativeTextures.csproj -c InGameTests -v quiet -nologo >&2 || exit 2
+
+  local test_mods="$ROOT/.test-mods"
+  mkdir -p "$test_mods"
+  for mod in "Mods/AlternativeTexturesContentPatcher" "Mods/Local/ContentPatcher" Mods/Examples/*/; do
+    rsync -a --delete "${mod%/}/" "$test_mods/$(basename "$mod")/"
+  done
+}
+
 make_save() {
   local farmer="${1:-Tester}"
   local out="$ROOT/.ingame/savemaker-run"
+  # The save is made with the same mods as the tests, so it can hold their items (the paint bucket)
+  prepare_test_mods
   "$DOTNET" build InGameContainer/SaveMaker/SaveMaker.csproj -nologo -v quiet >&2
-  rsync -a --delete Mods/Local/SkipIntro/ .ingame/savemaker-mods/SkipIntro/
+  local mods="$ROOT/.ingame/savemaker-mods"
+  for mod in .test-mods/*/ Mods/Local/SkipIntro/; do
+    rsync -a --delete "${mod%/}/" "$mods/$(basename "$mod")/"
+  done
   rm -rf "$out" && mkdir -p "$out"
   run_game \
-    -e MODS_DIR=.ingame/savemaker-mods \
+    -e MODS_DIR="$mods" \
     -e SAVES_DIR=.ingame/saves \
     -e OUT_DIR="$out" \
     -e RECORD=savemaker.mp4 \
     -e MAX_SECONDS=300 \
     -e SAVEMAKER_FARMER="$farmer" \
+    -e "SAVEMAKER_ITEMS=(T)PeacefulEnd.AlternativeTextures_PaintBucket" \
     -e SAVEMAKER_RESULT="$out/save-name.txt" >&2
   cat "$out/save-name.txt"
   echo
@@ -48,21 +71,7 @@ run_tests() {
     ls .ingame/saves >&2 2>/dev/null
     exit 2
   fi
-  if [[ ! -d "Mods/Local/ContentPatcher" ]]; then
-    echo "Error: Mods/Local/ContentPatcher is missing (needed by the [CP] Alternative Textures pack)." >&2
-    exit 2
-  fi
-
-  echo "Building with the in-game test runner…" >&2
-  # From the repo root: a containerized dotnet only sees the folder it runs in
-  "$DOTNET" build AlternativeTextures/AlternativeTextures.csproj -c InGameTests -v quiet -nologo >&2 || exit 2
-
-  # Same mod set as `just test-ingame`
-  local test_mods="$ROOT/.test-mods"
-  mkdir -p "$test_mods"
-  for mod in "Mods/AlternativeTexturesContentPatcher" "Mods/Local/ContentPatcher" Mods/Examples/*/; do
-    rsync -a --delete "${mod%/}/" "$test_mods/$(basename "$mod")/"
-  done
+  prepare_test_mods
 
   # A copy of the save: the tests never save, but this keeps the original safe regardless
   rm -rf .ingame/test-saves && mkdir -p .ingame/test-saves

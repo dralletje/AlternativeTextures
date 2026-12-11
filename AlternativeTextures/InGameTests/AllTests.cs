@@ -17,6 +17,7 @@ static class AllTests
             WorldTests.Get(),
             SwatchTests.Get(),
             PaintBucketClickTests.Get(),
+            ControllerTests.Get(),
             RenderTests.Get(),
             GridMenuTests.Get(),
             DecorationTests.Get(),

@@ -155,6 +155,17 @@ public class ModEntry : Mod
                 Monitor.Log($"Couldn't build {type} at {tile}", LogLevel.Warn);
         }
 
+        /// SAVEMAKER_ITEMS: qualified item ids to put in the inventory first (right after the starting tools),
+        /// e.g. the paint bucket. Their mods have to be installed while making the save.
+        var extra = (Environment.GetEnvironmentVariable("SAVEMAKER_ITEMS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var id in extra)
+        {
+            if (ItemRegistry.Create(id, allowNull: true) is { } item)
+                Game1.player.addItemToInventory(item);
+            else
+                Monitor.Log($"No item '{id}' (is its mod installed?)", LogLevel.Warn);
+        }
+
         /// Stuff to paint, in the player's inventory
         foreach (var id in new[] { "(BC)13", "(BC)130", "(BC)12", "(F)0", "(F)1120" })
             Game1.player.addItemToInventory(ItemRegistry.Create(id, 5));

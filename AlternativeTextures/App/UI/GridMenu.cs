@@ -36,6 +36,12 @@ internal class GridMenu(
     internal IReadOnlyList<Item> Items => [.. items];
 
     internal Rectangle? FrameOf(Item item) => itemFrames.TryGetValue(item, out var frame) ? frame : null;
+
+    /// The item that has the (gamepad) focus, if the focus is in the grid; for tests that navigate with a controller
+    internal Item? FocusedItem =>
+        Focus.Value is FocusElement.InGrid { Element: var (column, row) }
+            ? items.ElementAtOrDefault(((rowsScrolled.Value + row) * gridSize.Columns) + column)
+            : null;
     readonly State<bool> IsScrolling = new(false);
     readonly State<Item?> hovered = new(null);
 
