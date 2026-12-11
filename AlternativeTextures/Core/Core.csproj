@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The registry and the storage: texture and model identifiers, the textures content packs provide (TextureManager,
+    ContentPackLoaderMod), how a chosen texture is stored on a world object (ModDataKeys, IPaintable), and helpers
+    shared by the other parts. Knows nothing about drawing patches or menus.
+  -->
+  <Import Project="../Library.props" />
+  <PropertyGroup>
+    <AssemblyName>AlternativeTextures.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AlternativeTextures.Rendering" />
+    <InternalsVisibleTo Include="AlternativeTextures.Tools" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Compiler polyfills live here only: Rendering and Tools use these through InternalsVisibleTo,
+      so merging the parts into one assembly finds each type once
+    -->
+    <PackageReference Include="PolySharp" Version="1.16.0" />
+    <Compile Include="../../Packages/Dral.Sprites/Source/Polyfills/*.cs" Link="Polyfills/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

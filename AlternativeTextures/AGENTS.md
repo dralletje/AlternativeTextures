@@ -1,0 +1,15 @@
+# The mod's parts
+
+The mod is split into projects, so the compiler keeps the parts apart. The build merges them into the one `AlternativeTextures.dll` that ships (ILRepack, in `AlternativeTextures.csproj`), so players and content packs see one mod.
+
+| Project | What | May use |
+|---|---|---|
+| `Core/` | The texture registry (`TextureManager`, filled by `ContentPackLoaderMod` from content packs), identifiers and models, how a chosen texture is stored on a world object (`ModDataKeys`, `IPaintable` and `Paintables/`), shared helpers (`Stardew/`, `Drawing/`, `Incubator/`, `MetaFramework/`) and the shared IDs (`Shared.cs`) | nothing of the mod |
+| `Rendering/` | Draws world objects with their stored texture: the Harmony draw patches (`PatchDrawMod`) | Core |
+| `Tools/` | The tools (`CustomToolMod`, `App/Tools`) and their menus (`App/UI`), and menu previews (`Framework/Draw.cs`) | Core |
+| `AlternativeTextures.csproj` | The entry point (`ModEntry`), console commands, the in-game tests | everything |
+
+- Rendering and Tools never use each other. What they share is the registry and the stored texture (the modData keys), both in Core.
+- Supporting a new kind of world object takes a draw patch in Rendering and an `IPaintable` in Core (plus menu specifics in Tools, if any).
+- Shared settings of the three part projects are in `Library.props`. Compiler polyfills (PolySharp and `Packages/Dral.Sprites/Source/Polyfills`) are only in Core; the others see them through `InternalsVisibleTo`. That way the merge finds each type once. The Prisms generator is only in Tools, where it's used.
+- `RepackMod` runs before `AfterBuild`, because that's where ModBuildConfig deploys the mod, and it must deploy the merged dll.

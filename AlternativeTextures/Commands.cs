@@ -6,7 +6,7 @@ using StardewValley.Tools;
 
 namespace AlternativeTextures;
 
-public class Commands(AlternativeTextures mod)
+public class Commands(ModEntry mod)
 {
     readonly IModHelper Helper = mod.Helper;
     readonly IMonitor Monitor = mod.Monitor;

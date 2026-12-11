@@ -40,17 +40,29 @@
     <None Remove="releases\**" />
   </ItemGroup>
 
+  <!--
+    The mod's parts are projects of their own (see Library.props): Core (the texture registry and how a texture is
+    stored), Rendering (the draw patches) and Tools (the tools and menus). This project is the entry point, the
+    commands and the in-game tests, and merges the parts into its assembly (RepackMod below).
+  -->
+  <ItemGroup>
+    <Compile Remove="Core\**;Rendering\**;Tools\**" />
+    <None Remove="Core\**;Rendering\**;Tools\**" />
+    <ProjectReference Include="Core\Core.csproj" />
+    <ProjectReference Include="Rendering\Rendering.csproj" />
+    <ProjectReference Include="Tools\Tools.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- Merged into AlternativeTextures.dll, so not deployed on their own -->
+    <IgnoreModFilePatterns>^AlternativeTextures\.(Core|Rendering|Tools)\.(dll|pdb)$</IgnoreModFilePatterns>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.1.1" />
-    <PackageReference Include="PolySharp" Version="1.16.0" />
     <PackageReference Include="System.Collections.Immutable" Version="10.0.11" />
     <PackageReference Include="System.Runtime.Experimental" Version="6.0.2" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Single source of truth for the C# preview polyfills (closed/union), compiled as internal types in both assemblies -->
-    <Compile Include="..\Packages\Dral.Sprites\Source\Polyfills\*.cs" Link="Polyfills\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -60,7 +72,6 @@
     <ProjectReference Include="..\Packages\Dral.Optics\Dral.Optics.csproj" />
     <ProjectReference Include="..\Packages\Dral.Signals\Dral.Signals.csproj" />
     <ProjectReference Include="..\Packages\Dral.Layout\Dral.Layout.csproj" />
-    <ProjectReference Include="..\Packages\Prisms\Prisms.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
@@ -89,9 +100,13 @@
 		</None> -->
   </ItemGroup>
 
-  <Target Name="RepackMod" AfterTargets="Build">
+  <!-- Before AfterBuild: that's where ModBuildConfig deploys the mod, and it must deploy the merged assembly -->
+  <Target Name="RepackMod" AfterTargets="CoreBuild" BeforeTargets="AfterBuild">
     <ItemGroup>
       <InputAssemblies Include="$(TargetPath)" />
+      <InputAssemblies Include="$(TargetDir)AlternativeTextures.Core.dll" />
+      <InputAssemblies Include="$(TargetDir)AlternativeTextures.Rendering.dll" />
+      <InputAssemblies Include="$(TargetDir)AlternativeTextures.Tools.dll" />
       <InputAssemblies Include="$(TargetDir)System.Collections.Immutable.dll" />
     </ItemGroup>
 

@@ -1,0 +1,58 @@
+<Project>
+  <!--
+    Shared settings of the mod's parts (Core, Rendering, Tools). Each is its own assembly, so the compiler keeps
+    them apart; the mod project merges them into the one AlternativeTextures.dll that is shipped (ILRepack).
+    Core sees nothing of the others, Rendering and Tools see Core but not each other.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <EnableHarmony>true</EnableHarmony>
+    <Nullable>enable</Nullable>
+    <EnablePreviewFeatures>true</EnablePreviewFeatures>
+    <DebugType>portable</DebugType>
+    <RootNamespace>AlternativeTextures</RootNamespace>
+
+    <GamePath>$(MSBuildThisFileDirectory)../stardew_install_symlink</GamePath>
+    <EnableModDeploy>false</EnableModDeploy>
+    <EnableModZip>false</EnableModZip>
+
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+    <NoWarn>$(NoWarn);CA2252</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8618</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- The mod's InGameTests configuration builds its parts with the same name -->
+  <PropertyGroup Condition="'$(Configuration)' == 'InGameTests'">
+    <DefineConstants>$(DefineConstants);DEBUG;TRACE;INGAME_TESTS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.cs" Link="GlobalUsings.cs" />
+    <!-- The mod project merges everything into one assembly, so it may see every part's internals -->
+    <InternalsVisibleTo Include="AlternativeTextures" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.1.1" />
+    <PackageReference Include="System.Collections.Immutable" Version="10.0.11" />
+    <PackageReference Include="System.Runtime.Experimental" Version="6.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/ConsoleLog/ConsoleLog.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/DralGeometry/DralGeometry.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Sprites/Dral.Sprites.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Optics/Dral.Optics.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Signals/Dral.Signals.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Layout/Dral.Layout.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="SkiaSharp">
+      <HintPath>$(GamePath)/SkiaSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

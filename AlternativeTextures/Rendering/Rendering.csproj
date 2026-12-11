@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Draws world objects with the texture stored on them: the Harmony patches of the game's draw methods
+    (PatchDrawMod). Reads the registry and the stored texture from Core; knows nothing about the menus or tools.
+  -->
+  <Import Project="../Library.props" />
+  <PropertyGroup>
+    <AssemblyName>AlternativeTextures.Rendering</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Core/Core.csproj" />
+  </ItemGroup>
+</Project>
