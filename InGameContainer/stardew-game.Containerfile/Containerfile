@@ -1,0 +1,16 @@
+# Runs Stardew Valley + SMAPI headless: a virtual X screen (Xvfb), software OpenGL (Mesa llvmpipe),
+# no sound, and optionally an ffmpeg recording of the screen. The game itself is not in the image:
+# mount it in and point GAME_DIR at it (see run-game.sh, and `just test-ingame-container`).
+FROM debian:bookworm-slim
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      xvfb xauth x11-utils xdotool \
+      libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 \
+      libx11-6 libxext6 libxrandr2 libxi6 libxcursor1 libxinerama1 libxss1 libxxf86vm1 libxkbcommon0 \
+      libicu72 libssl3 ca-certificates \
+      ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --chmod=755 run-game.sh /usr/local/bin/run-game
+ENTRYPOINT ["run-game"]

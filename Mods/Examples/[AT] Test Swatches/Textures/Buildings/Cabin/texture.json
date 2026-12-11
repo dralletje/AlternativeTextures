@@ -1,0 +1,14 @@
+{
+  "ItemName": "Cabin",
+  "Type": "Building",
+  "TextureWidth": 240,
+  "TextureHeight": 112,
+  "Variations": 2,
+  "Seasons": [
+    "Spring",
+    "Summer"
+  ],
+  "Keywords": [
+    "Swatch"
+  ]
+}

@@ -7,6 +7,8 @@ just test-ingame <SaveFolderName>             # e.g. just test-ingame Farm_12345
 just test-ingame <SaveFolderName> GridMenu    # only tests whose name contains "GridMenu"
 ```
 
+On Linux you can also run them headless in a container, recorded to an mp4: see [InGameContainer](../../InGameContainer/README.md).
+
 What it does:
 
 1. Builds the `InGameTests` configuration. This compiles in the code from this folder (other builds leave it out) and deploys it to `./.test-mods`, so `./Mods` is never touched.

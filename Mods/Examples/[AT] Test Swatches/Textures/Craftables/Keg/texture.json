@@ -1,0 +1,39 @@
+{
+  "ItemName": "Keg",
+  "Type": "Craftable",
+  "TextureWidth": 16,
+  "TextureHeight": 32,
+  "ManualVariations": [
+    {
+      "Id": 0,
+      "Name": "Red Keg",
+      "Keywords": [
+        "Red"
+      ]
+    },
+    {
+      "Id": 1,
+      "Name": "Blue Keg",
+      "Keywords": [
+        "Blue"
+      ]
+    },
+    {
+      "Id": 2,
+      "Name": "Green Keg",
+      "Keywords": [
+        "Green"
+      ]
+    },
+    {
+      "Id": 3,
+      "Name": "Yellow Keg",
+      "Keywords": [
+        "Yellow"
+      ]
+    }
+  ],
+  "Keywords": [
+    "Swatch"
+  ]
+}

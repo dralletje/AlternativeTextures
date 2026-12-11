@@ -93,6 +93,21 @@ test-ingame save filter="": _install-folder-exists
     echo "Full results: $RESULTS/results.json (exit code $CODE)"
     exit $CODE
 
+[doc('
+Linux only: `test-ingame`, but with the game in a container on a virtual screen, so it never takes
+over your window or mouse, and recorded to ./.test-results/test.mp4. `save` is a folder in
+./.ingame/saves; make one with `just make-test-save`. See InGameContainer/README.md.
+')]
+test-ingame-container save filter="":
+    InGameContainer/ingame.sh test "{{ save }}" "{{ filter }}"
+
+[doc('
+Linux only: create a save for the in-game tests (a new farm with a Coop, Barn, Shed, Stable, Silo,
+Well and Cabin) in ./.ingame/saves, by playing the game in a container. Prints the save name.
+')]
+make-test-save farmer="Tester":
+    InGameContainer/ingame.sh make-save "{{ farmer }}"
+
 # Decompile Stardew Valley.dll into ./Decompiled
 # and generate a .pdb from it which we put next to  Stardew Valley.dll.
 # This will make it so debugger stacktraces will point to the correct file+line

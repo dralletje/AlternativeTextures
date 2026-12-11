@@ -337,6 +337,8 @@ Decompiled
 # In-game tests (`just test-ingame`)
 .test-mods/
 .test-results/
+# Saves, mods and recordings of the containerized game (InGameContainer/ingame.sh)
+.ingame/
 
 # Claude Code worktrees
 .claude/worktrees/

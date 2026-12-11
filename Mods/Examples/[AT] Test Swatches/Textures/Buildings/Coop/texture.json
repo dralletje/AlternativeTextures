@@ -1,0 +1,10 @@
+{
+  "ItemName": "Coop",
+  "Type": "Building",
+  "TextureWidth": 96,
+  "TextureHeight": 128,
+  "Variations": 3,
+  "Keywords": [
+    "Swatch"
+  ]
+}

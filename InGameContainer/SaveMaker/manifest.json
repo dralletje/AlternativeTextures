@@ -1,0 +1,9 @@
+{
+  "Name": "AT Save Maker",
+  "Author": "dralletje",
+  "Version": "1.0.0",
+  "Description": "Creates the save the Alternative Textures in-game tests run against. Only does anything when SAVEMAKER_FARMER is set.",
+  "UniqueID": "dralletje.ATSaveMaker",
+  "EntryDll": "SaveMaker.dll",
+  "MinimumApiVersion": "4.0.0"
+}
