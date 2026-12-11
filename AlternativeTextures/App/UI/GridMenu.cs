@@ -29,6 +29,13 @@ internal class GridMenu(
 
     /// Read-only view on the focus, for tests
     internal FocusElement? CurrentFocus => Focus.Value;
+
+    /// Where the items on the current page were last drawn, in UI coordinates; for tests that click them
+    readonly Dictionary<Item, Rectangle> itemFrames = new(ReferenceEqualityComparer.Instance);
+
+    internal IReadOnlyList<Item> Items => [.. items];
+
+    internal Rectangle? FrameOf(Item item) => itemFrames.TryGetValue(item, out var frame) ? frame : null;
     readonly State<bool> IsScrolling = new(false);
     readonly State<Item?> hovered = new(null);
 
@@ -100,6 +107,7 @@ internal class GridMenu(
             using (UI.Group(UI.Frame - menuPadding))
             {
                 var currentPageItems = items.Skip(rowsScrolled.Value * gridSize.Columns).Take(gridSize.Count);
+                itemFrames.Clear();
                 foreach (var (coord, item) in GridLayout.Create(UI, gridSize, currentPageItems))
                 {
                     UI += new TextureBox()
@@ -133,6 +141,7 @@ internal class GridMenu(
                     };
 
                     var currentFrame = UI.Frame;
+                    itemFrames[item] = currentFrame;
                     UI.OnHover += (point) =>
                     {
                         if (currentFrame.Contains(point))

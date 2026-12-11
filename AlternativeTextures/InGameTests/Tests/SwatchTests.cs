@@ -26,23 +26,21 @@ static class SwatchTests
             new("Swatches: ManualVariations names and keywords end up on the textures", ManualVariations),
         ];
 
-    static AlternativeTextureModel? Swatch(ModelIdentifier model, int variation, Season? season = null) =>
+    internal static AlternativeTextureModel? Swatch(ModelIdentifier model, int variation, Season? season = null) =>
         AlternativeTextures.textureManager.GetTexture(new(SwatchPackId, model, variation, season ?? Game1.season));
 
-    static void RequirePack(TestContext ctx)
+    internal static void RequirePack(TestContext ctx)
     {
         if (!ctx.Helper.ContentPacks.GetOwned().Any(pack => pack.Manifest.UniqueID == SwatchPackId))
             throw ctx.Skip($"Content pack {SwatchPackId} isn't installed");
     }
 
-    static IEnumerable<Wait> PaintBuilding(TestContext ctx, string buildingType, int variations)
+    /// The farm's building of this type; its skin and texture are put back when the test ends
+    internal static Building FarmBuilding(TestContext ctx, string buildingType)
     {
-        RequirePack(ctx);
-        var farm = Game1.getFarm();
         var building =
-            farm.buildings.FirstOrDefault(b => b.buildingType.Value == buildingType)
+            Game1.getFarm().buildings.FirstOrDefault(b => b.buildingType.Value == buildingType)
             ?? throw ctx.Skip($"No {buildingType} on the farm (InGameContainer/ingame.sh make-save builds one)");
-
         var keys = new[] { ModDataKeys.ALTERNATIVE_TEXTURE_OWNER, ModDataKeys.ALTERNATIVE_TEXTURE_NAME, ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION };
         var originalSkin = building.skinId.Value;
         var originalModData = keys.Select(key => (key, value: building.modData.TryGetValue(key, out var value) ? value : null)).ToList();
@@ -58,10 +56,19 @@ static class SwatchTests
             }
             building.resetTexture();
         });
+        return building;
+    }
 
-        /// Stand just below the building, so it's in the middle of the screen
-        var below = new Point(building.tileX.Value + (building.tilesWide.Value / 2), building.tileY.Value + building.tilesHigh.Value + 1);
-        foreach (var wait in WarpTo(farm, below))
+    /// Where to stand to have the building in the middle of the screen: just below it
+    internal static Point Below(Building building) =>
+        new(building.tileX.Value + (building.tilesWide.Value / 2), building.tileY.Value + building.tilesHigh.Value + 1);
+
+    static IEnumerable<Wait> PaintBuilding(TestContext ctx, string buildingType, int variations)
+    {
+        RequirePack(ctx);
+        var farm = Game1.getFarm();
+        var building = FarmBuilding(ctx, buildingType);
+        foreach (var wait in WarpTo(farm, Below(building)))
             yield return wait;
 
         var paintable = IPaintable.From(building);
