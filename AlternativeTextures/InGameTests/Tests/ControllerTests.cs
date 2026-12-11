@@ -47,7 +47,6 @@ static class ControllerTests
         if (Game1.currentLocation != farm)
             throw ctx.Skip($"Starts in the farmhouse or on the farm, not in {Game1.currentLocation.NameOrUniqueName}");
         yield return Wait.Until(() => Context.IsPlayerFree && !Game1.isWarping && !Game1.IsFading(), "the farm to fade in");
-        ctx.True(Game1.options.gamepadControls, "The game switched to controller mode");
 
         /// Below the Coop, facing it
         var stand = new Point(coop.tileX.Value + coop.tilesWide.Value - 2, coop.tileY.Value + coop.tilesHigh.Value);
@@ -56,6 +55,8 @@ static class ControllerTests
         foreach (var wait in ScriptedGamepad.HoldStick(new Vector2(0, 1), () => Game1.player.FacingDirection == Game1.up, "face the Coop"))
             yield return wait;
         yield return Wait.Ticks(20);
+        /// After the first stick input, not before: the test doesn't always start in the house
+        ctx.True(Game1.options.gamepadControls, "The game switched to controller mode");
 
         /// The paint bucket, by stepping through the toolbar with the right trigger (the bumpers shift whole rows)
         for (var presses = 0; !IsPaintBucket(Game1.player.CurrentItem); presses++)
