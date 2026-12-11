@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using AlternativeTextures.App.Tools;
 using AlternativeTextures.App.UI;
+using AlternativeTextures.CustomToolMod;
 using AlternativeTextures.Framework;
+using StardewModdingAPI.Events;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using StardewModdingAPI;
@@ -68,22 +70,53 @@ static class ControllerTests
                 yield return wait;
         }
 
-        /// The hidden mouse pointer can rest anywhere, also on the toolbar (where Xvfb leaves it); that mustn't matter
-        var toolbar = Game1.onScreenMenus.OfType<Toolbar>().FirstOrDefault();
-        if (toolbar is not null)
-            Game1.setMousePosition(toolbar.xPositionOnScreen + toolbar.width / 2, toolbar.yPositionOnScreen + toolbar.height / 2, ui_scale: true);
+        /// The hidden mouse pointer can rest anywhere, also on the toolbar (where Xvfb leaves it); that mustn't matter.
+        /// Putting it there counts as moving the mouse; in controller mode the pointer fades out 4 seconds after that.
+        var toolbar = Game1.onScreenMenus.OfType<Toolbar>().FirstOrDefault() ?? throw new TestFailedException("No toolbar on screen");
+        /// On a slot: the toolbar's hit area is its slots (isWithinBounds), not its menu rectangle
+        var pointer = toolbar.buttons[0].bounds.Center;
+        Game1.setMousePosition(pointer.X, pointer.Y, ui_scale: true);
+        /// The game sees the move on its next update and restarts its fade timer: wait for that, then for the fade
+        yield return Wait.Until(() => Game1.timerUntilMouseFade > 0, "the game to notice the pointer moved");
+        yield return Wait.Until(() => Game1.timerUntilMouseFade <= 0 && !Game1.wasMouseVisibleThisFrame, "the mouse pointer to fade out");
+        ctx.True(
+            toolbar.isWithinBounds(Game1.getMouseX(ui_scale: true), Game1.getMouseY(ui_scale: true)),
+            $"The hidden pointer rests on the toolbar (put at {pointer}, is at {Game1.getMouseX(ui_scale: true)},{Game1.getMouseY(ui_scale: true)}; "
+                + $"toolbar at {toolbar.xPositionOnScreen},{toolbar.yPositionOnScreen} {toolbar.width}x{toolbar.height})"
+        );
+        ctx.Equal(Game1.up, Game1.player.FacingDirection, "Still facing the Coop");
 
         /// Use it: X is the controller's use-tool button
+        var seen = new List<string>();
+        void Probe(object? sender, ButtonPressedEventArgs e) =>
+            seen.Add(
+                $"{e.Button} (menu press: {e.IsMenuPress}, use-tool: {e.Button.IsUseToolButton()}, free: {Context.IsPlayerFree}, tool: {CustomToolGlobal.Current?.GetType().Name ?? "none"}, "
+                    + $"pointer visible: {Game1.wasMouseVisibleThisFrame}, target {Game1.player.ActiveTargetTile.X},{Game1.player.ActiveTargetTile.Y} "
+                    + $"with [{string.Join(", ", Game1.player.ActiveTargetTile.GetWorldObjects())}], hud: [{string.Join(", ", Game1.hudMessages.Select(m => m.message))}])"
+            );
+        ctx.Helper.Events.Input.ButtonPressed += Probe;
+        ctx.Defer(() => ctx.Helper.Events.Input.ButtonPressed -= Probe);
         foreach (var wait in ScriptedGamepad.Press(Buttons.X))
             yield return wait;
-        yield return Wait.Until(() => Game1.activeClickableMenu is GridMenu, "the paint bucket menu to open");
+        for (var ticks = 0; ticks < 120 && Game1.activeClickableMenu is null; ticks++)
+            yield return Wait.Ticks(1);
+        if (Game1.activeClickableMenu is not GridMenu)
+            throw new TestFailedException(
+                $"Using the paint bucket opened {Game1.activeClickableMenu?.GetType().Name ?? "no menu"} "
+                    + $"(holding {Game1.player.CurrentItem?.QualifiedItemId}, free: {Context.IsPlayerFree}, at {Game1.player.TilePoint} facing {Game1.player.FacingDirection}, "
+                    + $"target tile {Game1.player.ActiveTargetTile}, pointer visible: {Game1.wasMouseVisibleThisFrame}; "
+                    + $"buttons seen: {(seen.Count == 0 ? "none" : string.Join("; ", seen))})"
+            );
         var menu = (GridMenu)Game1.activeClickableMenu;
         yield return Wait.Draws(45);
 
         /// To swatch 1 with the d-pad, then A
         var target =
             menu.Items.OfType<TextureGridMenuItem>().FirstOrDefault(item => item.TextureIdentifier == swatch.UniqueIdentifierWithoutSeason)
-            ?? throw new TestFailedException("The menu doesn't offer swatch 1");
+            ?? throw new TestFailedException(
+                $"The menu doesn't offer swatch 1 (has {string.Join(", ", menu.Items.OfType<TextureGridMenuItem>().Select(i => i.TextureIdentifier))}; "
+                    + $"player at {Game1.player.TilePoint} facing {Game1.player.FacingDirection})"
+            );
         for (var presses = 0; !ReferenceEquals(menu.FocusedItem, target); presses++)
         {
             if (presses > menu.Items.Count)
