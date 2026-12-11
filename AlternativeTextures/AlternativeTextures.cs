@@ -5,7 +5,6 @@ using AlternativeTextures.App;
 using AlternativeTextures.CustomToolMod;
 using AlternativeTextures.Framework;
 using AlternativeTextures.Framework.Managers;
-using AlternativeTextures.MetaFramework;
 using AlternativeTextures.PatchDrawMod;
 using Incubator;
 using Microsoft.Xna.Framework.Graphics;
@@ -17,10 +16,10 @@ using StardewValley.GameData;
 namespace AlternativeTextures;
 
 /// The mod. Its parts are separate projects (Core, Rendering, Tools), merged into this assembly when it's built.
-/// What they share (IDs, the texture registry) is in Core/Shared.cs.
+/// What they share (IDs, the texture registry) is in Core/Shared.cs. Each part gets what it needs from here.
 public class ModEntry : Mod
 {
-    AlternativeTexturesDralMod? mod = null;
+    TextureManager textureManager => AlternativeTextures.textureManager;
 
     public override void Entry(IModHelper helper)
     {
@@ -29,55 +28,6 @@ public class ModEntry : Mod
 
         AlternativeTextures.textureManager = new(helper);
 
-        mod = new AlternativeTexturesDralMod(
-            new DralModContext<ValueTuple, AlternativeTexturesDralMod>()
-            {
-                Helper = Helper,
-                ModManifest = ModManifest,
-                Monitor = Monitor,
-                GetParent = () => new(),
-                GetMe = () => mod ?? throw new ArgumentException("GetMe called before initialization"),
-            }
-        );
-
-        mod.Entry();
-    }
-}
-
-class AlternativeTexturesDralMod(DralModContext<ValueTuple, AlternativeTexturesDralMod> context)
-    : DralMod,
-        HasMod<TextureManager>,
-        HasMod<ICustomToolMod>
-{
-    IModHelper Helper = context.Helper;
-    IMonitor Monitor = context.Monitor;
-    IManifest ModManifest = context.ModManifest;
-
-    TextureManager textureManager => AlternativeTextures.textureManager;
-
-    TextureManager HasMod<TextureManager>.GetMod() => AlternativeTextures.textureManager;
-
-    internal ContentPackLoaderMod.ContentPackLoaderMod<AlternativeTexturesDralMod> contentPackLoaderMod =
-        context.Scoped<ContentPackLoaderMod.ContentPackLoaderMod<AlternativeTexturesDralMod>>(
-            (context) => new(context)
-        );
-
-    internal PatchDrawMod<AlternativeTexturesDralMod> patchDrawMod = context.Scoped<
-        PatchDrawMod<AlternativeTexturesDralMod>
-    >((context) => new(context));
-
-    internal CustomToolMod<AlternativeTexturesDralMod> CustomToolPlugin = context.Scoped<
-        CustomToolMod<AlternativeTexturesDralMod>
-    >((context) => new(context));
-
-    ICustomToolMod HasMod<ICustomToolMod>.GetMod() => CustomToolPlugin;
-
-    internal App<AlternativeTexturesDralMod> App = context.Scoped<App<AlternativeTexturesDralMod>>(
-        (context) => new(context)
-    );
-
-    public override IDisposable? Entry()
-    {
 #if DEBUG
         new DebugCommands(Helper, Monitor).Register();
 #endif
@@ -105,12 +55,11 @@ class AlternativeTexturesDralMod(DralModContext<ValueTuple, AlternativeTexturesD
 
         Helper.Events.Content.AssetRequested += OnContentAssetRequested;
 
-        CustomToolPlugin.Entry();
-        contentPackLoaderMod.Entry();
-        patchDrawMod.Entry();
-        App.Entry();
-
-        return null;
+        var customTools = new CustomToolMod.CustomToolMod(helper, Monitor, ModManifest);
+        customTools.Entry();
+        new ContentPackLoaderMod.ContentPackLoaderMod(helper, textureManager).Entry();
+        new PatchDrawMod.PatchDrawMod(helper, Monitor, ModManifest).Entry();
+        new App.App(helper, Monitor, ModManifest, customTools).Entry();
     }
 
     private void OnContentAssetRequested(object? sender, AssetRequestedEventArgs e)

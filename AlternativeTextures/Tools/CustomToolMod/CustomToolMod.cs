@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using AlternativeTextures.MetaFramework;
 using AlternativeTextures.Stardew;
 using HarmonyLib;
 using Incubator;
@@ -34,11 +33,9 @@ static class CustomToolGlobal
     }
 }
 
-public class CustomToolMod<TParent>(DralModContext<TParent, CustomToolMod<TParent>> context) : DralMod, ICustomToolMod
+/// Lets tool items (GenericTool with a registered id) handle their own button presses, see ICustomTool
+public class CustomToolMod(IModHelper Helper, IMonitor Monitor, IManifest ModManifest) : ICustomToolMod
 {
-    IModHelper Helper = context.Helper;
-    IMonitor Monitor = context.Monitor;
-
     private Dictionary<string, Func<GenericTool, ICustomTool>> registeredTools = [];
 
     public void Register(string toolId, Func<GenericTool, ICustomTool> factory)
@@ -46,9 +43,9 @@ public class CustomToolMod<TParent>(DralModContext<TParent, CustomToolMod<TParen
         registeredTools[toolId] = factory;
     }
 
-    public override IDisposable? Entry()
+    public IDisposable? Entry()
     {
-        var harmony = new Harmony(context.ModManifest.UniqueID);
+        var harmony = new Harmony(ModManifest.UniqueID);
         harmony.CreateClassProcessor(typeof(DrawMouseCursorPatch)).Patch();
 
         Helper.Events.GameLoop.UpdateTicked += OnTickUpdateCurrentTool;

@@ -1,6 +1,5 @@
 using System;
 using AlternativeTextures.Framework.Managers;
-using AlternativeTextures.MetaFramework;
 using AlternativeTextures.PatchDrawMod.Patches;
 using AlternativeTextures.PatchDrawMod.Patches.Buildings;
 using AlternativeTextures.PatchDrawMod.Patches.Entities;
@@ -19,16 +18,12 @@ class PatchApiContainer()
     internal static PatchApiContainer shared = null!;
 }
 
-class PatchDrawMod<TParent>(DralModContext<TParent, PatchDrawMod<TParent>> context) : DralMod
-    where TParent : HasMod<TextureManager>
+/// Draws world objects with the texture stored on them: applies the Harmony patches of the game's draw methods
+class PatchDrawMod(IModHelper Helper, IMonitor Monitor, IManifest ModManifest)
 {
-    IMonitor Monitor = context.Monitor;
-    IModHelper Helper = context.Helper;
-    IManifest ModManifest = context.ModManifest;
+    MessageManager messageManager = new(Helper, ModManifest.UniqueID);
 
-    MessageManager messageManager = new(context.Helper, context.ModManifest.UniqueID);
-
-    public override IDisposable? Entry()
+    public IDisposable? Entry()
     {
         PatchApiContainer.shared = new PatchApiContainer() { };
 

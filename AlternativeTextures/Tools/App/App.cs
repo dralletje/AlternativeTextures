@@ -1,21 +1,16 @@
 using System;
 using AlternativeTextures.App.Tools;
 using AlternativeTextures.CustomToolMod;
-using AlternativeTextures.MetaFramework;
 using HarmonyLib;
 using Incubator;
 using StardewModdingAPI;
 
 namespace AlternativeTextures.App;
 
-class App<TParent>(DralModContext<TParent, App<TParent>> context) : DralMod
-    where TParent : HasMod<ICustomToolMod>
+/// The tools that open menus (paint bucket, paint brushes), registered with the custom tool registry
+class App(IModHelper Helper, IMonitor Monitor, IManifest ModManifest, ICustomToolMod customToolMod)
 {
-    IMonitor Monitor = context.Monitor;
-    IModHelper Helper = context.Helper;
-    IManifest ModManifest = context.ModManifest;
-
-    public override IDisposable? Entry()
+    public IDisposable? Entry()
     {
         try
         {
@@ -27,8 +22,6 @@ class App<TParent>(DralModContext<TParent, App<TParent>> context) : DralMod
         {
             Monitor.Log($"Issue with Harmony patching: {e}", LogLevel.Error);
         }
-
-        var customToolMod = context.Parent.GetMod<ICustomToolMod>();
 
         customToolMod.Register(
             AlternativeTextures.PAINT_BRUSH_EMPTY_ID,
