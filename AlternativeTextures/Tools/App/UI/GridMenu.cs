@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Dral.Optics;
 using DralGeometry;
-using Incubator;
-using Incubator.MonoGame;
 using Dral.Sprites;
 using Microsoft.Xna.Framework;
 using StardewValley;

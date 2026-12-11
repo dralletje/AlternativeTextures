@@ -1,13 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
-using AlternativeTextures.Framework;
-using Incubator;
 using StardewValley;
 using StardewValley.GameData.GiantCrops;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 
-namespace AlternativeTextures.Stardew;
+namespace Dral.Stardew;
 
 public static class StardewWorldExtensions
 {
@@ -77,7 +75,7 @@ public static class StardewWorldExtensions
 
     extension(GiantCrop giantCrop)
     {
-        internal string? InternalName
+        public string? InternalName
         {
             get
             {
@@ -90,7 +88,7 @@ public static class StardewWorldExtensions
 
     extension(Flooring floor)
     {
-        internal string InternalName
+        public string InternalName
         {
             get { return ItemRegistry.GetData(floor.GetData()?.ItemId)?.InternalName ?? string.Empty; }
         }

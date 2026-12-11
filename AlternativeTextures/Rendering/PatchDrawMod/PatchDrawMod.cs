@@ -7,7 +7,6 @@ using AlternativeTextures.PatchDrawMod.Patches.GameLocations;
 using AlternativeTextures.PatchDrawMod.Patches.SpecialObjects;
 using AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 using HarmonyLib;
-using Incubator;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 

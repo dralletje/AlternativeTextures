@@ -1,8 +1,8 @@
 using Microsoft.Xna.Framework;
 
-namespace AlternativeTextures;
+namespace Dral.Sprites;
 
-public static class RectangleExtensions
+public static partial class RectangleExtensions
 {
     extension(Rectangle rectangle)
     {

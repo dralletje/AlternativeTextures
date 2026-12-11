@@ -72,6 +72,8 @@
     <ProjectReference Include="..\Packages\Dral.Optics\Dral.Optics.csproj" />
     <ProjectReference Include="..\Packages\Dral.Signals\Dral.Signals.csproj" />
     <ProjectReference Include="..\Packages\Dral.Layout\Dral.Layout.csproj" />
+    <ProjectReference Include="..\Packages\Dral.Stardew\Dral.Stardew.csproj" />
+    <ProjectReference Include="..\Packages\Dral.Extensions\Dral.Extensions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

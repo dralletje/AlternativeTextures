@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using DralGeometry;
 using Dral.Sprites;
-using Incubator.MonoGame;
 
 namespace AlternativeTextures.App.UI;
 

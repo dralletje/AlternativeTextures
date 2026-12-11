@@ -1,14 +1,12 @@
-using System.Collections.Generic;
-using System.Linq;
+namespace Dral.Extensions;
 
-namespace Incubator;
-
-public static class IEnumerable_WhereNotNull
+public static class EnumerableExtensions
 {
+    /// The items that aren't null
     public static IEnumerable<T> WhereNotNull<T>(this IEnumerable<T?> source)
         where T : class => source.Where(x => x is not null)!;
 
-    /// TODO Not sure about this one... (I don't know if `.HasValue` works like that)
+    /// The values of the items that aren't null
     public static IEnumerable<T> WhereNotNull<T>(this IEnumerable<T?> source)
         where T : struct => source.Where(x => x.HasValue).Select(x => x!.Value);
 }

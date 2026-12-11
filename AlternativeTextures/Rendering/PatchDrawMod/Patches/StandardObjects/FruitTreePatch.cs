@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using AlternativeTextures.Framework;
 using HarmonyLib;
-using Incubator;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Netcode;

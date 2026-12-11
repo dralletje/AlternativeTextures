@@ -1,6 +1,5 @@
 ﻿using AlternativeTextures.Framework;
 using HarmonyLib;
-using Incubator;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.TerrainFeatures;

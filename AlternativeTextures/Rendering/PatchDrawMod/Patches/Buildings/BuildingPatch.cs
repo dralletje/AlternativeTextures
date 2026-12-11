@@ -5,7 +5,6 @@ using System.Runtime.CompilerServices;
 using AlternativeTextures.Framework;
 using Dral.Sprites;
 using HarmonyLib;
-using Incubator;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;

@@ -47,6 +47,8 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Optics/Dral.Optics.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Signals/Dral.Signals.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Layout/Dral.Layout.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Stardew/Dral.Stardew.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Extensions/Dral.Extensions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,6 +1,6 @@
 using Microsoft.Xna.Framework;
 
-namespace AlternativeTextures.Stardew;
+namespace Dral.Stardew;
 
 public record Tile(int X, int Y)
 {

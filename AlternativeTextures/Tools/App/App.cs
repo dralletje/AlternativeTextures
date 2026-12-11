@@ -2,7 +2,6 @@ using System;
 using AlternativeTextures.App.Tools;
 using AlternativeTextures.CustomToolMod;
 using HarmonyLib;
-using Incubator;
 using StardewModdingAPI;
 
 namespace AlternativeTextures.App;

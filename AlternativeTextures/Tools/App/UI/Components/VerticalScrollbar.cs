@@ -1,7 +1,5 @@
 using System;
 using Dral.Sprites;
-using Incubator;
-using Incubator.MonoGame;
 using Microsoft.Xna.Framework;
 using StardewValley.Menus;
 

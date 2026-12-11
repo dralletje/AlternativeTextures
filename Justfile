@@ -11,12 +11,12 @@ build project="AlternativeTextures": _install-folder-exists
 run: build
     "{{ LOCAL_GAME_PATH }}"/StardewModdingAPI --mods-path {{ absolute_path("./Mods") }}
 
-[doc('Run the unit tests (no game needed): geometry, sprites, the Prisms generator, signals and layout')]
+[doc('Run the unit tests (no game needed): geometry, sprites, the Prisms generator, signals, layout and extensions')]
 test:
     #!/usr/bin/env bash
     set -uo pipefail
     FAILED=()
-    for project in Packages/DralGeometry.Tests Packages/Dral.Sprites.Tests Packages/Prisms/Tests Packages/Dral.Signals.Tests Packages/Dral.Layout.Tests; do
+    for project in Packages/DralGeometry.Tests Packages/Dral.Sprites.Tests Packages/Prisms/Tests Packages/Dral.Signals.Tests Packages/Dral.Layout.Tests Packages/Dral.Extensions.Tests; do
       echo "── $project ──"
       # Each from its own folder: some pick their test runner through a global.json there
       OUTPUT=$(cd "$project" && dotnet test -v quiet 2>&1)

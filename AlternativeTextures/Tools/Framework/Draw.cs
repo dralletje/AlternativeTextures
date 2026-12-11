@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AlternativeTextures.App.UI;
-using Incubator;
-using Incubator.MonoGame;
 using Dral.Sprites;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;

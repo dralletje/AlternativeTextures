@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using AlternativeTextures.App.UI;
 using Dral.Sprites;
-using Incubator;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
@@ -69,13 +68,13 @@ class DebugCommands(IModHelper Helper, IMonitor Monitor)
             return;
         }
         if (Type.GetType($"StardewValley.Monsters.{args[0]},Stardew Valley") is not { } monsterType)
-            throw new UnreachableException();
+            throw new ArgumentException($"There's no monster type StardewValley.Monsters.{args[0]}");
 
         Monitor.Log(Game1.player.Tile.ToString(), LogLevel.Debug);
         for (var i = 0; i < amountToSpawn; i++)
         {
             if (Activator.CreateInstance(monsterType, [Game1.player.Tile]) is not Monster monster)
-                throw new UnreachableException();
+                throw new InvalidOperationException($"{monsterType.Name} isn't a Monster");
 
             monster.Position = Game1.player.Position;
             Game1.currentLocation.characters.Add(monster);

@@ -360,7 +360,7 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor)
 
     ///////////////////////////////////////////////////////////////
 
-    static readonly string[] ModNamespaces = ["AlternativeTextures", "Dral", "DralGeometry", "Incubator"];
+    static readonly string[] ModNamespaces = ["AlternativeTextures", "Dral", "DralGeometry"];
 
     static void OnFirstChanceException(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e)
     {

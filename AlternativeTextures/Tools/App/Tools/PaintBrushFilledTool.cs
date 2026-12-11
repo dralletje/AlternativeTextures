@@ -6,7 +6,6 @@ using AlternativeTextures.CustomToolMod;
 using AlternativeTextures.Framework;
 using Dral.Sprites;
 using HarmonyLib;
-using Incubator;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Newtonsoft.Json;

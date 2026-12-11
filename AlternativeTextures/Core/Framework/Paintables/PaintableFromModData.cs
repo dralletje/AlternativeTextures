@@ -1,4 +1,3 @@
-using Incubator;
 using StardewValley.Mods;
 
 namespace AlternativeTextures.Framework.Paintables;

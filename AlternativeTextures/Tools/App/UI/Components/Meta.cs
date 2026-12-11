@@ -2,11 +2,9 @@ using System;
 using System.Collections.Generic;
 using AlternativeTextures;
 using AlternativeTextures.App.UI;
-using Incubator;
 using Dral.Sprites;
 using Microsoft.Xna.Framework;
 using StardewValley;
-using Incubator.MonoGame;
 
 static class MouseHelper
 {

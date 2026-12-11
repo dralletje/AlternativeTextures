@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using StardewValley;
 
-namespace AlternativeTextures.Stardew;
+namespace Dral.Stardew;
 
 public record WorldTile(GameLocation Location, int X, int Y) : Tile(X, Y)
 {

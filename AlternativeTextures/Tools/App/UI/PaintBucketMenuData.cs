@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using AlternativeTextures.Framework;
 using AlternativeTextures.Framework.Paintable;
-using Incubator;
-using Incubator.MonoGame;
 using Dral.Sprites;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;

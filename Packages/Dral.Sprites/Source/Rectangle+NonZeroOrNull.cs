@@ -1,8 +1,8 @@
 using Microsoft.Xna.Framework;
 
-namespace Incubator.MonoGame;
+namespace Dral.Sprites;
 
-static class Rectangle_NonZeroOrNull
+public static partial class RectangleExtensions
 {
     extension(Rectangle rectangle)
     {

@@ -1,6 +1,6 @@
-namespace Incubator;
+namespace Dral.Stardew;
 
-static class NetcodeExtensions
+public static class NetcodeExtensions
 {
     extension<TKey, TValue, TField, TSerialDict, TSelf>(
         Netcode.NetDictionary<TKey, TValue, TField, TSerialDict, TSelf> dictionary

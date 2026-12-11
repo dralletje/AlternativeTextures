@@ -1,7 +1,6 @@
-using Incubator;
 using StardewValley.Locations;
 
-namespace AlternativeTextures.Stardew;
+namespace Dral.Stardew;
 
 public record DecorationIdentifier(string? Name, int Variant)
 {

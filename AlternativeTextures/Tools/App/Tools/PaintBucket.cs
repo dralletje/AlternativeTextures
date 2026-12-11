@@ -6,7 +6,6 @@ using AlternativeTextures.CustomToolMod;
 using AlternativeTextures.Framework;
 using AlternativeTextures.Framework.Paintable;
 using DralGeometry;
-using Incubator;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;

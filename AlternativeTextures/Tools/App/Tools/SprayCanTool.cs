@@ -3,7 +3,6 @@ using System.Linq;
 using AlternativeTextures.CustomToolMod;
 using AlternativeTextures.Framework;
 using AlternativeTextures.Stardew;
-using Incubator;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;

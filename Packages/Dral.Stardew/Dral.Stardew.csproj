@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The Stardew Valley world as data: Tile and WorldTile, WorldObject (everything that can be on a tile: placed objects,
+    terrain features, buildings, the mailbox, floors and wallpapers) and the lookups of what is on a tile.
+    A library for mods: it builds against the game (stardew_install_symlink), and isn't a mod itself.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <EnablePreviewFeatures>true</EnablePreviewFeatures>
+    <NoWarn>$(NoWarn);CA2252</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
+
+    <GamePath>$(MSBuildThisFileDirectory)../../stardew_install_symlink</GamePath>
+    <EnableModDeploy>false</EnableModDeploy>
+    <EnableModZip>false</EnableModZip>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WorldObject is a `closed` union: the attribute, and the compiler attributes it needs on net6 -->
+    <PackageReference Include="PolySharp" Version="1.16.0" />
+    <Compile Include="../Dral.Sprites/Source/Polyfills/*.cs" Link="Polyfills/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

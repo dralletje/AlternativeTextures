@@ -1,6 +1,5 @@
 using System;
 using AlternativeTextures.Framework.Managers;
-using Incubator;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 

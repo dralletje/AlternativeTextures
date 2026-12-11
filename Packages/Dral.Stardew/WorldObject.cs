@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 using StardewValley;
 using StardewValley.Locations;
 
-namespace AlternativeTextures.Stardew;
+namespace Dral.Stardew;
 
 closed public record WorldObject
 {
@@ -22,7 +22,7 @@ closed public record WorldObject
     public record Wallpaper(DecoratableLocation Location, string RoomId) : WorldObject;
 }
 
-static class WorldObjectExtensions
+public static class WorldObjectExtensions
 {
     public static bool IsPositionNearMailbox(GameLocation location, Point mailboxPosition, int x, int y)
     {
