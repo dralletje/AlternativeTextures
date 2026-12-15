@@ -19,6 +19,7 @@ public interface IOtherModsCopyOfTheApi
     IReadOnlyList<ISkin> GetSkins(WorldObject thing);
     string? GetSkin(WorldObject thing);
     bool SetSkin(WorldObject thing, string? skinId, OtherModsCopyOfPriority priority = OtherModsCopyOfPriority.Automatic);
+    bool SetLocalSkin(WorldObject thing, string? skinId);
     ISkin? GetSkinById(string skinId);
     string? GetKind(WorldObject thing);
 
@@ -55,6 +56,8 @@ static class ApiTests
             new("Choices: what the player chose goes first, then the mod that chose last", WhoGoesFirst),
             new("Choices: those of a removed mod don't count, until it's back", RemovedMod),
             new("Choices: a skin from before them is the player's", FromBefore),
+            new("Local: skin that only this player sees, on everything that can have one", LocalSkin),
+            new("Local: gets drawn, and the mailbox gets its normal look back", LocalSkinDrawn),
             new("Choices: on dirt, they're about the crop that's there now", CropChoices),
         ];
 
@@ -280,6 +283,90 @@ static class ApiTests
         api.SetSkin(chest, null, OtherModsCopyOfPriority.Player);
         ctx.Equal(first == old ? second : first, api.GetSkin(chest), "After the player takes it back");
         yield break;
+    }
+
+    static IEnumerable<Wait> LocalSkin(TestContext ctx)
+    {
+        var api = Api(ctx);
+        var dirt = new HoeDirt(0, Game1.getFarm()) { crop = new Crop("453", 1, 1, Game1.getFarm()) };
+        var coop = FarmBuilding(ctx, "Coop");
+        ctx.Defer(() => api.SetSkin(coop, null, OtherModsCopyOfPriority.Player));
+        ctx.Defer(() => api.SetLocalSkin(coop, null));
+        (WorldObject Thing, StardewValley.Mods.ModDataDictionary ModData)[] things =
+        [
+            (coop, coop.modData),
+            (dirt, dirt.modData),
+            .. new StardewValley.Object[] { new Chest(true, "130"), new Fence(default, "322", false), Furniture.GetFurnitureInstance("0") }.Select(x => ((WorldObject)x, x.modData)),
+            .. new TerrainFeature[] { new Tree("1", 5), new Grass(Grass.springGrass, 4), new Flooring("0") }.Select(x => ((WorldObject)x, x.modData)),
+            .. new Character[] { CreateVillager(), CreateAnimal("White Chicken"), new StardewValley.Characters.Pet(0, 0, "0", "Cat") }.Select(x => ((WorldObject)x, x.modData)),
+        ];
+        foreach (var (thing, modData) in things)
+        {
+            string Saved() => string.Join(", ", modData.Pairs.Select(pair => $"{pair.Key}={pair.Value}").OrderBy(x => x));
+            var skins = api.GetSkins(thing);
+            var (shared, local) = (skins[0].Id, skins[^1].Id);
+            ctx.False(shared == local, $"{thing} has several skins");
+            api.SetSkin(thing, shared, OtherModsCopyOfPriority.Player);
+            var saved = Saved();
+
+            ctx.True(api.SetLocalSkin(thing, local), $"{thing} takes a local skin");
+            ctx.Equal(local, api.GetSkin(thing), $"Local skin of {thing}");
+            ctx.Equal(saved, Saved(), $"What's saved and shared of {thing}");
+
+            /// Like another player painting it
+            api.SetSkin(thing, "Default", OtherModsCopyOfPriority.Player);
+            ctx.Equal(local, api.GetSkin(thing), $"Local skin of {thing} after someone else painted it");
+            api.SetLocalSkin(thing, "Default");
+            api.SetSkin(thing, shared, OtherModsCopyOfPriority.Player);
+            ctx.Equal("Default", api.GetSkin(thing), $"{thing} with the normal look, only here");
+            api.SetLocalSkin(thing, null);
+            ctx.Equal(shared, api.GetSkin(thing), $"{thing} without a local skin");
+        }
+
+        var home = Utility.getHomeOfFarmer(Game1.player);
+        var wallpaper = new WorldObject.Wallpaper(home, home.appliedWallpaper.Keys.First());
+        ctx.False(api.SetLocalSkin(wallpaper, api.GetSkins(wallpaper)[0].Id), "Wallpaper takes a local skin");
+        yield break;
+    }
+
+    static IEnumerable<Wait> LocalSkinDrawn(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var api = Api(ctx);
+        var coop = FarmBuilding(ctx, "Coop");
+        var mailbox = new WorldObject.Mailbox(Game1.getFarm());
+        var chicken = PlaceCreature(ctx, CreateAnimal("White Chicken"));
+        var tree = new Tree("1", 5) { Location = Game1.currentLocation };
+        var chest = PlaceObject(ctx, "(BC)130");
+        ctx.Defer(() => api.SetLocalSkin(coop, null));
+        ctx.Defer(() => api.SetLocalSkin(mailbox, null));
+        string MailboxTexture() =>
+            Game1.getFarm().buildings.First(building => building.buildingType.Value == "Farmhouse").GetData().DrawLayers.First(layer => layer.Id == "Default_Mailbox").Texture;
+
+        yield return Wait.Draws(5);
+        var (normalCoop, normalChicken, normalTree) = (coop.texture.Value, chicken.Sprite.Texture, tree.texture.Value);
+        foreach (var thing in (WorldObject[])[coop, mailbox, chicken, tree, chest])
+            ctx.True(api.SetLocalSkin(thing, api.GetSkins(thing)[0].Id), $"{thing} takes a local skin");
+        yield return Wait.Draws(60);
+        ctx.False(ReferenceEquals(normalCoop, coop.texture.Value), "The coop still has its normal texture");
+        ctx.Equal(api.GetSkins(chicken)[0].GetTexture(Game1.season)!.Name, chicken.Sprite.Texture.Name, "Texture of the chicken");
+        ctx.False(ReferenceEquals(normalTree, tree.texture.Value), "The tree still has its normal texture");
+        ctx.False(MailboxTexture() == "Buildings\\Mailbox", "The mailbox still has its normal texture");
+
+        foreach (var thing in (WorldObject[])[coop, mailbox, chicken, tree, chest])
+            api.SetLocalSkin(thing, null);
+        yield return Wait.Draws(5);
+        ctx.Equal(normalCoop.Name, coop.texture.Value.Name, "Texture of the coop without it");
+        ctx.Equal(normalChicken.Name, chicken.Sprite.Texture.Name, "Texture of the chicken without it");
+        ctx.Equal(normalTree.Name, tree.texture.Value.Name, "Texture of the tree without it");
+        ctx.Equal("Buildings\\Mailbox", MailboxTexture(), "Texture of the mailbox without it");
+
+        /// The farmhouse has no skin itself
+        ctx.Defer(() => api.SetSkin(mailbox, null));
+        ctx.True(api.SetSkin(mailbox, api.GetSkins(mailbox)[0].Id), "The mailbox takes a skin that everyone sees");
+        yield return Wait.Draws(5);
+        ctx.False(MailboxTexture() == "Buildings\\Mailbox", "The mailbox still has its normal texture, with a skin that everyone sees");
     }
 
     static IEnumerable<Wait> CropChoices(TestContext ctx)

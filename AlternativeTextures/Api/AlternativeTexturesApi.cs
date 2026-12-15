@@ -57,16 +57,7 @@ public class AlternativeTexturesApi(string modId) : IAlternativeTexturesApi
 
     public bool SetSkin(WorldObject thing, string? skinId, SkinPriority priority = SkinPriority.Automatic)
     {
-        if (IPaintable.From(thing) is not { } paintable)
-            return false;
-
-        var texture = skinId switch
-        {
-            null => null,
-            Default => TextureIdentifierWithoutSeason.DefaultFor(paintable.ModelIdentifier),
-            _ => TexturesFor(paintable).FirstOrDefault(x => x.UniqueIdentifierWithoutSeason.LegacyIdWithVariant == skinId)?.UniqueIdentifierWithoutSeason,
-        };
-        if (texture is null && skinId is not null)
+        if (IPaintable.From(thing) is not { } paintable || !TryFind(paintable, skinId, out var texture))
             return false;
 
         if (paintable is IHasChoices hasChoices)
@@ -74,6 +65,26 @@ public class AlternativeTexturesApi(string modId) : IAlternativeTexturesApi
         else
             paintable.ApplyTexture(texture);
         return true;
+    }
+
+    public bool SetLocalSkin(WorldObject thing, string? skinId)
+    {
+        if (IPaintable.From(thing) is not IHasChoices paintable || !TryFind(paintable, skinId, out var texture))
+            return false;
+        LocalSkins.Set(paintable, modId, texture);
+        return true;
+    }
+
+    /// null is for no skin, so that's found
+    static bool TryFind(IPaintable paintable, string? skinId, out TextureIdentifierWithoutSeason? texture)
+    {
+        texture = skinId switch
+        {
+            null => null,
+            Default => TextureIdentifierWithoutSeason.DefaultFor(paintable.ModelIdentifier),
+            _ => TexturesFor(paintable).FirstOrDefault(x => x.UniqueIdentifierWithoutSeason.LegacyIdWithVariant == skinId)?.UniqueIdentifierWithoutSeason,
+        };
+        return texture is not null || skinId is null;
     }
 
     static string? IdOf(TextureIdentifierWithoutSeason? texture) =>

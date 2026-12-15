@@ -27,18 +27,18 @@ internal class FencePatch(IModHelper modHelper) : PatchTemplate()
 
     private static bool DrawPrefix(Fence __instance, SpriteBatch b, int x, int y, float alpha = 1f)
     {
-        if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
+        if (__instance.modData.HasShownSkin())
         {
             var textureModel = GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+                __instance.modData.GetShownName(),
+                __instance.modData.GetShownVariation()
             );
             if (textureModel is null)
             {
                 return true;
             }
 
-            var textureVariation = Int32.Parse(__instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
+            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
             if (textureVariation == -1)
             {
                 return true;

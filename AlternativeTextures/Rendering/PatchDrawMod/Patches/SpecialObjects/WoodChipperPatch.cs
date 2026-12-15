@@ -37,18 +37,18 @@ internal class WoodChipperPatch(IModHelper modHelper) : PatchTemplate()
         float alpha = 1f
     )
     {
-        if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
+        if (__instance.modData.HasShownSkin())
         {
             var textureModel = GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+                __instance.modData.GetShownName(),
+                __instance.modData.GetShownVariation()
             );
             if (textureModel is null)
             {
                 return true;
             }
 
-            var textureVariation = Int32.Parse(__instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
+            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
             if (textureVariation == -1)
             {
                 return true;

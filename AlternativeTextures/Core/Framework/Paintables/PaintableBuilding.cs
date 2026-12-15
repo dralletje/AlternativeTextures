@@ -9,7 +9,7 @@ record PaintableBuilding(Building Building) : IHasChoices
     private PaintableFromModData modDataPaintable => new(Building.modData) { ModelIdentifier = ModelIdentifier };
 
     public StardewValley.Mods.ModDataDictionary ModData => Building.modData;
-    public TextureIdentifierWithoutSeason? Shown => modDataPaintable.TextureIdentifier;
+    public TextureIdentifierWithoutSeason? Shown => modDataPaintable.Shown;
 
     /// The game's own skins can also be changed by others (Robin), so those are always read from the building itself
     public TextureIdentifierWithoutSeason? TextureIdentifier =>
@@ -38,7 +38,9 @@ record PaintableBuilding(Building Building) : IHasChoices
             modDataPaintable.ApplyTexture(texture);
         }
 
-        Building.resetTexture();
+        Refresh();
         /// TODO Broadcast resetTexture to other players
     }
+
+    public void Refresh() => Building.resetTexture();
 }

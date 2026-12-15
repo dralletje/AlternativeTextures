@@ -35,7 +35,7 @@ class PatchDrawMod(IModHelper Helper, IMonitor Monitor, IManifest ModManifest)
                 return;
             Utility.ForEachBuilding(building =>
             {
-                if (building.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
+                if (building.modData.HasShownSkin())
                     building.resetTexture();
                 return true;
             });

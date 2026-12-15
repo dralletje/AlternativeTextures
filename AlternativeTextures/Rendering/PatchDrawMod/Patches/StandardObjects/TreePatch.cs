@@ -19,8 +19,8 @@ internal class TreePatch(IModHelper modHelper) : PatchTemplate()
     private static bool ChooseTexturePrefix(Tree __instance, ref string __result)
     {
         if (
-            __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is not { } textureName
-            || __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is not { } variationName
+            __instance.modData.GetShownName() is not { } textureName
+            || __instance.modData.GetShownVariation() is not { } variationName
             || GetTextureForUse(textureName, variationName) is not { } textureModel
         )
             return true;

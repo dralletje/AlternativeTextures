@@ -13,9 +13,9 @@ record MailboxPaintable(GameLocation Location) : IHasChoices
 
     public StardewValley.Mods.ModDataDictionary ModData => Location.modData;
     public string ChoicesKey => $"{ModDataKeys.CHOICES}.Mailbox";
-    public TextureIdentifierWithoutSeason? Shown => TextureIdentifier;
+    public TextureIdentifierWithoutSeason? TextureIdentifier => LocalSkins.Get(this) ?? Shown;
 
-    public TextureIdentifierWithoutSeason? TextureIdentifier =>
+    public TextureIdentifierWithoutSeason? Shown =>
         (
             Location.modData.GetValueOrNull(TEXTURE_NAME_KEY) is { } name
             && Location.modData.GetValueOrNull(TEXTURE_VARIATION_KEY) is { } variation

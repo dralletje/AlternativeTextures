@@ -16,7 +16,7 @@ public interface IAlternativeTexturesApi
     /// a WorldObject by themselves. Make one for the wallpaper or floor of a room, or for the mailbox.
     IReadOnlyList<ISkin> GetSkins(WorldObject thing);
 
-    /// What it looks like now, whoever chose that: the id of a skin, also when that isn't in GetSkins because its pack was
+    /// What it looks like now for this player, whoever chose that: the id of a skin, also when that isn't in GetSkins because its pack was
     /// removed. "Default" when one of the game's own looks was chosen, and null when nothing was. Rooms always have a
     /// wallpaper and floor without remembering whether those were chosen, so it's "Default" for those.
     string? GetSkin(WorldObject thing);
@@ -27,6 +27,13 @@ public interface IAlternativeTexturesApi
     /// Every mod has one choice for each thing. The one with the highest priority is shown, and of those the last one. When
     /// your mod is removed, its choices don't count anymore. Rooms only have one wallpaper and floor: the last choice.
     bool SetSkin(WorldObject thing, string? skinId, SkinPriority priority = SkinPriority.Automatic);
+
+    /// Like SetSkin, but only the player at this computer sees it. Nothing is saved or sent to other players, and it goes
+    /// before everything from SetSkin. With null, they see what everyone sees again.
+    ///
+    /// The game sometimes makes a new object for a thing: when you load a save, place an item again, or, as a guest in
+    /// someone's game, enter a location. Set it again then. False for wallpaper and floors, which the game always shares.
+    bool SetLocalSkin(WorldObject thing, string? skinId);
 
     /// null when there's no such skin (anymore). This looks through all skins, so keep what you get.
     ISkin? GetSkinById(string skinId);

@@ -34,6 +34,7 @@ public override void Entry(IModHelper helper)
 - Skins are stored on the thing itself, so they're saved and shared with other players. Trees and buildings may keep their old look for other players until those reload them.
 - Every mod has its own choice, so you don't have to look out for other mods or for what the player painted. The highest priority goes first, then the mod that chose last. `"Default"` is a choice too: for the game's own look.
 - Use `SkinPriority.Player` when the player chooses the skin, with a tool or a menu of your mod. That goes before everything that mods choose by themselves.
+- `SetLocalSkin` is for skins that only this player should see. They aren't saved, so set them again when a save is loaded, and when the player enters a location.
 - `GetSkin` is what something looks like now, and doesn't say who chose that. If you need to know what you did before, remember it in your mod: on the thing itself (`modData`), for example.
 - When your mod is removed, its choices don't count anymore. They stay in the save, for when it's installed again. In multiplayer, this is about the mods of the host.
 

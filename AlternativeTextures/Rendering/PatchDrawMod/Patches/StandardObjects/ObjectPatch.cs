@@ -46,8 +46,8 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
     {
         if (
             GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+                __instance.modData.GetShownName(),
+                __instance.modData.GetShownVariation()
             )
             is not { } textureModel
         )
@@ -384,7 +384,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
 
     internal static bool DrawPlacementBoundsPrefix(Object __instance, SpriteBatch spriteBatch, GameLocation location)
     {
-        // if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
+        // if (__instance.modData.HasShownSkin())
         // {
         //     __instance.modData["AlternativeTextureNameCached"] = __instance.modData[
         //         ModDataKeys.ALTERNATIVE_TEXTURE_NAME
@@ -396,18 +396,18 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
 
     internal static void DayUpdatePostfix(Object __instance)
     {
-        if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
+        if (__instance.modData.HasShownSkin())
         {
             var textureModel = GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+                __instance.modData.GetShownName(),
+                __instance.modData.GetShownVariation()
             );
             if (textureModel is null)
             {
                 return;
             }
 
-            var textureVariation = Int32.Parse(__instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
+            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
             if (textureVariation == -1)
             {
                 return;

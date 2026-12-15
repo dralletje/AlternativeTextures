@@ -15,7 +15,7 @@ record PaintableFromModData(ModDataDictionary modData) : IHasChoices
     /// for what they are now.
     public bool FollowsModel { get; init; } = false;
 
-    public TextureIdentifierWithoutSeason? TextureIdentifier => Stored is { } stored ? ForNow(stored) : null;
+    public TextureIdentifierWithoutSeason? TextureIdentifier => LocalSkins.Get(this) is { } local ? ForNow(local) : Shown;
 
     public TextureIdentifierWithoutSeason? ForNow(TextureIdentifierWithoutSeason chosen) =>
         chosen.ForModel == ModelIdentifier ? chosen
@@ -24,7 +24,7 @@ record PaintableFromModData(ModDataDictionary modData) : IHasChoices
         : chosen;
 
     public ModDataDictionary ModData => modData;
-    public TextureIdentifierWithoutSeason? Shown => TextureIdentifier;
+    public TextureIdentifierWithoutSeason? Shown => Stored is { } stored ? ForNow(stored) : null;
 
     TextureIdentifierWithoutSeason? Stored =>
         (

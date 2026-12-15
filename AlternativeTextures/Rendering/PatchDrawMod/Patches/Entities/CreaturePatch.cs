@@ -79,8 +79,8 @@ internal class CreaturePatch : PatchTemplate
     private static AlternativeTextureModel? TextureFor(Character creature)
     {
         var original = creature is NPC { EventActor: true } actor ? Originals.GetValue(actor, FindOriginal).Creature : creature;
-        var name = original.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME);
-        var variation = original.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION);
+        var name = original.modData.GetShownName();
+        var variation = original.modData.GetShownVariation();
 
         /// The saved name is what it was when it got its texture. Babies, adults and sheared animals have separate
         /// textures with differently shaped sheets, so use the pack's texture for what it is now.

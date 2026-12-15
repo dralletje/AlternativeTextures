@@ -98,18 +98,18 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
 
     internal static bool ResetTexturePrefix(Building __instance)
     {
-        if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
+        if (__instance.modData.HasShownSkin())
         {
             var textureModel = GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+                __instance.modData.GetShownName(),
+                __instance.modData.GetShownVariation()
             );
             if (textureModel is null)
             {
                 return true;
             }
 
-            var textureVariation = Int32.Parse(__instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
+            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
             if (textureVariation == -1)
             {
                 return true;
@@ -129,6 +129,10 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
 
     internal static void ForceResetTexture(Building __instance, string textureName, string variation)
     {
+        /// Another player changed it, but this one sees something else
+        if (__instance.modData.HasLocalSkin())
+            return;
+
         var textureModel = GetTextureForUse(textureName, variation);
         if (textureModel is null)
         {
@@ -151,21 +155,21 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
 
     private static void GetSourceRectPostfix(Building __instance, ref Rectangle __result)
     {
-        if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is false)
+        if (__instance.modData.HasShownSkin() is false)
         {
             return;
         }
 
         var textureModel = GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+                __instance.modData.GetShownName(),
+                __instance.modData.GetShownVariation()
             );
         if (textureModel is null)
         {
             return;
         }
 
-        var textureVariation = Int32.Parse(__instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
+        var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
         if (textureVariation == -1)
         {
             return;
@@ -189,9 +193,36 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
         __result = new Rectangle(xOffset, yOffset, __result.Width, __result.Height);
     }
 
+    /// The mailbox is a layer of the farmhouse, in data that's shared by all of them. So this sets it for each draw, also
+    /// back to normal, and whether the farmhouse itself has a skin doesn't matter.
+    private static void SetMailboxTexture(Building farmhouse)
+    {
+        if (
+            farmhouse.GetData()?.DrawLayers?.FirstOrDefault(layer => layer.Id == "Default_Mailbox") is not { } layer
+            || farmhouse.GetParentLocation() is not { } location
+        )
+            return;
+
+        var texture =
+            location.modData.GetShownName(".Mailbox") is { } name
+            && location.modData.GetShownVariation(".Mailbox") is { } variation
+            && UniqueTextureIdentifier.TryFromString(name, variation) is { } identifier
+                ? AlternativeTextures.textureManager.GetTexture(identifier)
+                : null;
+
+        if (texture is not null)
+            layer.Texture = texture.TexturePath;
+        /// Only what we put there: another mod can have changed it
+        else if (AlternativeTextures.textureManager.GetTextureForPath(layer.Texture) is not null)
+            layer.Texture = "Buildings\\Mailbox";
+    }
+
     internal static bool DrawPrefix(Building __instance, float ___alpha, SpriteBatch b)
     {
-        if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is false)
+        if (__instance.buildingType.Value == "Farmhouse")
+            SetMailboxTexture(__instance);
+
+        if (__instance.modData.HasShownSkin() is false)
         {
             return true;
         }
@@ -204,15 +235,15 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
             }
 
             var textureModel = GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+                __instance.modData.GetShownName(),
+                __instance.modData.GetShownVariation()
             );
             if (textureModel is null)
             {
                 return true;
             }
 
-            var textureVariation = Int32.Parse(__instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
+            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
             if (textureVariation == -1)
             {
                 return true;
@@ -240,51 +271,6 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
             );
 
             return false;
-        }
-        else if (
-            __instance.buildingType.Value == "Farmhouse"
-            && __instance.GetParentLocation().modData.ContainsKey("AlternativeTextureName.Mailbox")
-        )
-        {
-            var data = __instance.GetData();
-            if (data is null)
-            {
-                return true;
-            }
-
-            // Set the default texture, if the existing one is a Alternative Textures token
-            var drawLayer = data.DrawLayers.FirstOrDefault(l => l.Id == "Default_Mailbox");
-            if (drawLayer is null)
-            {
-                return true;
-            }
-            else if (AlternativeTextures.textureManager.GetTextureForPath(drawLayer.Texture) is not null)
-            {
-                drawLayer.Texture = "Buildings\\Mailbox";
-            }
-
-            // Handle mailbox
-            if (
-                Game1.currentLocation.modData.GetValueOrNull("AlternativeTextureVariation.Mailbox")
-                is not { } rawVariationIndex
-            )
-                return true;
-
-            if (
-                Game1.currentLocation.modData.GetValueOrNull("AlternativeTextureName.Mailbox") is not { } mailboxName
-                || UniqueTextureIdentifier.TryFromString(mailboxName, rawVariationIndex) is not { } textureIdentifier
-            )
-                return true;
-
-            var textureModel = AlternativeTextures.textureManager.GetTexture(textureIdentifier);
-
-            if (textureModel is null)
-                return true;
-
-            // Set the layer to use the AT token for the texture
-            drawLayer.Texture = textureModel.TexturePath;
-
-            return true;
         }
 
         return true;

@@ -16,11 +16,14 @@ public interface IHasChoices : IPaintable
     ModDataDictionary ModData { get; }
     string ChoicesKey => ModDataKeys.CHOICES;
 
-    /// The texture in modData: what gets drawn
+    /// The texture in modData: what gets drawn, unless this player has a local skin for it
     TextureIdentifierWithoutSeason? Shown { get; }
 
     /// What a texture that was chosen earlier means for what it is now. null when it doesn't count anymore.
     TextureIdentifierWithoutSeason? ForNow(TextureIdentifierWithoutSeason chosen) => chosen;
+
+    /// For what keeps its texture instead of looking it up for each draw
+    void Refresh() { }
 }
 
 /// Which skins were chosen, and by which mod.

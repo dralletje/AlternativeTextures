@@ -53,7 +53,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
         if (
             Game1.currentLocation.terrainFeatures.TryGetValue(tileLocation, out var hoeDirt)
             && hoeDirt is HoeDirt
-            && hoeDirt.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME)
+            && hoeDirt.modData.HasShownSkin()
         )
         {
             var textureModel = GetTextureForUse(IPaintable.From(hoeDirt));
@@ -62,7 +62,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
                 return true;
             }
 
-            var textureVariation = Int32.Parse(hoeDirt.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
+            var textureVariation = Int32.Parse(hoeDirt.modData.GetShownVariation()!);
             if (
                 __instance.dead.Value
                 || textureVariation == -1
@@ -207,7 +207,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
         }
 
         var hoeDirt = gardenPot.hoeDirt.Value;
-        if (hoeDirt != null && hoeDirt.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
+        if (hoeDirt != null && hoeDirt.modData.HasShownSkin())
         {
             var textureModel = GetTextureForUse(IPaintable.From(hoeDirt));
             if (textureModel is null)
@@ -215,7 +215,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
                 return true;
             }
 
-            var textureVariation = Int32.Parse(hoeDirt.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
+            var textureVariation = Int32.Parse(hoeDirt.modData.GetShownVariation()!);
             if (
                 __instance.dead.Value
                 || textureVariation == -1

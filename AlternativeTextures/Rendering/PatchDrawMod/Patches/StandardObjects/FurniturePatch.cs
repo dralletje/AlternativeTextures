@@ -53,8 +53,8 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
     {
         if (
             GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+                __instance.modData.GetShownName(),
+                __instance.modData.GetShownVariation()
             )
             is not { } textureModel
         )
@@ -452,8 +452,8 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
     {
         if (
             GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+                __instance.modData.GetShownName(),
+                __instance.modData.GetShownVariation()
             )
             is not { } textureModel
         )
@@ -497,8 +497,8 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
     {
         if (
             GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+                __instance.modData.GetShownName(),
+                __instance.modData.GetShownVariation()
             )
             is not { } textureModel
         )

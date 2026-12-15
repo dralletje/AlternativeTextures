@@ -40,8 +40,8 @@ internal class GrassPatch(IModHelper modHelper) : PatchTemplate()
     )
     {
         if (
-            __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } name
-            && __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation
+            __instance.modData.GetShownName() is { } name
+            && __instance.modData.GetShownVariation() is { } variation
             && PatchTemplate.GetTextureForUse(name, variation) is { } textureModel
         )
         {
