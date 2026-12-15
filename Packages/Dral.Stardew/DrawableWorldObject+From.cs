@@ -1,11 +1,16 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Dral.Stardew.Sprites;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
+using StardewValley.Buildings;
 using StardewValley.GameData.FloorsAndPaths;
 using StardewValley.GameData.WildTrees;
+using StardewValley.Locations;
+using StardewValley.Objects;
 
 namespace Dral.Stardew;
 
@@ -15,7 +20,8 @@ public static class DrawableWorldObject_From
 {
     extension(DrawableWorldObject)
     {
-        /// null for the kinds of things that don't have a description yet
+        /// null for things we can't draw: those that aren't in the game's data (most likely because a mod was removed), and
+        /// the wallpaper and floor of a room, which can also be from a mod's own sheet
         public static DrawableWorldObject? From(WorldObject worldObject) =>
             worldObject switch
             {
@@ -25,6 +31,13 @@ public static class DrawableWorldObject_From
                 WorldObject.TerrainFeature(StardewValley.TerrainFeatures.FruitTree tree) => From(tree),
                 WorldObject.TerrainFeature(StardewValley.TerrainFeatures.Grass grass) => From(grass),
                 WorldObject.TerrainFeature(StardewValley.TerrainFeatures.HoeDirt { crop: { } crop }) => From(crop),
+                WorldObject.TerrainFeature(StardewValley.TerrainFeatures.GiantCrop crop) => From(crop),
+                WorldObject.TerrainFeature(StardewValley.TerrainFeatures.ResourceClump clump) => From(clump),
+                WorldObject.Object(Fence fence) => From(fence),
+                WorldObject.Object(Furniture furniture) => From(furniture),
+                WorldObject.Object(var placed) => From(placed),
+                WorldObject.Building(var building) => From(building),
+                WorldObject.Mailbox => new DrawableWorldObject.Mailbox(),
                 _ => null,
             };
 
@@ -125,7 +138,169 @@ public static class DrawableWorldObject_From
                 DeadSprite = isDead ? (crop.sourceRect.X - 192) / 16 : null,
             };
         }
+
+        public static DrawableWorldObject.GiantCrop? From(StardewValley.TerrainFeatures.GiantCrop crop) =>
+            crop.GetData() is { } data ? new(crop.Id) { Size = data.TileSize } : null;
+
+        public static DrawableWorldObject.Clump From(StardewValley.TerrainFeatures.ResourceClump clump) =>
+            new(clump.parentSheetIndex.Value, clump.textureName.Value) { Size = new(clump.width.Value, clump.height.Value) };
+
+        public static DrawableWorldObject.Fence From(Fence fence)
+        {
+            /// The game adds up 10 for a fence on the left, 100 right, 500 below and 1000 above
+            var sum = fence.getDrawSum();
+            return new(fence.ItemId)
+            {
+                Neighbours =
+                    (sum >= 1000 ? FenceNeighbours.North : 0)
+                    | (sum % 1000 >= 500 ? FenceNeighbours.South : 0)
+                    | (sum % 500 >= 100 ? FenceNeighbours.East : 0)
+                    | (sum % 100 >= 10 ? FenceNeighbours.West : 0),
+                IsGate = fence.isGate.Value,
+                IsOpen = fence.gatePosition.Value == Fence.gateOpenedPosition,
+                Broken = fence.health.Value <= 1f && !fence.repairQueued.Value,
+            };
+        }
+
+        public static DrawableWorldObject.Furniture? From(Furniture furniture)
+        {
+            if (ItemRegistry.GetData(furniture.QualifiedItemId) is null)
+                return null;
+            var source = furniture.sourceRect.Value;
+            var start = furniture.defaultSourceRect.Value;
+            return new(furniture.QualifiedItemId)
+            {
+                Source = new(
+                    source.X - start.X + (source.Width * SourceIndexOffset(furniture)),
+                    source.Y - start.Y,
+                    source.Width,
+                    source.Height
+                ),
+                Depth = furniture.boundingBox.Height / 4,
+                Flipped = furniture.Flipped,
+                HasFront = furniture is BedFurniture or FishTankFurniture,
+            };
+        }
+
+        public static DrawableWorldObject.PlacedObject From(StardewValley.Object placed) =>
+            placed.bigCraftable.Value
+                ? new(placed.QualifiedItemId) { SheetIndex = placed.ParentSheetIndex, SpriteOffset = SpriteOffset(placed), HandRotation = AutoPetterRotation }
+                : new(placed.QualifiedItemId)
+                {
+                    SpriteSize = placed.QualifiedItemId is "(O)SeedSpot" ? new(17, 16) : new(16, 16),
+                    /// Artifact and seed spots are part of the ground
+                    Shadow = placed.Fragility is not 2 && placed.QualifiedItemId is not ("(O)590" or "(O)SeedSpot"),
+                    Flipped = placed.Flipped && placed.QualifiedItemId is not "(O)SeedSpot",
+                };
+
+        public static DrawableWorldObject.Building? From(Building building)
+        {
+            if (building.GetData() is not { } data)
+                return null;
+
+            var season = (int)(building.GetParentLocation()?.GetSeason() ?? Game1.season);
+            var seasonOffset = new Point(data.SeasonOffset.X * season, data.SeasonOffset.Y * season);
+            var main =
+                data.SourceRect.IsEmpty
+                    ? Game1.content.Load<Texture2D>(Building.GetSkin(building.skinId.Value, data)?.Texture ?? data.Texture).Bounds
+                    : data.SourceRect;
+            if (building.buildingType.Value is "Greenhouse" && building.GetParentLocation() is Farm { greenhouseUnlocked.Value: false })
+                main.Y -= main.Height;
+
+            var result = new DrawableWorldObject.Building(building.buildingType.Value)
+            {
+                Skin = building.skinId.Value,
+                Tiles = new(building.tilesWide.Value, building.tilesHigh.Value),
+                Height = main.Height,
+                Shadow = data.DrawShadow,
+                HasLid = building is ShippingBin,
+                Variant =
+                    seasonOffset
+                    + building.GetIndoors() switch
+                    {
+                        Cabin cabin => new(main.Width * Math.Min(cabin.upgradeLevel, 2), 0),
+                        FarmHouse house => new(0, main.Height * Math.Min(house.upgradeLevel, 2)),
+                        _ => Point.Zero,
+                    },
+                Layers = [],
+            };
+
+            var milliseconds = (int)(Game1.currentGameTime?.TotalGameTime.TotalMilliseconds ?? 0);
+            switch (building)
+            {
+                case JunimoHut:
+                    /// Alternative textures have the seasons too
+                    return result with { Height = 64, Layers = [new(new(season * 48, 0, 48, 64), Vector2.Zero)] };
+
+                case FishPond pond:
+                    return result with
+                    {
+                        Height = 80,
+                        Layers =
+                        [
+                            new(new(0, 80, 80, 80), Vector2.Zero)
+                            {
+                                Color = pond.overrideWaterColor.Value == Color.White ? new(60, 126, 150) : pond.overrideWaterColor.Value,
+                            },
+                            new(new(0, 0, 80, 80), Vector2.Zero),
+                            /// Light on the water
+                            .. pond.overrideWaterColor.Value == Color.White
+                                ? new BuildingLayer[] { new(new(16, 160, 48, 7), new(16, milliseconds % 2500 < 1250 ? 12 : 11)) }
+                                : [],
+                            .. pond.nettingStyle.Value < 3
+                                ? new BuildingLayer[] { new(new(80, pond.nettingStyle.Value * 48, 80, 48), new(0, -32)) }
+                                : [],
+                        ],
+                    };
+            }
+
+            var layers = new List<(float depth, BuildingLayer layer)>
+            {
+                (-data.SortTileOffset * 64f, new(main, data.DrawOffset) { HasVariants = true }),
+            };
+            if (building is PetBowl { watered.Value: true })
+            {
+                var water = main;
+                water.X += main.Width;
+                layers.Add(((-data.SortTileOffset * 64f) + 1.5f, new(water, data.DrawOffset) { HasVariants = true }));
+            }
+            foreach (var layer in data.DrawLayers ?? [])
+            {
+                if (layer.OnlyDrawIfChestHasContents is { } chest && building.GetBuildingChest(chest)?.isEmpty() is not false)
+                    continue;
+                var source = layer.GetSourceRect(milliseconds);
+                source.Offset(seasonOffset);
+                layers.Add(
+                    (
+                        layer.DrawInBackground ? float.MinValue : (-layer.SortTileOffset * 64f) + 1,
+                        new(source, layer.DrawPosition + (layer.AnimalDoorOffset.ToVector2() * building.animalDoorOpenAmount.Value))
+                        {
+                            From = layer.Texture,
+                        }
+                    )
+                );
+            }
+            return result with { Layers = [.. layers.OrderBy(x => x.depth).Select(x => x.layer)] };
+        }
     }
+
+    static float AutoPetterRotation => (float)(Game1.currentGameTime?.TotalGameTime.TotalSeconds ?? 0) * -1.5f;
+
+    /// The same as Object.draw, without machine animations
+    static int SpriteOffset(StardewValley.Object placed) =>
+        placed switch
+        {
+            Mannequin mannequin => mannequin.facing.Value,
+            { heldObject.Value: { } held } when placed.GetMachineData()?.IsIncubator is true =>
+                FarmAnimal.GetAnimalDataFromEgg(held, placed.Location)?.IncubatorParentSheetOffset ?? 1,
+            _ => placed.showNextIndex.Value ? 1 : 0,
+        };
+
+    static int SourceIndexOffset(Furniture furniture) => ((Netcode.NetInt)FurnitureSourceIndexOffset.GetValue(furniture)!).Value;
+
+    static readonly FieldInfo FurnitureSourceIndexOffset =
+        typeof(Furniture).GetField("sourceIndexOffset", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+        ?? throw new MissingFieldException(nameof(Furniture), "sourceIndexOffset");
 
     static float SaplingOffset(float tileX) =>
         (float)Math.Clamp(Math.Sin((double)(tileX * 200f) / (Math.PI * 2.0)) * -16.0, -8.0, 64.0) / 2f / 4f;

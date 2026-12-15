@@ -1,8 +1,10 @@
 using System.Linq;
 using Dral.Sprites;
 using Dral.Stardew.Sprites;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
+using StardewValley.Buildings;
 using StardewValley.GameData.WildTrees;
 using StardewValley.Locations;
 
@@ -39,21 +41,63 @@ public static class DrawableWorldObject_GameSheet
                     new(0, GrassRow(grass.Type, location) * 20)
                 ),
 
+                DrawableWorldObject.Clump clump => ClumpSheet(clump),
+
+                DrawableWorldObject.GiantCrop crop => StardewValley.TerrainFeatures.GiantCrop.TryGetData(crop.Id, out var data)
+                    ? new(Game1.content.Load<Texture2D>(data.Texture), data.TexturePosition)
+                    : null,
+
+                DrawableWorldObject.Fence fence => Fence.TryGetData(fence.Id, out var data)
+                    ? new(Game1.content.Load<Texture2D>(data.Texture), fence.IsGate ? new(0, 128) : Point.Zero)
+                    : null,
+
+                DrawableWorldObject.PlacedObject placed => PlacedObjectSheet(placed),
+
+                DrawableWorldObject.Furniture furniture => ItemRegistry.GetData(furniture.Id) is { } data
+                    ? new(data.GetTexture(), data.GetSourceRect().Location)
+                    : null,
+
+                DrawableWorldObject.Building building => Building.TryGetData(building.Type, out var data)
+                    ? new(Game1.content.Load<Texture2D>(Building.GetSkin(building.Skin, data)?.Texture ?? data.Texture))
+                    : null,
+
+                DrawableWorldObject.Mailbox => new(Game1.content.Load<Texture2D>("Buildings\\Mailbox")),
+
+                DrawableWorldObject.Wallpaper wallpaper => new(
+                    Game1.content.Load<Texture2D>("Maps\\walls_and_floors"),
+                    new(wallpaper.Index % 16 * 16, wallpaper.Index / 16 * 48)
+                ),
+
+                DrawableWorldObject.RoomFloor floor => new(
+                    Game1.content.Load<Texture2D>("Maps\\walls_and_floors"),
+                    new(floor.Index % 8 * 32, 336 + (floor.Index / 8 * 32))
+                ),
+
                 DrawableWorldObject.Crop crop => Crop.TryGetData(crop.SeedId, out var data) ? CropSheet(data, location) : null,
             };
 
         /// Drawn with this sheet, for example an alternative texture
-        public ISprite Sprite(Sheet sheet) =>
-            drawable.Sprite(
-                sheet,
-                source => source switch
-                {
-                    SheetSource.Cursors_1_6 => Game1.mouseCursors_1_6,
-                    SheetSource.Shadow => Game1.shadowTexture,
-                    SheetSource.Crops => Game1.cropSpriteSheet,
-                    _ => Game1.mouseCursors,
-                }
-            );
+        public ISprite Sprite(Sheet sheet) => drawable.Sprite(sheet, Game1.content.Load<Texture2D>);
+    }
+
+    static Sheet ClumpSheet(DrawableWorldObject.Clump clump)
+    {
+        var texture = clump.SheetName is { } name ? Game1.content.Load<Texture2D>(name) : Game1.objectSpriteSheet;
+        return new(texture, Game1.getSourceRectForStandardTileSheet(texture, clump.SheetIndex, 16, 16).Location);
+    }
+
+    static Sheet PlacedObjectSheet(DrawableWorldObject.PlacedObject placed)
+    {
+        /// These two lie on the ground and have their sprites somewhere else
+        if (placed.Id is "(O)590")
+            return new(Game1.mouseCursors, new(368, 32));
+        if (placed.Id is "(O)SeedSpot")
+            return new(Game1.mouseCursors_1_6, new(160, 0));
+
+        var data = ItemRegistry.GetDataOrErrorItem(placed.Id);
+        /// The sprites continue on the next row of the sheet, so where they start depends on which one we need
+        var source = data.GetSourceRect(placed.SpriteOffset, placed.SheetIndex);
+        return new(data.GetTexture(), new(source.X - (placed.SpriteOffset * source.Width), source.Y));
     }
 
     static Season SeasonAt(GameLocation? location) => location?.GetSeason() ?? Game1.season;

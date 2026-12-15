@@ -4,29 +4,27 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Dral.Stardew.Sprites;
 
-/// The texture a part comes from
-public enum SheetSource
+/// The texture a part comes from: the thing's own sheet, or the name of one of the game's textures
+public static class SheetSource
 {
     /// The thing's own sheet: the game's, or an alternative texture
-    Own,
+    public const string? Own = null;
 
-    /// LooseSprites/Cursors, shared by everything
-    Cursors,
+    /// Shared by everything
+    public const string Cursors = "LooseSprites\\Cursors";
+    public const string Cursors_1_6 = "LooseSprites\\Cursors_1_6";
 
-    /// LooseSprites/Cursors_1_6, shared by everything
-    Cursors_1_6,
+    /// The small round shadow
+    public const string Shadow = "LooseSprites\\shadow";
 
-    /// LooseSprites/shadow, the small round shadow
-    Shadow,
-
-    /// TileSheets/crops, for dead crops
-    Crops,
+    /// For dead crops
+    public const string Crops = "TileSheets\\crops";
 }
 
 /// A rectangle of a sheet, and where it goes
 public sealed record SheetPart(Rectangle Source, Vector2 Position)
 {
-    public SheetSource From { get; init; } = SheetSource.Own;
+    public string? From { get; init; } = SheetSource.Own;
     public Color Color { get; init; } = Color.White;
 
     /// Mirrored in place
@@ -48,14 +46,14 @@ public static class DrawableWorldObjectSprite
 {
     extension(DrawableWorldObject drawable)
     {
-        /// `shared` gives the textures that aren't the thing's own
-        public ISprite Sprite(Sheet own, Func<SheetSource, Texture2D> shared) =>
+        /// `load` gives the textures that aren't the thing's own, by name
+        public ISprite Sprite(Sheet own, Func<string, Texture2D> load) =>
             new Sprite(
                 drawable
                     .Parts(own.Size)
                     .Select(part =>
                     {
-                        var sheet = part.From is SheetSource.Own ? own : new Sheet(shared(part.From));
+                        var sheet = part.From is { } name ? new Sheet(load(name)) : own;
                         var source = part.Source;
                         source.Offset(sheet.Origin);
                         return SpritePart.Create(

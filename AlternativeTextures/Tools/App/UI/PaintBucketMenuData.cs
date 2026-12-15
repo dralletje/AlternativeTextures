@@ -121,11 +121,6 @@ static class PaintBucketMenuData
         return Game1.buildingData.GetValueOrNull(internalBuildingType);
     }
 
-    public static BuildingSkin? GetBuildingSkinData(BuildingData buildingData, string skinId)
-    {
-        return buildingData.Skins.FirstOrDefault(x => x.Id == skinId);
-    }
-
     public static IEnumerable<TextureInfo> VanillaBuildingTestures(string buildingType)
     {
         if (GetBuildingData(TextureType.Building.WithName(buildingType)) is not { } buildingData)
