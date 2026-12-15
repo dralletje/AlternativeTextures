@@ -87,7 +87,7 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor)
             ?? Path.Combine(Constants.DataPath, "ErrorLogs", "AlternativeTextures-ingame-tests.json");
 
         var filter = Environment.GetEnvironmentVariable(FilterEnv);
-        tests = [.. AllTests.Get().Where(t => string.IsNullOrEmpty(filter) || filter.Split('|').Any(part => t.Name.Contains(part, StringComparison.OrdinalIgnoreCase)))];
+        tests = [.. AllTests.Get(helper.ModRegistry).Where(t => string.IsNullOrEmpty(filter) || filter.Split('|').Any(part => t.Name.Contains(part, StringComparison.OrdinalIgnoreCase)))];
 
         monitor.Log($"In-game tests: {tests.Count} test(s), save '{saveName}', results → {resultsPath}", LogLevel.Alert);
 

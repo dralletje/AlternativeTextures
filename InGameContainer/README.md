@@ -10,6 +10,12 @@ just test-ingame-container Paintbrush_456625948 Swatches   # only tests whose na
 
 Without `just`: `InGameContainer/ingame.sh make-save` and `InGameContainer/ingame.sh test <save> [filter]`.
 
+The tests of `AlternativeTexturesRandom` need that mod, which the other tests can't have:
+
+```bash
+EXTRA_MODS=AlternativeTexturesRandom InGameContainer/ingame.sh test <save> Random:
+```
+
 Saves can be given by name (a folder in `.ingame/saves`) or as a path to a save folder.
 
 ## What you need

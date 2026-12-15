@@ -1,5 +1,6 @@
 Local/*
 !Local/.gitkeep
 
-# This is the mod deployed by `just build`
+# These are the mods deployed by `just build`
 AlternativeTextures
+AlternativeTexturesRandom

@@ -41,7 +41,7 @@ static class ApiTests
             new("Api: says which seasons a skin is for", Seasons),
         ];
 
-    static IOtherModsCopyOfTheApi Api(TestContext ctx) =>
+    public static IOtherModsCopyOfTheApi Api(TestContext ctx) =>
         ctx.NotNull(ctx.Helper.ModRegistry.GetApi<IOtherModsCopyOfTheApi>(AlternativeTextures.MOD_ID), "API");
 
     static IEnumerable<Wait> Chest(TestContext ctx)

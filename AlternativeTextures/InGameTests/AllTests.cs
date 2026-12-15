@@ -1,6 +1,7 @@
 #if INGAME_TESTS
 using System.Collections.Generic;
 using System.Linq;
+using StardewModdingAPI;
 using AlternativeTextures.InGameTests.Tests;
 
 namespace AlternativeTextures.InGameTests;
@@ -8,7 +9,10 @@ namespace AlternativeTextures.InGameTests;
 static class AllTests
 {
     /// Order matters a bit: farm tests first, the farmhouse (decorations) last, so we warp as little as possible.
-    public static IEnumerable<InGameTest> Get() =>
+    public static IEnumerable<InGameTest> Get(IModRegistry mods) =>
+        mods.IsLoaded(RandomTests.ModId) ? RandomTests.Get() : WithoutOtherMods();
+
+    static IEnumerable<InGameTest> WithoutOtherMods() =>
         new[]
         {
             ContentPackTests.Get(),

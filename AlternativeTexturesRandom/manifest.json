@@ -1,0 +1,16 @@
+{
+  "Name": "Alternative Textures Random",
+  "Author": "dralletje",
+  "Version": "1.0.0",
+  "Description": "Gives new trees, crops, animals, monsters and more a random skin from your Alternative Textures packs.",
+  "UniqueID": "dralletje.AlternativeTexturesRandom",
+  "EntryDll": "AlternativeTexturesRandom.dll",
+  "MinimumApiVersion": "4.0.0",
+  "Dependencies": [
+    {
+      "UniqueID": "PeacefulEnd.AlternativeTextures",
+      "MinimumVersion": "9.0.0",
+      "IsRequired": true
+    }
+  ]
+}

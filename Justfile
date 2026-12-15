@@ -65,6 +65,7 @@ test-ingame save filter="": _install-folder-exists
 
     # Only our mod, its CP pack, Content Patcher and the example packs: a predictable setup
     TEST_MODS="{{ absolute_path('.test-mods') }}"
+    rm -rf "$TEST_MODS/AlternativeTexturesRandom"
     for mod in "Mods/AlternativeTexturesContentPatcher" "Mods/Local/ContentPatcher" Mods/Examples/*/; do
       rsync -a --delete "${mod%/}/" "$TEST_MODS/$(basename "$mod")/"
     done
