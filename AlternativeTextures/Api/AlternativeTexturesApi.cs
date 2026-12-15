@@ -13,18 +13,21 @@ public class AlternativeTexturesApi : IAlternativeTexturesApi
 {
     const string Default = "Default";
 
-    public record Skin(string Id, string PackId, string? Name, IReadOnlyList<string> Keywords) : IAlternativeTexturesApi.ISkin;
+    public record Skin(string Id, string PackId, string? Name, IReadOnlyList<string> Keywords, IReadOnlyList<Season> Seasons)
+        : IAlternativeTexturesApi.ISkin;
 
     public IReadOnlyList<IAlternativeTexturesApi.ISkin> GetSkins(object thing) =>
         PaintableFor(thing) is { } paintable
             ?
             [
-                .. TexturesFor(paintable, thing)
-                    .Select(texture => new Skin(
-                        texture.UniqueIdentifierWithoutSeason.LegacyIdWithVariant,
-                        texture.Owner,
-                        texture.DisplayName,
-                        [.. texture.Keywords]
+                .. TexturesFor(paintable)
+                    .GroupBy(texture => texture.UniqueIdentifierWithoutSeason)
+                    .Select(textures => new Skin(
+                        textures.Key.LegacyIdWithVariant,
+                        textures.Key.Owner,
+                        textures.First().DisplayName,
+                        [.. textures.SelectMany(texture => texture.Keywords).Distinct()],
+                        [.. textures.Select(texture => texture.Season).OrderBy(season => season)]
                     )),
             ]
             : [];
@@ -33,7 +36,7 @@ public class AlternativeTexturesApi : IAlternativeTexturesApi
         PaintableFor(thing) is { TextureIdentifier: { } texture } paintable
             ? texture switch
             {
-                { IsDefault: true } => thing is Building ? null : Default,
+                { IsDefault: true } => Default,
 
                 /// Animals keep the name of what they were when they got it, but show the texture for what they are now
                 _ when thing is FarmAnimal => (texture with { ForModel = paintable.ModelIdentifier }).LegacyIdWithVariant,
@@ -53,25 +56,15 @@ public class AlternativeTexturesApi : IAlternativeTexturesApi
             return true;
         }
 
-        var texture = TexturesFor(paintable, thing).FirstOrDefault(x => x.UniqueIdentifierWithoutSeason.LegacyIdWithVariant == skinId);
+        var texture = TexturesFor(paintable).FirstOrDefault(x => x.UniqueIdentifierWithoutSeason.LegacyIdWithVariant == skinId);
         if (texture is null)
             return false;
         paintable.ApplyTexture(texture.UniqueIdentifierWithoutSeason);
         return true;
     }
 
-    static List<AlternativeTextureModel> TexturesFor(IPaintable paintable, object thing) =>
-        AlternativeTextures.textureManager.GetTexturesForModel(paintable.ModelIdentifier, LocationOf(thing)?.GetSeason() ?? Game1.season);
-
-    static GameLocation? LocationOf(object thing) =>
-        thing switch
-        {
-            StardewValley.Object placed => placed.Location,
-            TerrainFeature feature => feature.Location,
-            Building building => building.GetParentLocation(),
-            Character character => character.currentLocation,
-            _ => null,
-        };
+    static IReadOnlyList<AlternativeTextureModel> TexturesFor(IPaintable paintable) =>
+        AlternativeTextures.textureManager.GetTexturesForModel(paintable.ModelIdentifier);
 
     static IPaintable? PaintableFor(object thing) =>
         thing switch

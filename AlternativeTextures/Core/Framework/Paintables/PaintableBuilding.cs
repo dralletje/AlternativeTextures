@@ -8,14 +8,14 @@ record PaintableBuilding(Building Building) : IPaintable
 
     private PaintableFromModData modDataPaintable => new(Building.modData) { ModelIdentifier = ModelIdentifier };
 
+    /// The game's own skins can also be changed by others (Robin), so those are always read from the building itself
     public TextureIdentifierWithoutSeason? TextureIdentifier =>
-        modDataPaintable.TextureIdentifier is { } textureIdentifier
-            ? textureIdentifier
-            : new(
-                string.IsNullOrEmpty(Building.skinId.Value) ? AlternativeTextures.DEFAULT_OWNER : Building.skinId.Value,
-                ModelIdentifier,
-                -1
-            );
+        (modDataPaintable.TextureIdentifier, Building.skinId.Value) switch
+        {
+            ({ IsDefault: false } texture, _) => texture,
+            (_, { Length: > 0 } skin) => new(skin, ModelIdentifier, -1),
+            (var chosen, _) => chosen,
+        };
 
     public void ApplyTexture(TextureIdentifierWithoutSeason? maybeTexture)
     {
@@ -25,7 +25,8 @@ record PaintableBuilding(Building Building) : IPaintable
         }
         else if (texture.IsDefault)
         {
-            modDataPaintable.ApplyTexture(null);
+            /// Remembers that someone chose this
+            modDataPaintable.ApplyTexture(TextureIdentifierWithoutSeason.DefaultFor(ModelIdentifier));
             /// Vanilla skins are stored as `skinId`; the "Default" entry means no skin at all.
             Building.skinId.Value = texture.Owner is AlternativeTextures.DEFAULT_OWNER ? null : texture.Owner;
         }

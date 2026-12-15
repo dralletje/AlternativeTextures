@@ -76,9 +76,10 @@ internal class HorsePatch(IModHelper modHelper) : PatchTemplate()
             return yOffset;
         }
 
-        var textureModel = AlternativeTextures.textureManager.GetSpecificTextureModel(
-            horse.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME]
-        );
+        var textureModel = GetTextureForUse(
+                horse.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
+                horse.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+            );
         if (textureModel is null)
         {
             return yOffset;
@@ -97,9 +98,10 @@ internal class HorsePatch(IModHelper modHelper) : PatchTemplate()
             return;
         }
 
-        var textureModel = AlternativeTextures.textureManager.GetSpecificTextureModel(
-            horse.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME]
-        );
+        var textureModel = GetTextureForUse(
+                horse.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
+                horse.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+            );
         if (textureModel is null)
         {
             return;
@@ -128,8 +130,9 @@ internal class HorsePatch(IModHelper modHelper) : PatchTemplate()
     {
         if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
         {
-            var textureModel = AlternativeTextures.textureManager.GetSpecificTextureModel(
-                __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME]
+            var textureModel = GetTextureForUse(
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
             );
             if (textureModel is null)
             {

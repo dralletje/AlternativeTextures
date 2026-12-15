@@ -29,8 +29,9 @@ internal class GiantCropPatch(IModHelper modHelper) : PatchTemplate()
         {
             var tileLocation = __instance.Tile;
 
-            var textureModel = AlternativeTextures.textureManager.GetSpecificTextureModel(
-                __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME]
+            var textureModel = GetTextureForUse(
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
             );
             if (textureModel is null)
             {

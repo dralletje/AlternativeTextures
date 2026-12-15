@@ -17,6 +17,7 @@ public static class IPaintable_From
                 ? terrainFeature switch
                 {
                     Tree tree => new PaintableTree(tree) { ModelIdentifier = modelIdentifier },
+                    HoeDirt dirt => new PaintableFromModData(dirt.modData) { ModelIdentifier = modelIdentifier, OnlyForThisModel = true },
                     _ => new PaintableFromModData(terrainFeature.modData) { ModelIdentifier = modelIdentifier },
                 }
                 : null;

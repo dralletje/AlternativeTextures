@@ -1,4 +1,5 @@
 using System;
+using AlternativeTextures.Framework;
 using AlternativeTextures.Framework.Managers;
 using AlternativeTextures.PatchDrawMod.Patches;
 using AlternativeTextures.PatchDrawMod.Patches.Buildings;
@@ -9,6 +10,7 @@ using AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 using HarmonyLib;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
+using StardewValley;
 
 namespace AlternativeTextures.PatchDrawMod;
 
@@ -25,6 +27,19 @@ class PatchDrawMod(IModHelper Helper, IMonitor Monitor, IManifest ModManifest)
     public IDisposable? Entry()
     {
         PatchApiContainer.shared = new PatchApiContainer() { };
+
+        /// Buildings keep the texture they made, so those with a seasonal one need a new one
+        Helper.Events.GameLoop.DayStarted += (_, _) =>
+        {
+            if (Game1.dayOfMonth != 1)
+                return;
+            Utility.ForEachBuilding(building =>
+            {
+                if (building.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
+                    building.resetTexture();
+                return true;
+            });
+        };
 
         var harmony = new Harmony(ModManifest.UniqueID);
 

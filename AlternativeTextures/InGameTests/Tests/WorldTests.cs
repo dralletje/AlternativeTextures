@@ -6,6 +6,7 @@ using AlternativeTextures.Framework;
 using AlternativeTextures.PatchDrawMod.Patches;
 using Microsoft.Xna.Framework;
 using StardewValley;
+using StardewValley.TerrainFeatures;
 using StardewValley.Buildings;
 using static AlternativeTextures.InGameTests.TestHelpers;
 
@@ -21,9 +22,37 @@ static class WorldTests
             new("World: paint a placed object, draw it, and clear it again", PaintPlacedObject),
             new("World: broken or unknown modData draws without errors", BrokenModData),
             new("World: building skins and the 'Default' entry", BuildingSkins),
+            new("World: something looks normal in a season its texture isn't for", OtherSeason),
+            new("World: next crop on the same dirt doesn't get the texture of the previous one", NextCrop),
             new("World: painted things don't create textures every frame", NoPerFrameTextures),
             new("World: textures that target an item by ItemId apply, survive a reload, and draw", ItemIdTextures),
         ];
+
+    static IEnumerable<Wait> OtherSeason(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var fence = new Fence(default, "322", false);
+        /// The third wood fence in the example pack isn't there in spring
+        IPaintable.From(fence).ApplyTexture(new(ExamplePackId, TextureType.Craftable.WithName("Wood Fence"), 2));
+        SetOption(ctx, () => Game1.season, value => Game1.season = value, Season.Spring);
+
+        /// True: the game draws it itself. In the other seasons it would need the batch that isn't here.
+        var draw = HarmonyLib.AccessTools.Method(typeof(PatchDrawMod.Patches.StandardObjects.FencePatch), "DrawPrefix");
+        ctx.Equal(true, (bool)draw.Invoke(null, [fence, null, 0, 0, 1f])!, "The game draws the fence in spring");
+    }
+
+    static IEnumerable<Wait> NextCrop(TestContext ctx)
+    {
+        var dirt = new HoeDirt(0, Game1.getFarm()) { crop = new Crop("453", 1, 1, Game1.getFarm()) };
+        var poppy = ctx.NotNull(ExampleTexture(TextureType.Crop.WithName("Poppy Seeds"), 0), "Poppy in the example pack");
+        IPaintable.From(dirt)!.ApplyTexture(poppy.UniqueIdentifierWithoutSeason);
+        ctx.Equal(poppy, PatchTemplate.GetTextureForUse(IPaintable.From(dirt)), "Texture of the poppy");
+
+        dirt.crop = new Crop("472", 1, 1, Game1.getFarm());
+        ctx.Null(PatchTemplate.GetTextureForUse(IPaintable.From(dirt)), "Texture of the parsnip");
+        yield break;
+    }
 
     /// Added to Data/Furniture by `[CP] Content Patcher Example`; `[AT] Example Pack` has a texture with
     /// `"ItemId": "PeacefulEnd.AlternativeTextures_TestChair"` for it.

@@ -42,8 +42,9 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
     {
         if (
             !__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME)
-            || AlternativeTextures.textureManager.GetSpecificTextureModel(
-                __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME]
+            || GetTextureForUse(
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
             )
                 is null
         )
@@ -99,8 +100,9 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
     {
         if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
         {
-            var textureModel = AlternativeTextures.textureManager.GetSpecificTextureModel(
-                __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME]
+            var textureModel = GetTextureForUse(
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
             );
             if (textureModel is null)
             {
@@ -127,7 +129,7 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
 
     internal static void ForceResetTexture(Building __instance, string textureName, string variation)
     {
-        var textureModel = AlternativeTextures.textureManager.GetSpecificTextureModel(textureName);
+        var textureModel = GetTextureForUse(textureName, variation);
         if (textureModel is null)
         {
             return;
@@ -154,9 +156,10 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
             return;
         }
 
-        var textureModel = AlternativeTextures.textureManager.GetSpecificTextureModel(
-            __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME]
-        );
+        var textureModel = GetTextureForUse(
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
+            );
         if (textureModel is null)
         {
             return;
@@ -200,8 +203,9 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
                 return true;
             }
 
-            var textureModel = AlternativeTextures.textureManager.GetSpecificTextureModel(
-                __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME]
+            var textureModel = GetTextureForUse(
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
+                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
             );
             if (textureModel is null)
             {

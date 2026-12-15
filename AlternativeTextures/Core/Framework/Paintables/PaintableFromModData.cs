@@ -7,7 +7,14 @@ record PaintableFromModData(ModDataDictionary modData) : IPaintable
 {
     public required ModelIdentifier ModelIdentifier { get; init; }
 
+    /// For things that come and go while the modData stays: crops, which keep theirs on the dirt. A texture of the
+    /// previous crop then doesn't count.
+    public bool OnlyForThisModel { get; init; } = false;
+
     public TextureIdentifierWithoutSeason? TextureIdentifier =>
+        Stored is { } stored && OnlyForThisModel && stored.ForModel != ModelIdentifier ? null : Stored;
+
+    TextureIdentifierWithoutSeason? Stored =>
         (
             modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } name
             && modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation

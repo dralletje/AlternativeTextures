@@ -56,9 +56,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
             && hoeDirt.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME)
         )
         {
-            var textureModel = AlternativeTextures.textureManager.GetSpecificTextureModel(
-                hoeDirt.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME]
-            );
+            var textureModel = GetTextureForUse(IPaintable.From(hoeDirt));
             if (textureModel is null)
             {
                 return true;
@@ -211,9 +209,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
         var hoeDirt = gardenPot.hoeDirt.Value;
         if (hoeDirt != null && hoeDirt.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
         {
-            var textureModel = AlternativeTextures.textureManager.GetSpecificTextureModel(
-                hoeDirt.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME]
-            );
+            var textureModel = GetTextureForUse(IPaintable.From(hoeDirt));
             if (textureModel is null)
             {
                 return true;

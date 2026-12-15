@@ -31,12 +31,14 @@ internal class TextureManager(IModHelper helper)
     private ModelsByIdentifier textures = [];
     private Dictionary<string, AlternativeTextureModel> legacyIdToModel = [with(StringComparer.OrdinalIgnoreCase)];
     private Dictionary<string, AlternativeTextureModel> texturePathToModel = [with(StringComparer.OrdinalIgnoreCase)];
-    private HashSet<ModelIdentifier> modelsWithTextures = [];
+    private Dictionary<ModelIdentifier, List<AlternativeTextureModel>> texturesByModel = [];
 
     public void AddAlternativeTexture(AlternativeTextureModel model)
     {
         textures.Add(model);
-        modelsWithTextures.Add(model.ForModel);
+        if (!texturesByModel.TryGetValue(model.ForModel, out var ofModel))
+            texturesByModel[model.ForModel] = ofModel = [];
+        ofModel.Add(model);
         legacyIdToModel[model.LegacyId] = model;
         texturePathToModel[model.TexturePath] = model;
     }
@@ -52,16 +54,18 @@ internal class TextureManager(IModHelper helper)
         return legacyIdToModel.GetValueOrNull(textureId);
     }
 
-    public bool HasTexturesFor(ModelIdentifier modelIdentifier) => modelsWithTextures.Contains(modelIdentifier);
+    public bool HasTexturesFor(ModelIdentifier modelIdentifier) => texturesByModel.ContainsKey(modelIdentifier);
 
     /// The model a legacy id (`{owner}.{Type}_{name or id}`, no season) was loaded for.
     /// The string itself can't tell an item name from an item id, so this is how we find out.
     public ModelIdentifier? ModelForLegacyId(string legacyId) => legacyIdToModel.GetValueOrNull(legacyId)?.ForModel;
 
-    public List<AlternativeTextureModel> GetTexturesForModel(ModelIdentifier modelIdentifier, Season season)
-    {
-        return textures.Where(t => t.ForModel == modelIdentifier && t.Season == season).ToList();
-    }
+    /// For all seasons: a texture that's for more than one season is in here once for each
+    public IReadOnlyList<AlternativeTextureModel> GetTexturesForModel(ModelIdentifier modelIdentifier) =>
+        texturesByModel.GetValueOrNull(modelIdentifier) ?? [];
+
+    public List<AlternativeTextureModel> GetTexturesForModel(ModelIdentifier modelIdentifier, Season season) =>
+        [.. GetTexturesForModel(modelIdentifier).Where(t => t.Season == season)];
 
     public AlternativeTextureModel? GetTexture(UniqueTextureIdentifier identifier)
     {

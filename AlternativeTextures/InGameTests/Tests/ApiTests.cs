@@ -26,6 +26,7 @@ public interface IOtherModsCopyOfTheApi
         string PackId { get; }
         string? Name { get; }
         IReadOnlyList<string> Keywords { get; }
+        IReadOnlyList<Season> Seasons { get; }
     }
 }
 
@@ -37,7 +38,7 @@ static class ApiTests
             new("Api: every kind of thing has skins", EveryKind),
             new("Api: skin of an animal follows it as it grows up", GrowingUp),
             new("Api: building gets a skin, and its normal look with Default", Building),
-            new("Api: only skins for this season", Seasons),
+            new("Api: says which seasons a skin is for", Seasons),
         ];
 
     static IOtherModsCopyOfTheApi Api(TestContext ctx) =>
@@ -123,25 +124,26 @@ static class ApiTests
         ctx.True(api.SetSkin(coop, skin.Id), "Setting a skin works");
         ctx.Equal(skin.Id, api.GetSkin(coop), "Skin after setting it");
         ctx.True(api.SetSkin(coop, "Default"), "Setting Default works");
-        ctx.Null(api.GetSkin(coop), "Skin after Default");
+        ctx.Equal("Default", api.GetSkin(coop), "Skin after Default");
+        ctx.True(api.SetSkin(coop, null), "Forgetting works");
+        ctx.Null(api.GetSkin(coop), "Skin after forgetting");
+
+        /// A skin of the game itself, as Robin gives it
+        var cabin = SwatchTests.FarmBuilding(ctx, "Cabin");
+        api.SetSkin(cabin, null);
+        cabin.skinId.Value = "Log Cabin";
+        ctx.Equal("Default", api.GetSkin(cabin), "Skin of a log cabin");
         yield break;
     }
 
     static IEnumerable<Wait> Seasons(TestContext ctx)
     {
-        foreach (var wait in WarpToFarm())
-            yield return wait;
-        var api = Api(ctx);
-        var fence = PlaceObject(ctx, "(O)322");
-        fence.Location = Game1.currentLocation;
-        int Count(Season season)
-        {
-            Game1.season = season;
-            return api.GetSkins(fence).Count(x => x.PackId == ExamplePackId);
-        }
-        SetOption(ctx, () => Game1.season, value => Game1.season = value, Season.Spring);
-        ctx.Equal(2, Count(Season.Spring), "Wood fences in spring");
-        ctx.Equal(3, Count(Season.Summer), "Wood fences in summer");
+        /// The example pack has two for spring, and three for all seasons that the ones for spring replace
+        var skins = Api(ctx).GetSkins(new Fence(default, "322", false)).Where(x => x.PackId == ExamplePackId).ToList();
+        ctx.Equal(3, skins.Count, "Wood fences");
+        ctx.Equal("Spring, Summer, Fall, Winter", string.Join(", ", skins[0].Seasons), "Seasons of the first");
+        ctx.Equal("Summer, Fall, Winter", string.Join(", ", skins[2].Seasons), "Seasons of the third");
+        yield break;
     }
 }
 #endif
