@@ -3,58 +3,32 @@ using System.Collections.Generic;
 using System.Linq;
 using AlternativeTextures.App.UI;
 using Dral.Sprites;
+using Dral.Stardew.Sprites;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
-using StardewValley.GameData.FloorsAndPaths;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
-using AlternativeTextures.Drawing;
 
 namespace AlternativeTextures.Framework.Paintable;
 
 static class DrawPaintable
 {
-    public static ClippableSprite? PreviewTextureForFloor(UniqueTextureIdentifier textureIdentifier, WorldObject? maybeRelated)
-    {
-        var fullTexture = maybeRelated switch
-        {
-            WorldObject.TerrainFeature(Flooring flooring)
-                when textureIdentifier.IsDefault && Flooring.TryGetData(flooring.whichFloor.Value, out var data) =>
-                Game1.content.Load<Texture2D>(data.Texture).Clip(new Rectangle(data.Corner.X, data.Corner.Y, 64, 64)),
-            _ => AlternativeTextures.textureManager.GetTexture(textureIdentifier)?.Texture is { } texture
-                ? new TextureSprite(texture)
-                : null,
-        };
-
-        if (fullTexture is null)
-            return null;
-
-        var sourceRectPosition = maybeRelated switch
-        {
-            WorldObject.TerrainFeature(Flooring flooring) => Flooring.drawGuide[SourceRects.FlooringDrawSum(flooring)],
-            _ => 0,
-        };
-
-        return fullTexture.Clip(new Rectangle(sourceRectPosition % 16 * 16, sourceRectPosition / 16 * 16, 16, 16));
-    }
-
     public static ISprite? PreviewTexture(UniqueTextureIdentifier textureIdentifier, WorldObject? MaybeRelated)
     {
+        /// The kinds of things that have a description. The rest of this method is for the ones that don't have one yet.
+        if (MaybeRelated is { } related && DrawableWorldObject.From(related) is { } drawable)
+        {
+            /// When the texture isn't there (most likely its pack was removed), the game draws its own too
+            var sheet =
+                !textureIdentifier.IsDefault && AlternativeTextures.textureManager.GetTexture(textureIdentifier) is { } model
+                    ? new Sheet(model.Texture)
+                    : drawable.GameSheet(Game1.currentLocation);
+            return sheet is null ? null : drawable.Sprite(sheet);
+        }
+
         switch (textureIdentifier)
         {
-            case { ForModel.Type: TextureType.Tree }:
-                {
-                    var textureModel = AlternativeTextures.textureManager.GetTexture(textureIdentifier);
-                    var drawable_tree = new DrawableWorldObject.Tree(textureIdentifier.ForModel) with { HasMoss = true };
-                    if (MaybeRelated is WorldObject.TerrainFeature { terrainFeature: StardewValley.TerrainFeatures.Tree tree })
-                        return drawable_tree.With(tree).Sprite(textureModel, location: tree.Location);
-                    else
-                        return drawable_tree.Sprite(textureModel, location: null);
-                }
-            case { ForModel.Type: TextureType.Flooring }:
-                return PreviewTextureForFloor(textureIdentifier, MaybeRelated);
-
             case { ForModel: { Type: TextureType.Decoration, String: "Wallpaper" } }:
                 {
                     if (textureIdentifier.IsDefault)
@@ -182,24 +156,9 @@ static class DrawPaintable
                             ),
                             WorldObject.TerrainFeature(var terrainFeature) => terrainFeature switch
                             {
-                                Tree tree => new ClippableSprite([
-                                    new ClippableSprite([
-                                        textureModel.Texture.Clip(Tree.shadowSourceRect),
-                                        textureModel.Texture.Clip(Tree.stumpSourceRect),
-                                    ]).Translate(new(Tree.treeTopSourceRect.Width - 32, Tree.treeTopSourceRect.Height - 32)),
-                                    textureModel.Texture.Clip(Tree.treeTopSourceRect),
-                                ]),
-
                                 FruitTree fruitTree => textureModel.Texture.Clip(
                                     SourceRects.GetFruitTreeSourceRect(
                                         fruitTree,
-                                        textureModel.Variation,
-                                        textureModel.TextureHeight
-                                    )
-                                ),
-                                Flooring flooring => textureModel.Texture.Clip(
-                                    SourceRects.GetFlooringSourceRect(
-                                        flooring,
                                         textureModel.Variation,
                                         textureModel.TextureHeight
                                     )
@@ -264,31 +223,9 @@ static class TextureHelper
 
             WorldObject.TerrainFeature(var terrainFeature) => terrainFeature switch
             {
-                Tree tree => new ClippableSprite([
-                    new ClippableSprite([
-                        tree.texture.Value.Clip(Tree.shadowSourceRect),
-                        tree.texture.Value.Clip(Tree.stumpSourceRect),
-                    ]).Translate(new(Tree.treeTopSourceRect.Width - 32, Tree.treeTopSourceRect.Height - 32)),
-                    tree.texture.Value.Clip(Tree.treeTopSourceRect),
-                ]),
-
                 FruitTree fruitTree => fruitTree.texture.Clip(
                     SourceRects.GetFruitTreeSourceRect(fruitTree, variation, 0)
                 ),
-
-                Flooring flooring => Function.Tap<ClippableSprite>(() =>
-                {
-                    var whichFloor = flooring.whichFloor.Value.ToString();
-                    var floorData = Game1.content.Load<Dictionary<string, FloorPathData>>("Data/FloorsAndPaths");
-                    var texturePath =
-                        Game1.GetSeasonForLocation(flooring.Location) is Season.Winter
-                        && (flooring.Location == null || !flooring.Location.isGreenhouse.Value)
-                            ? floorData[whichFloor].WinterTexture
-                            : floorData[whichFloor].Texture;
-                    Console.Log($"Default path texture: {texturePath}");
-                    var texture = Game1.content.Load<Texture2D>(texturePath);
-                    return texture.Clip(SourceRects.GetFlooringSourceRect(flooring, variation, 0));
-                }),
 
                 HoeDirt hoeDirt => Game1.cropSpriteSheet.Clip(
                     SourceRects.GetCropSourceRect(hoeDirt.crop, variation, 0)

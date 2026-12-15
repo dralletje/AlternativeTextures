@@ -108,83 +108,6 @@ static class SourceRects
         );
     }
 
-    public static byte FlooringDrawSum(Flooring flooring)
-    {
-        byte drawSum = 0;
-
-        if (
-            Game1.currentLocation.terrainFeatures.GetValueOrNull(flooring.Tile with { X = flooring.Tile.X + 1f })
-            is Flooring
-        )
-        {
-            drawSum = (byte)(drawSum + 2);
-        }
-        if (
-            Game1.currentLocation.terrainFeatures.GetValueOrNull(flooring.Tile with { X = flooring.Tile.X - 1f })
-            is Flooring
-        )
-        {
-            drawSum = (byte)(drawSum + 8);
-        }
-        if (
-            Game1.currentLocation.terrainFeatures.GetValueOrNull(flooring.Tile with { Y = flooring.Tile.Y + 1f })
-            is Flooring
-        )
-        {
-            drawSum = (byte)(drawSum + 4);
-        }
-        if (
-            Game1.currentLocation.terrainFeatures.GetValueOrNull(flooring.Tile with { Y = flooring.Tile.Y - 1f })
-            is Flooring
-        )
-        {
-            drawSum = (byte)(drawSum + 1);
-        }
-
-        return drawSum;
-    }
-
-    public static Rectangle GetFlooringSourceRect(Flooring flooring, int variation, int textureHeight)
-    {
-        var drawSum = FlooringDrawSum(flooring);
-        var sourceRectPosition = Flooring.drawGuide[drawSum];
-
-        if (variation == -1)
-        {
-            var textureCorner = flooring.GetTextureCorner();
-            return new Rectangle(
-                textureCorner.X + (sourceRectPosition % 16 * 16),
-                textureCorner.Y + (sourceRectPosition / 16 * 16),
-                16,
-                16
-            );
-        }
-
-        return new Rectangle(sourceRectPosition % 16 * 16, sourceRectPosition / 16 * 16, 16, 16);
-    }
-
-    public static Rectangle GetTreeSourceRect(Tree tree, int variation, int textureHeight)
-    {
-        var source_rect = Tree.treeTopSourceRect;
-
-        /// TODO: Review if this code block is actually used
-        /// 9 should be PalmTree?
-        /*
-        if (tree.treeType.Value == 9)
-        {
-            if (tree.hasSeed.Value)
-            {
-                source_rect.X = 48;
-            }
-            else
-            {
-                source_rect.X = 0;
-            }
-        }
-        */
-        return source_rect;
-    }
-
     public static Rectangle GetFruitTreeSourceRect(FruitTree fruitTree, int variation, int textureHeight)
     {
         if (variation == -1)
@@ -274,26 +197,5 @@ static class SourceRects
             vanillaSourceRect.Width,
             vanillaSourceRect.Height
         );
-    }
-
-    public static Rectangle GetCharacterSourceRectangle(
-        Character character,
-        int variation,
-        int textureWidth,
-        int textureHeight
-    )
-    {
-        var sourceRectOffset = 0;
-        var sourceRect = character.Sprite.sourceRect;
-
-        sourceRect.Y =
-            sourceRectOffset
-            + (
-                character.Sprite.currentFrame
-                * character.Sprite.SpriteWidth
-                / character.Sprite.Texture.Width
-                * character.Sprite.SpriteHeight
-            );
-        return sourceRect;
     }
 }

@@ -73,6 +73,7 @@
     <ProjectReference Include="..\Packages\Dral.Signals\Dral.Signals.csproj" />
     <ProjectReference Include="..\Packages\Dral.Layout\Dral.Layout.csproj" />
     <ProjectReference Include="..\Packages\Dral.Stardew\Dral.Stardew.csproj" />
+    <ProjectReference Include="..\Packages\Dral.Stardew.Sprites\Dral.Stardew.Sprites.csproj" />
     <ProjectReference Include="..\Packages\Dral.Extensions\Dral.Extensions.csproj" />
   </ItemGroup>
 
@@ -126,6 +127,7 @@
       <InputAssemblies Include="$(TargetDir)Dral.Signals.dll" />
       <InputAssemblies Include="$(TargetDir)Dral.Sprites.dll" />
       <InputAssemblies Include="$(TargetDir)Dral.Stardew.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Stardew.Sprites.dll" />
       <InputAssemblies Include="$(TargetDir)Newtonsoft.Json.dll" />
       <InputAssemblies Include="$(TargetDir)System.Collections.Immutable.dll" />
     </ItemGroup>

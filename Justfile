@@ -11,12 +11,12 @@ build project="AlternativeTextures": _install-folder-exists
 run: build
     "{{ LOCAL_GAME_PATH }}"/StardewModdingAPI --mods-path {{ absolute_path("./Mods") }}
 
-[doc('Run the unit tests (no game needed): geometry, sprites, the Prisms generator, signals, layout and extensions')]
+[doc('Run the unit tests (no game needed): geometry, sprites, the Prisms generator, signals, layout, extensions and what things look like')]
 test:
     #!/usr/bin/env bash
     set -uo pipefail
     FAILED=()
-    for project in Packages/DralGeometry.Tests Packages/Dral.Sprites.Tests Packages/Prisms/Tests Packages/Dral.Signals.Tests Packages/Dral.Layout.Tests Packages/Dral.Extensions.Tests; do
+    for project in Packages/DralGeometry.Tests Packages/Dral.Sprites.Tests Packages/Prisms/Tests Packages/Dral.Signals.Tests Packages/Dral.Layout.Tests Packages/Dral.Extensions.Tests Packages/Dral.Stardew.Sprites.Tests; do
       echo "── $project ──"
       # Each from its own folder: some pick their test runner through a global.json there
       OUTPUT=$(cd "$project" && dotnet test -v quiet 2>&1)
@@ -29,6 +29,14 @@ test:
       exit 1
     fi
     echo "All unit tests passed"
+
+[doc('
+Linux only: compare how we draw things with how the game draws them, pixel by pixel, in a container.
+Pictures of what differs end up in ./.test-results/drawing. Arguments go to xunit, for example
+`just test-drawing -class Dral.Stardew.Tests.TreeTests`.
+')]
+test-drawing *args: _install-folder-exists
+    Packages/Dral.Stardew.Tests/run.sh {{ args }}
 
 [doc('
 Run the in-game tests: builds the mod with the test runner compiled in (into ./.test-mods, so

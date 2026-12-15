@@ -26,4 +26,9 @@
     <PackageReference Include="PolySharp" Version="1.16.0" />
     <Compile Include="../Dral.Sprites/Source/Polyfills/*.cs" Link="Polyfills/%(Filename)%(Extension)" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Dral.Sprites/Dral.Sprites.csproj" />
+    <ProjectReference Include="../Dral.Stardew.Sprites/Dral.Stardew.Sprites.csproj" />
+  </ItemGroup>
 </Project>

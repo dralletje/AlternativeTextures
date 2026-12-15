@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    What things in Stardew Valley look like, as plain data: describe a thing (DrawableWorldObject), and get which parts
+    of its sprite sheet to draw where. Doesn't reference the game, so it can be unit tested. Dral.Stardew makes these
+    descriptions from live objects in the game.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>preview</LangVersion>
+    <EnablePreviewFeatures>true</EnablePreviewFeatures>
+    <NoWarn>$(NoWarn);CA2252</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.0.1641">
+      <IncludeAssets>compile</IncludeAssets>
+    </PackageReference>
+    <!-- DrawableWorldObject is a `closed` union: the attribute, and the compiler attributes it needs on net6 -->
+    <PackageReference Include="PolySharp" Version="1.16.0" />
+    <Compile Include="../Dral.Sprites/Source/Polyfills/*.cs" Link="Polyfills/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Dral.Sprites/Dral.Sprites.csproj" />
+  </ItemGroup>
+</Project>

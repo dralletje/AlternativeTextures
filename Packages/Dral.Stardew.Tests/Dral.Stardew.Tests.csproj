@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compares what we draw with what the game draws: creates live objects, lets the game's own code draw them, draws our
+    description of them, and compares the pixels. Uses the game's assemblies and assets as a library: no SMAPI, no
+    window, no save. Needs OpenGL, so it runs in a container with a virtual screen: run it with run.sh.
+  -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <EnablePreviewFeatures>true</EnablePreviewFeatures>
+    <GamePath>$(MSBuildThisFileDirectory)../../stardew_install_symlink</GamePath>
+    <!-- The game's MonoGame is a different build than the package our libraries compile against -->
+    <NoWarn>$(NoWarn);MSB3277;CA2252</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <Using Include="Xunit" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.0" />
+    <!-- Our libraries bring this along for compiling; here it has to be the one from the game -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.0.1641" ExcludeAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The game's own assemblies (the .NET ones in the same folder are left out), and the native ones MonoGame needs -->
+    <Reference
+      Include="$(GamePath)/Stardew Valley.dll;$(GamePath)/StardewValley.GameData.dll;$(GamePath)/MonoGame.Framework.dll;$(GamePath)/xTile.dll;$(GamePath)/BmFont.dll;$(GamePath)/Lidgren.Network.dll;$(GamePath)/Steamworks.NET.dll;$(GamePath)/GalaxyCSharp.dll;$(GamePath)/TextCopy.dll;$(GamePath)/SkiaSharp.dll;$(GamePath)/System.Data.HashFunction.Core.dll;$(GamePath)/System.Data.HashFunction.Interfaces.dll;$(GamePath)/System.Data.HashFunction.xxHash.dll"
+    />
+    <Content Include="$(GamePath)/libSDL2-2.0.so.0;$(GamePath)/libopenal.so.1;$(GamePath)/liblwjgl_lz4.so;$(GamePath)/libSkiaSharp.so" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Dral.Stardew/Dral.Stardew.csproj" />
+    <ProjectReference Include="../Dral.Stardew.Sprites/Dral.Stardew.Sprites.csproj" />
+    <ProjectReference Include="../Dral.Sprites/Dral.Sprites.csproj" />
+  </ItemGroup>
+</Project>
