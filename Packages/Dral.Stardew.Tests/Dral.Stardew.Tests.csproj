@@ -37,6 +37,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Dral.Stardew/Dral.Stardew.csproj" />
+    <ProjectReference Include="../Dral.Stardew.Drawing/Dral.Stardew.Drawing.csproj" />
     <ProjectReference Include="../Dral.Stardew.Sprites/Dral.Stardew.Sprites.csproj" />
     <ProjectReference Include="../Dral.Sprites/Dral.Sprites.csproj" />
   </ItemGroup>

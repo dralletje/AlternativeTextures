@@ -19,6 +19,8 @@ public interface IOtherModsCopyOfTheApi
     IReadOnlyList<ISkin> GetSkins(object thing);
     string? GetSkin(object thing);
     bool SetSkin(object thing, string? skinId);
+    ISkin? GetSkinById(string skinId);
+    string? GetKind(object thing);
 
     public interface ISkin
     {
@@ -27,6 +29,8 @@ public interface IOtherModsCopyOfTheApi
         string? Name { get; }
         IReadOnlyList<string> Keywords { get; }
         IReadOnlyList<Season> Seasons { get; }
+        Point SpriteSize { get; }
+        Microsoft.Xna.Framework.Graphics.Texture2D? GetTexture(Season season);
     }
 }
 
@@ -39,6 +43,8 @@ static class ApiTests
             new("Api: skin of an animal follows it as it grows up", GrowingUp),
             new("Api: building gets a skin, and its normal look with Default", Building),
             new("Api: says which seasons a skin is for", Seasons),
+            new("Api: wallpaper, floor and mailbox, as a WorldObject", NotObjects),
+            new("Api: find a skin by its id, with its texture", ById),
         ];
 
     public static IOtherModsCopyOfTheApi Api(TestContext ctx) =>
@@ -133,6 +139,49 @@ static class ApiTests
         api.SetSkin(cabin, null);
         cabin.skinId.Value = "Log Cabin";
         ctx.Equal("Default", api.GetSkin(cabin), "Skin of a log cabin");
+        yield break;
+    }
+
+    static IEnumerable<Wait> NotObjects(TestContext ctx)
+    {
+        var api = Api(ctx);
+        var home = Utility.getHomeOfFarmer(Game1.player);
+        WorldObject[] things =
+        [
+            new WorldObject.Wallpaper(home, home.appliedWallpaper.Keys.First()),
+            new WorldObject.Floor(home, home.appliedFloor.Keys.First()),
+            new WorldObject.Mailbox(Game1.getFarm()),
+        ];
+        foreach (var thing in things)
+        {
+            var original = api.GetSkin(thing);
+            ctx.Defer(() => api.SetSkin(thing, original));
+            var skin = api.GetSkins(thing)[0];
+            ctx.True(api.SetSkin(thing, skin.Id), $"{thing} takes a skin");
+            ctx.Equal(skin.Id, api.GetSkin(thing), $"Skin of {thing}");
+            ctx.True(api.SetSkin(thing, "Default"), $"{thing} takes Default");
+            ctx.Equal("Default", api.GetSkin(thing), $"Skin of {thing} after Default");
+        }
+        ctx.Equal("Decoration_Wallpaper", api.GetKind(things[0]), "Kind of wallpaper");
+
+        var chest = new Chest(true, "130");
+        ctx.Equal(api.GetKind(chest), api.GetKind(new WorldObject.Object(chest)), "Kind of a chest, as itself and as a WorldObject");
+        ctx.Null(api.GetKind(new HoeDirt()), "Kind of dirt without a crop");
+        yield break;
+    }
+
+    static IEnumerable<Wait> ById(TestContext ctx)
+    {
+        var api = Api(ctx);
+        var fence = api.GetSkins(new Fence(default, "322", false)).Where(x => x.PackId == ExamplePackId).ToList()[2];
+        var found = ctx.NotNull(api.GetSkinById(fence.Id), "The third wood fence");
+        ctx.Equal(fence.Id, found.Id, "Its id");
+        ctx.True(fence.Seasons.SequenceEqual(found.Seasons), "It has the same seasons");
+        var texture = ctx.NotNull(found.GetTexture(Season.Summer), "Its texture in summer");
+        ctx.True(ReferenceEquals(texture, fence.GetTexture(Season.Summer)), "It's the same texture each time");
+        ctx.True(found.SpriteSize.X > 0 && found.SpriteSize.X <= texture.Width && found.SpriteSize.Y <= texture.Height, $"Sprite size {found.SpriteSize} fits the texture");
+        ctx.Null(found.GetTexture(Season.Spring), "Its texture in spring");
+        ctx.Null(api.GetSkinById("Someone.Craftable_Chest_0"), "A skin that doesn't exist");
         yield break;
     }
 

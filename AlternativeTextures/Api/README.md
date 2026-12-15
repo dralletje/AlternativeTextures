@@ -28,4 +28,23 @@ public override void Entry(IModHelper helper)
 - `GetSkins` gives the skins for every season. In a season that isn't in a skin's `Seasons`, the thing has its normal look.
 - Skins are stored on the thing itself, so they're saved and shared with other players. Trees and buildings may keep their old look for other players until those reload them.
 - `GetSkin` is null when nothing was chosen yet. It's `"Default"` when someone chose the game's own look, so you can leave that alone.
-- Wallpaper, floors and the mailbox aren't in the API yet.
+
+## Wallpaper, floors and the mailbox
+
+These aren't objects in the game. Describe them with a `WorldObject`, from the `Dral.Stardew.dll` that comes with Alternative Textures:
+
+```csharp
+skins.SetSkin(new WorldObject.Wallpaper(house, roomId), skinId);
+skins.SetSkin(new WorldObject.Floor(house, roomId), skinId);
+skins.SetSkin(new WorldObject.Mailbox(Game1.getFarm()), skinId);
+
+/// Everything on a tile that could have a skin, for example where the player clicks
+foreach (var thing in new WorldTile(Game1.currentLocation, e.Cursor.Tile).GetWorldObjects())
+    if (skins.GetSkins(thing).Count > 0) …
+```
+
+Reference that dll in your project, but don't ship a copy of it, or the API won't recognize your `WorldObject`s:
+
+```xml
+<Reference Include="Dral.Stardew" HintPath="$(GameModsPath)/AlternativeTextures/Dral.Stardew.dll" Private="false" />
+```

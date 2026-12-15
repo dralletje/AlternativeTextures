@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 
 namespace AlternativeTextures;
@@ -10,16 +12,25 @@ public interface IAlternativeTexturesApi
     /// The skins from content packs that are for this thing, in any season: see ISkin.Seasons.
     ///
     /// `thing` is an Object (also furniture and fences), a TerrainFeature (also large ones, and HoeDirt for its crop), a
-    /// Building or a Character. It's an ArgumentException for anything else.
+    /// Building or a Character. Or a WorldObject from Dral.Stardew.dll, which can also be the wallpaper or floor of a room,
+    /// or the mailbox. It's an ArgumentException for anything else.
     IReadOnlyList<ISkin> GetSkins(object thing);
 
     /// The id of the skin it has, also when that isn't in GetSkins because its pack was removed.
-    /// "Default" when someone chose one of the game's own looks, and null when nothing was ever chosen.
+    /// "Default" when someone chose one of the game's own looks, and null when nothing was ever chosen. Rooms don't
+    /// remember whether their wallpaper and floor were chosen: they always have one, so it's "Default" for those.
     string? GetSkin(object thing);
 
     /// Give it a skin from GetSkins, "Default" for the game's own look, or null to forget what was chosen.
     /// False, and nothing changes, when it isn't a skin for this thing.
     bool SetSkin(object thing, string? skinId);
+
+    /// null when there's no such skin (anymore). This looks through all skins, so keep what you get.
+    ISkin? GetSkinById(string skinId);
+
+    /// What sort of thing it is, like "Craftable_Chest": things of the same kind have the same skins. Animals get another
+    /// one when they grow up. null for what never has skins, like dirt without a crop.
+    string? GetKind(object thing);
 
     public interface ISkin
     {
@@ -36,5 +47,11 @@ public interface IAlternativeTexturesApi
 
         /// In other seasons, the thing has its normal look
         IReadOnlyList<Season> Seasons { get; }
+
+        /// The size of one sprite in the texture, which often has more of them
+        Point SpriteSize { get; }
+
+        /// null in seasons it isn't for. It's the one that everything with this skin is drawn with, so don't change it.
+        Texture2D? GetTexture(Season season);
     }
 }

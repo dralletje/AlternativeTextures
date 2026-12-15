@@ -8,7 +8,7 @@ using StardewValley.Buildings;
 using StardewValley.GameData.WildTrees;
 using StardewValley.Locations;
 
-namespace Dral.Stardew;
+namespace Dral.Stardew.Drawing;
 
 /// The textures the game itself uses for things
 public static class DrawableWorldObject_GameSheet

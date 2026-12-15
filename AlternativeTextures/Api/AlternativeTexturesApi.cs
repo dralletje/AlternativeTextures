@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AlternativeTextures.Framework;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 using StardewValley.Buildings;
 using StardewValley.TerrainFeatures;
@@ -13,24 +15,43 @@ public class AlternativeTexturesApi : IAlternativeTexturesApi
 {
     const string Default = "Default";
 
-    public record Skin(string Id, string PackId, string? Name, IReadOnlyList<string> Keywords, IReadOnlyList<Season> Seasons)
-        : IAlternativeTexturesApi.ISkin;
+    /// One skin: its texture for every season it has one for
+    public class Skin : IAlternativeTexturesApi.ISkin
+    {
+        readonly Dictionary<Season, AlternativeTextureModel> textures;
+        readonly AlternativeTextureModel first;
+
+        internal Skin(IEnumerable<AlternativeTextureModel> textures)
+        {
+            this.textures = textures.ToDictionary(texture => texture.Season);
+            first = this.textures.Values.First();
+            Keywords = [.. this.textures.Values.SelectMany(texture => texture.Keywords).Distinct()];
+            Seasons = [.. this.textures.Keys.OrderBy(season => season)];
+        }
+
+        public string Id => first.LegacyIdWithVariant;
+        public string PackId => first.Owner;
+        public string? Name => first.DisplayName;
+        public IReadOnlyList<string> Keywords { get; }
+        public IReadOnlyList<Season> Seasons { get; }
+        public Point SpriteSize => new(first.TextureWidth, first.TextureHeight);
+
+        public Texture2D? GetTexture(Season season) => textures.GetValueOrNull(season)?.Texture;
+    }
 
     public IReadOnlyList<IAlternativeTexturesApi.ISkin> GetSkins(object thing) =>
         PaintableFor(thing) is { } paintable
             ?
-            [
-                .. TexturesFor(paintable)
-                    .GroupBy(texture => texture.UniqueIdentifierWithoutSeason)
-                    .Select(textures => new Skin(
-                        textures.Key.LegacyIdWithVariant,
-                        textures.Key.Owner,
-                        textures.First().DisplayName,
-                        [.. textures.SelectMany(texture => texture.Keywords).Distinct()],
-                        [.. textures.Select(texture => texture.Season).OrderBy(season => season)]
-                    )),
-            ]
+            [.. TexturesFor(paintable).GroupBy(texture => texture.UniqueIdentifierWithoutSeason).Select(textures => new Skin(textures))]
             : [];
+
+    public IAlternativeTexturesApi.ISkin? GetSkinById(string skinId) =>
+        AlternativeTextures.textureManager.GetAllTextures().Where(texture => texture.LegacyIdWithVariant == skinId).ToList() is { Count: > 0 } textures
+            ? new Skin(textures)
+            : null;
+
+    public string? GetKind(object thing) =>
+        PaintableFor(thing)?.ModelIdentifier is { } model ? $"{model.Type}_{model.String}" : null;
 
     public string? GetSkin(object thing) =>
         PaintableFor(thing) is { TextureIdentifier: { } texture } paintable
@@ -69,6 +90,7 @@ public class AlternativeTexturesApi : IAlternativeTexturesApi
     static IPaintable? PaintableFor(object thing) =>
         thing switch
         {
+            WorldObject worldObject => IPaintable.From(worldObject),
             StardewValley.Object placed => IPaintable.From(placed),
             TerrainFeature feature => IPaintable.From(feature),
             Building building => IPaintable.From(building),

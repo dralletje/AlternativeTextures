@@ -12,7 +12,7 @@ using StardewValley.GameData.WildTrees;
 using StardewValley.Locations;
 using StardewValley.Objects;
 
-namespace Dral.Stardew;
+namespace Dral.Stardew.Drawing;
 
 /// Describes live objects in the game as DrawableWorldObjects. Reads the game's data directly instead of through the
 /// objects where mods replace what those say, so this is always about the thing itself.

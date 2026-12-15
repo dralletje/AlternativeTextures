@@ -1,5 +1,6 @@
 using AlternativeTextures.Framework;
 using Dral.Sprites;
+using Dral.Stardew.Drawing;
 using Dral.Stardew.Sprites;
 using Microsoft.Xna.Framework;
 using StardewValley;

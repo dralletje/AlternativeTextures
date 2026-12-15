@@ -54,8 +54,8 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <!-- Everything is merged into AlternativeTextures.dll (RepackMod below), so only that one is deployed -->
-    <IgnoreModFilePatterns>^(?!AlternativeTextures\.(dll|pdb)$).*\.(dll|pdb)$</IgnoreModFilePatterns>
+    <!-- Everything else is merged into AlternativeTextures.dll (RepackMod below) -->
+    <IgnoreModFilePatterns>^(?!(AlternativeTextures|Dral\.Stardew)\.(dll|pdb)$).*\.(dll|pdb)$</IgnoreModFilePatterns>
   </PropertyGroup>
 
   <ItemGroup>
@@ -73,6 +73,7 @@
     <ProjectReference Include="..\Packages\Dral.Signals\Dral.Signals.csproj" />
     <ProjectReference Include="..\Packages\Dral.Layout\Dral.Layout.csproj" />
     <ProjectReference Include="..\Packages\Dral.Stardew\Dral.Stardew.csproj" />
+    <ProjectReference Include="..\Packages\Dral.Stardew.Drawing\Dral.Stardew.Drawing.csproj" />
     <ProjectReference Include="..\Packages\Dral.Stardew.Sprites\Dral.Stardew.Sprites.csproj" />
     <ProjectReference Include="..\Packages\Dral.Extensions\Dral.Extensions.csproj" />
   </ItemGroup>
@@ -108,7 +109,7 @@
     Merges every assembly the mod brings into AlternativeTextures.dll, as private (internal) copies: the mod's parts,
     the Dral packages, and the libraries we ship ourselves. Mods share one process, and SMAPI loads only one assembly
     per name, so a separate Dral.Layout.dll (say) could clash with another mod's version of it.
-    Not merged: what we share with the game and the other mods (Stardew Valley, MonoGame, SMAPI, Harmony, SkiaSharp
+    Not merged: Dral.Stardew, so other mods can give our API a WorldObject (it has to be the same type), and what we share with the game and the other mods (Stardew Valley, MonoGame, SMAPI, Harmony, SkiaSharp
     with its native library); those are references, never in this list. Newtonsoft.Json is merged on purpose: we only
     use it for our own parsing, so a private copy keeps us apart from global settings other mods might change.
     Before AfterBuild: that's where ModBuildConfig deploys the mod, and it must deploy the merged assembly.
@@ -126,7 +127,7 @@
       <InputAssemblies Include="$(TargetDir)Dral.Optics.dll" />
       <InputAssemblies Include="$(TargetDir)Dral.Signals.dll" />
       <InputAssemblies Include="$(TargetDir)Dral.Sprites.dll" />
-      <InputAssemblies Include="$(TargetDir)Dral.Stardew.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Stardew.Drawing.dll" />
       <InputAssemblies Include="$(TargetDir)Dral.Stardew.Sprites.dll" />
       <InputAssemblies Include="$(TargetDir)Newtonsoft.Json.dll" />
       <InputAssemblies Include="$(TargetDir)System.Collections.Immutable.dll" />

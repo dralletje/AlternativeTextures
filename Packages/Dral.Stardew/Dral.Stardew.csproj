@@ -3,8 +3,12 @@
     The Stardew Valley world as data: Tile and WorldTile, WorldObject (everything that can be on a tile: placed objects,
     terrain features, buildings, the mailbox, floors and wallpapers) and the lookups of what is on a tile.
     A library for mods: it builds against the game (stardew_install_symlink), and isn't a mod itself.
+
+    Alternative Textures ships this as its own dll, and its API takes WorldObjects. So mods built against it use this
+    copy: renaming or removing anything public here breaks them. It depends on nothing but the game, to stay small.
   -->
   <PropertyGroup>
+    <Version>1.0.0</Version>
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>enable</Nullable>
     <LangVersion>preview</LangVersion>
@@ -25,10 +29,5 @@
     <!-- WorldObject is a `closed` union: the attribute, and the compiler attributes it needs on net6 -->
     <PackageReference Include="PolySharp" Version="1.16.0" />
     <Compile Include="../Dral.Sprites/Source/Polyfills/*.cs" Link="Polyfills/%(Filename)%(Extension)" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="../Dral.Sprites/Dral.Sprites.csproj" />
-    <ProjectReference Include="../Dral.Stardew.Sprites/Dral.Stardew.Sprites.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Draws live objects in the game as they look: describes them as data (DrawableWorldObject, from
+    Dral.Stardew.Sprites) and finds the game's own textures for them.
+    A library for mods, merged into each mod that uses it, unlike Dral.Stardew.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <EnablePreviewFeatures>true</EnablePreviewFeatures>
+    <NoWarn>$(NoWarn);CA2252</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
+
+    <GamePath>$(MSBuildThisFileDirectory)../../stardew_install_symlink</GamePath>
+    <EnableModDeploy>false</EnableModDeploy>
+    <EnableModZip>false</EnableModZip>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PolySharp" Version="1.16.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Dral.Stardew/Dral.Stardew.csproj" />
+    <ProjectReference Include="../Dral.Sprites/Dral.Sprites.csproj" />
+    <ProjectReference Include="../Dral.Stardew.Sprites/Dral.Stardew.Sprites.csproj" />
+  </ItemGroup>
+</Project>
