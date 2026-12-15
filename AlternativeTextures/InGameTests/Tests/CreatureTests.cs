@@ -30,6 +30,7 @@ static class CreatureTests
             new("Creatures: villager shows its texture, and its normal look again once cleared", ctx => NpcBody(ctx, "Abigail", tile => CreateVillager())),
             new("Creatures: villager has the portrait of its texture, and its normal one again once cleared", Portrait),
             new("Creatures: villager has its texture and portrait in a cutscene too", Cutscene),
+            new("Creatures: villager has the beach clothes of its texture, and its texture in other clothes", Clothes),
             NpcTest("Toddler_Male_Light", tile => CreateChild(age: 3)),
             new("Creatures: child texture follows it from baby to toddler", ChildGrowingUp),
             new("Creatures: farm animal texture follows it from baby to adult", GrowingUp),
@@ -113,6 +114,40 @@ static class CreatureTests
         ctx.True(ReferenceEquals(normal, villager.Portrait), $"The normal portrait is back after clearing, got {villager.Portrait.Name}");
     }
 
+    static IEnumerable<Wait> Clothes(TestContext ctx)
+    {
+        /// Only on Ginger Island: anywhere else the game makes them change into their normal clothes
+        Game1.warpFarmer("IslandSouth", 17, 22, Game1.down);
+        yield return Wait.Until(() => Game1.currentLocation?.Name == "IslandSouth" && StardewModdingAPI.Context.IsPlayerFree, "the player to be on the island");
+        var villager = AddNpc(ctx, tile => CreateVillager());
+        var texture = Texture("Abigail");
+
+        /// The game changes their clothes whenever this changes
+        villager.shouldWearIslandAttire.Value = true;
+        villager.wearIslandAttire();
+        var (normal, normalPortrait) = (villager.Sprite.Texture, villager.Portrait);
+        Paint(villager, texture);
+        yield return Wait.Draws(60);
+        var beach = ctx.NotNull(texture.SpecialTextures?.Get("Beach"), "Beach clothes in the pack");
+        ctx.Equal(normal.Bounds.Size, beach.Bounds.Size, "Size of the sheet");
+        ctx.Equal(normalPortrait.Width, texture.SpecialPortraits!.Get("Beach")!.Width, "Width of the portraits");
+        ctx.Equal(beach.Name, villager.Sprite.Texture.Name, "At the beach");
+        ctx.Equal(texture.SpecialPortraits!.Get("Beach")!.Name, villager.Portrait.Name, "Portrait at the beach");
+
+        villager.shouldWearIslandAttire.Value = false;
+        villager.wearNormalClothes();
+        yield return Wait.Draws(5);
+        ctx.Equal(texture.Texture.Name, villager.Sprite.Texture.Name, "Back in normal clothes");
+        ctx.Equal(texture.Portrait!.Name, villager.Portrait.Name, "Portrait in normal clothes");
+
+        /// The pack doesn't have anything for winter
+        ctx.True(villager.TryLoadSprites("Characters/Abigail_Winter", out _), "Winter clothes");
+        ctx.True(villager.TryLoadPortraits("Portraits/Abigail_Winter", out _), "Winter portrait");
+        yield return Wait.Draws(5);
+        ctx.Equal(texture.Texture.Name, villager.Sprite.Texture.Name, "In winter");
+        ctx.Equal(texture.Portrait!.Name, villager.Portrait.Name, "Portrait in winter");
+    }
+
     static IEnumerable<Wait> Cutscene(TestContext ctx)
     {
         foreach (var wait in WarpToFarm())
@@ -123,24 +158,50 @@ static class CreatureTests
         Paint(villager, texture);
 
         var tile = Game1.player.TilePoint;
+        string Wearing(string suffix) => $"changeSprite Abigail {suffix}/changePortrait Abigail {suffix}";
         Game1.currentLocation.startEvent(
-            new Event($"none/{tile.X} {tile.Y}/farmer {tile.X} {tile.Y} 1 Abigail {tile.X + 2} {tile.Y} 3/skippable/pause 1000/speak Abigail \"It's raining!$h\"/pause 100/end")
+            new Event(
+                $"none/{tile.X} {tile.Y}/farmer {tile.X} {tile.Y} 1 Abigail {tile.X + 2} {tile.Y} 3/skippable/pause 1000/speak Abigail \"It's raining!$h\""
+                    + $"/{Wearing("Beach")}/pause 1000/speak Abigail \"Not anymore!$h\""
+                    + $"/{Wearing("Winter")}/pause 1000/speak Abigail \"Is that snow?\""
+                    + $"/pause 100/end"
+            )
         );
-        yield return Wait.Until(() => Game1.activeClickableMenu is DialogueBox, "Abigail to say something");
+
+        DialogueBox? previous = null;
+        IEnumerable<Wait> NextDialogue(string what)
+        {
+            for (var i = 0; i < 40 && ReferenceEquals(Game1.activeClickableMenu, previous) && previous is not null; i++)
+            {
+                previous.receiveLeftClick(0, 0);
+                yield return Wait.Ticks(15);
+            }
+            yield return Wait.Until(() => Game1.activeClickableMenu is DialogueBox box && !ReferenceEquals(box, previous), what);
+            previous = (DialogueBox)Game1.activeClickableMenu;
+            yield return Wait.Draws(90);
+        }
+
+        foreach (var wait in NextDialogue("Abigail to talk about rain"))
+            yield return wait;
         var actor = ctx.NotNull(Game1.CurrentEvent?.getActorByName("Abigail"), "Abigail in the cutscene");
         ctx.False(ReferenceEquals(villager, actor), "She's a copy");
-        yield return Wait.Draws(90);
         ctx.Equal(texture.Texture.Name, actor.Sprite.Texture.Name, "Her texture in the cutscene");
         ctx.Equal(texture.Portrait!.Name, actor.Portrait.Name, "Her portrait in the cutscene");
 
-        actor.spriteOverridden = true;
-        actor.Sprite.LoadTexture("Characters\\Abigail_Beach");
-        yield return Wait.Draws(5);
-        ctx.False(actor.Sprite.Texture.Name.Contains(VillagerPackId), "A sheet that the cutscene chose goes first");
+        foreach (var wait in NextDialogue("Abigail to talk at the beach"))
+            yield return wait;
+        ctx.Equal(texture.SpecialTextures!.Get("Beach")!.Name, actor.Sprite.Texture.Name, "The pack's version of what the cutscene chose");
+        ctx.Equal(texture.SpecialPortraits!.Get("Beach")!.Name, actor.Portrait.Name, "The pack's version of the portrait it chose");
+
+        foreach (var wait in NextDialogue("Abigail to talk about snow"))
+            yield return wait;
+        ctx.True(ReferenceEquals(Game1.content.Load<Microsoft.Xna.Framework.Graphics.Texture2D>("Characters\\Abigail_Winter"), actor.Sprite.Texture), $"What the cutscene chose, as the pack doesn't have it, got {actor.Sprite.Texture.Name}");
+        ctx.True(actor.Portrait.Name.EndsWith("Abigail_Winter"), $"The portrait it chose, got {actor.Portrait.Name}");
+
+        /// Clothes for the season instead of for the scene
         actor.spriteOverridden = false;
-        actor.Sprite.LoadTexture("Characters\\Abigail");
         yield return Wait.Draws(5);
-        ctx.Equal(texture.Texture.Name, actor.Sprite.Texture.Name, "Her texture after that");
+        ctx.Equal(texture.Texture.Name, actor.Sprite.Texture.Name, "In winter clothes in a cutscene");
 
         for (var i = 0; i < 40 && Game1.CurrentEvent is not null; i++)
         {

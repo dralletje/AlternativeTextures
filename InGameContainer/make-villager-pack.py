@@ -8,6 +8,8 @@ comes after that differs per villager (Abigail plays the flute there, for one); 
 Portraits are 64x64, two on a row. A conversation picks one by its number: 0 neutral, 1 happy ($h), 2 sad ($s), 3 is
 different for everyone ($u), 4 in love ($l), 5 angry ($a).
 
+texture_0_Beach.png and portrait_0_Beach.png are for when the game would use its own Abigail_Beach.
+
 Run it again after changing it: python3 -I InGameContainer/make-villager-pack.py
 """
 import json
@@ -21,6 +23,8 @@ PACK = os.path.join(ROOT, "Mods", "Examples", "[AT] Example Villager")
 
 # The size of the game's own sheet for Abigail
 WIDTH, HEIGHT = 64, 448
+# and for Abigail_Beach
+BEACH_HEIGHT = 160
 
 # Coat: normal, light, dark
 COATS = {
@@ -35,9 +39,9 @@ COLORS = {
     "h": (126, 78, 168),  # hair
     "Y": (250, 244, 220),  # buttons
     "B": (90, 70, 110),  # boots
-    # Only in the portraits
     "j": (86, 50, 124),  # dark hair
     "k": (164, 112, 204),  # light hair
+    # Only in the portraits
     "W": (255, 255, 255),
     "G": (64, 150, 110),  # iris
     "R": (236, 140, 128),  # cheeks
@@ -139,8 +143,44 @@ SIDE_STEP = """
 ...oooo..oooo...
 """
 
+# At the beach: a swimsuit in the color of the coat, and the hood is hair
+BEACH_BODY = """
+...oSSCSSCSSo...
+..oSSsCCCCsSSo..
+..oSsHCCCCcsSo..
+..oSsHCCCCcsSo..
+..oSsHCCCCcsSo..
+..oSsHCCCCcsSo..
+..oooHCCCCcooo..
+....oHCCCCco....
+....oSsccsSo....
+"""
+BEACH_BACK = BEACH_BODY.replace("HCCCCc", "CCCCCC")
+BEACH_SIDE = """
+....oSSCSSSo....
+....oHCCCCCo....
+....oHCSsCCo....
+....oHCSsCCo....
+....oHCSsCCo....
+....oHCSsCCo....
+....oCCSsCCo....
+....oCCCCCCo....
+....oSccccSo....
+"""
+HAIR = str.maketrans("HCc", "khj")
 
-def sprite(*parts, mirrored=False):
+
+def beach(part):
+    """The same part of her, dressed for the beach"""
+    if part == SIDE:
+        head = part.split()[:12]
+        return "\n".join(head).translate(HAIR) + BEACH_SIDE
+    if part in (FRONT_HEAD, BACK_HEAD):
+        return part.translate(HAIR)
+    return {FRONT_BODY: BEACH_BODY, BACK_BODY: BEACH_BACK}.get(part) or part.replace("B", "S")
+
+
+def draw_sprite(*parts, mirrored=False):
     """32 rows of 16 characters, standing on the bottom one"""
     rows = [row for part in parts for row in part.split()]
     assert all(len(row) == 16 for row in rows), rows
@@ -148,7 +188,10 @@ def sprite(*parts, mirrored=False):
     return [row[::-1] for row in rows] if mirrored else rows
 
 
-def sheet():
+def sheet(at_beach=False):
+    def sprite(*parts, mirrored=False):
+        return draw_sprite(*(map(beach, parts) if at_beach else parts), mirrored=mirrored)
+
     mirrored_step = "\n".join(row[::-1] for row in FRONT_STEP.split())
     down = sprite(FRONT_HEAD, FRONT_BODY, FRONT_LEGS)
     up = sprite(BACK_HEAD, BACK_BODY, FRONT_LEGS)
@@ -160,11 +203,11 @@ def sheet():
         [up, sprite(BACK_HEAD, BACK_BODY, FRONT_STEP), up, sprite(BACK_HEAD, BACK_BODY, mirrored_step)],
         [left, left_step, left, left_step],
     ]
-    standing = [[down] * 4] * (HEIGHT // 32 - len(walking))
+    standing = [[down] * 4] * ((BEACH_HEIGHT if at_beach else HEIGHT) // 32 - len(walking))
     return ["".join(sprite[y] for sprite in row) for row in walking + standing for y in range(32)]
 
 
-def portrait(expression):
+def portrait(expression, at_beach=False):
     """64 rows of 64 characters: the same raincoat, from closer by"""
     pixels = [["."] * 64 for _ in range(64)]
 
@@ -183,7 +226,7 @@ def portrait(expression):
         for px, py in points:
             pixels[py][px] = color
 
-    # Shoulders, with the buttons
+    # Shoulders, with the buttons or the straps of the swimsuit
     ellipse(32, 70, 28, 21, "o")
     ellipse(32, 70, 27, 20, "C")
     ellipse(32, 70, 27, 20, "c", lambda x, y: x > 50)
@@ -191,14 +234,25 @@ def portrait(expression):
     for y in range(56, 64):
         for x in range(30, 34):
             pixels[y][x] = "Y" if y % 5 < 3 else "c"
+    if at_beach:
+        skin = str.maketrans("HCcY", "SSsS")
+        pixels = [[color.translate(skin) for color in row] for row in pixels]
+        dots("C", *((x, y) for x in range(17, 21) for y in range(52, 64) if pixels[y][x] == "S"))
+        line("C", *((x, y) for x in range(17, 47) for y in range(61, 64)))
 
     # Hood
     ellipse(32, 29, 25, 27, "o")
     ellipse(32, 29, 24, 26, "C")
     ellipse(32, 29, 24, 26, "c", lambda x, y: (x - 24) ** 2 + (y - 24) ** 2 > 28**2)
     ellipse(27, 24, 17, 19, "H", lambda x, y: (x - 30) ** 2 + (y - 28) ** 2 > 20**2)
-    ellipse(32, 33, 19, 21, "c")
-    ellipse(32, 33, 18, 20, "o")
+    if at_beach:
+        for y in range(57):
+            for x in range(64):
+                if ((x + 0.5 - 32) / 24) ** 2 + ((y + 0.5 - 29) / 26) ** 2 <= 1:
+                    pixels[y][x] = pixels[y][x].translate(HAIR)
+    else:
+        ellipse(32, 33, 19, 21, "c")
+        ellipse(32, 33, 18, 20, "o")
 
     # Hair, and the face in it
     ellipse(32, 33, 17, 19, "h")
@@ -249,8 +303,8 @@ def portrait(expression):
 EXPRESSIONS = ["neutral", "happy", "sad", "surprised", "love", "angry"]
 
 
-def portraits():
-    drawn = [portrait(expression) for expression in EXPRESSIONS]
+def portraits(at_beach=False):
+    drawn = [portrait(expression, at_beach) for expression in EXPRESSIONS]
     return [left + right for i in range(0, len(drawn), 2) for left, right in zip(drawn[i], drawn[i + 1])]
 
 
@@ -303,6 +357,8 @@ def main():
         colors = {**COLORS, "C": coat, "H": light, "c": dark}
         write_png(os.path.join(folder, f"texture_{i}.png"), sheet(), colors)
         write_png(os.path.join(folder, f"portrait_{i}.png"), portraits(), colors)
+        write_png(os.path.join(folder, f"texture_{i}_Beach.png"), sheet(at_beach=True), colors)
+        write_png(os.path.join(folder, f"portrait_{i}_Beach.png"), portraits(at_beach=True), colors)
 
 
 if __name__ == "__main__":

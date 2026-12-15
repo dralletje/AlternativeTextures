@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using AlternativeTextures.Framework;
 using HarmonyLib;
@@ -29,14 +30,51 @@ internal class CreaturePatch : PatchTemplate
     }
 
     private static void ShowTexture(Character __instance) =>
-        CreatureSprite.Show(__instance.Sprite, IsInSpecialSheet(__instance) ? null : TextureFor(__instance));
+        CreatureSprite.Show(__instance.Sprite, TextureFor(__instance) is { } skin ? SheetFor(__instance, skin) : null);
 
     /// Conversations, shops and such all ask for the portrait here
     private static void PortraitPostfix(NPC __instance, ref Texture2D __result)
     {
-        if (!__instance.portraitOverridden && TextureFor(__instance)?.Portrait is { } portrait)
+        if (TextureFor(__instance) is not { } skin)
+            return;
+        var special = SuffixOf(__result?.Name, __instance) is { Length: > 0 } suffix ? skin.SpecialPortraits?.Get(suffix) : null;
+        if ((special ?? (__instance.portraitOverridden ? null : skin.Portrait)) is { } portrait)
             __result = portrait;
     }
+
+    /// Villagers have more sheets than one: for winter, the beach, their work, or just one cutscene. A skin can have its
+    /// own version of those. When it doesn't, clothes are still replaced by the skin, but what a cutscene chose isn't:
+    /// that has sprites for just that scene.
+    private static Texture2D? SheetFor(Character creature, AlternativeTextureModel skin)
+    {
+        if (creature is not NPC { IsVillager: true } villager)
+            return skin.Texture;
+
+        var sheet = villager.Sprite?.overrideTextureName ?? villager.Sprite?.textureName.Value;
+        var suffix = SuffixOf(sheet, villager);
+        if (suffix is { Length: > 0 } && skin.SpecialTextures?.Get(suffix) is { } special)
+            return special;
+        if (villager.spriteOverridden)
+            return null;
+        return !villager.EventActor || suffix is "" || IsClothes(sheet, villager) ? skin.Texture : null;
+    }
+
+    /// "Beach" for Characters/Abigail_Beach, "" for Characters/Abigail, null for something else entirely
+    private static string? SuffixOf(string? asset, NPC villager)
+    {
+        if (asset is null)
+            return null;
+        var sheet = asset[(asset.LastIndexOfAny(['/', '\\']) + 1)..];
+        var name = NPC.getTextureNameForCharacter(villager.Name);
+        if (!sheet.StartsWith(name, StringComparison.OrdinalIgnoreCase))
+            return null;
+        return sheet.Length == name.Length ? ""
+            : sheet[name.Length] == '_' ? sheet[(name.Length + 1)..]
+            : null;
+    }
+
+    private static bool IsClothes(string? sheet, NPC villager) =>
+        villager.GetData()?.Appearance?.Any(x => string.Equals(x.Sprite?.Replace('\\', '/'), sheet?.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)) is true;
 
     private static AlternativeTextureModel? TextureFor(Character creature)
     {
@@ -61,13 +99,4 @@ internal class CreaturePatch : PatchTemplate
     private sealed record Original(Character Creature);
 
     private static Original FindOriginal(NPC actor) => new(Game1.getCharacterFromName(actor.Name) ?? actor);
-
-    /// Cutscenes can give a villager another sheet for a while, with sprites for just that scene. Those aren't in the skin.
-    private static bool IsInSpecialSheet(Character creature) =>
-        creature is NPC { EventActor: true, IsVillager: true, Sprite.textureName.Value: { } sheet } actor
-        && !string.Equals(
-            sheet.Replace('/', '\\'),
-            $"Characters\\{NPC.getTextureNameForCharacter(actor.Name)}",
-            StringComparison.OrdinalIgnoreCase
-        );
 }

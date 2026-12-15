@@ -15,18 +15,18 @@ static class CreatureSprite
     private static readonly ConditionalWeakTable<AnimatedSprite, object?> Swapped = [];
 
     /// Cheap when nothing changed, so it can be called every update and draw. `null` is the game's own texture.
-    public static void Show(AnimatedSprite? sprite, AlternativeTextureModel? model)
+    public static void Show(AnimatedSprite? sprite, Texture2D? texture)
     {
         /// Reading `Texture` makes the game load its own texture first if it still has to: doing that later would
         /// overwrite ours.
         if (sprite?.Texture is not { } current)
             return;
 
-        if (model is not null)
+        if (texture is not null)
         {
-            if (ReferenceEquals(current, model.Texture))
+            if (ReferenceEquals(current, texture))
                 return;
-            sprite.spriteTexture = model.Texture;
+            sprite.spriteTexture = texture;
             sprite.UpdateSourceRect();
             Swapped.AddOrUpdate(sprite, null);
         }

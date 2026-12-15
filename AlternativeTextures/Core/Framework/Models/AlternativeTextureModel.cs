@@ -174,6 +174,10 @@ public partial record AlternativeTextureModel
     /// What they look like in conversations. Only for villagers, and optional.
     public ImageBytes? PortraitRaw;
 
+    /// Only for villagers: what they look like when the game gives them other clothes
+    public SpecialSheets? SpecialTextures;
+    public SpecialSheets? SpecialPortraits;
+
     public bool IgnoreBuildingColorMask; // Only usable by Type == "Building"
     public List<string> Keywords = [];
     public List<AnimationModel> Animation = [];
