@@ -89,7 +89,7 @@ internal class ToolPatch
     [HarmonyPriority(Priority.Last)]
     private static void CanBeTrashedPostfix(Item __instance, ref bool __result)
     {
-        if (ToolIds.IsPaintTool(__instance))
+        if (ToolIds.IsPaintTool(__instance) || ToolIds.IsRemovedTool(__instance))
         {
             __result = true;
         }

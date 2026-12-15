@@ -1,9 +1,11 @@
+using System.Linq;
 using AlternativeTextures;
 using Dral.Sprites;
 using Dral.Stardew.Drawing;
 using Dral.Stardew.Sprites;
 using Microsoft.Xna.Framework;
 using StardewValley;
+using StardewValley.Characters;
 
 namespace AlternativeTexturesPaintTools.UI;
 
@@ -39,9 +41,34 @@ static class Preview
 
                 DrawableWorldObject.Building building => building with { Skin = look.GameLook },
 
+                DrawableWorldObject.Creature creature => creature with { Texture = GameTexture(look, thing) ?? creature.Texture },
+
                 var drawable => drawable,
             },
         };
+
+    /// Of a creature with one of the game's own looks, when it has several
+    static string? GameTexture(Look look, WorldObject thing)
+    {
+        switch (thing)
+        {
+            case WorldObject.Creature(Pet pet):
+                return pet.GetPetData()?.Breeds?.FirstOrDefault(breed => breed.Id == look.GameLook)?.Texture;
+
+            /// The same choice as FarmAnimal.GetTexturePath, which is only about the skin it has
+            case WorldObject.Creature(FarmAnimal animal) when animal.GetAnimalData() is { } data:
+                var skin = data.Skins?.FirstOrDefault(skin => skin.Id == look.GameLook);
+                var texture = skin?.Texture ?? data.Texture;
+                if (animal.currentProduce.Value is null)
+                    texture = skin?.HarvestedTexture ?? data.HarvestedTexture ?? texture;
+                if (animal.isBaby())
+                    texture = skin?.BabyTexture ?? data.BabyTexture ?? texture;
+                return texture;
+
+            default:
+                return null;
+        }
+    }
 
     /// For the things whose sheets in packs are different from the game's
     static DrawableWorldObject WithSheetOf(DrawableWorldObject drawable, IAlternativeTexturesApi.ISkin skin) =>

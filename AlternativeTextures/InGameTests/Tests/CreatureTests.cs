@@ -6,12 +6,13 @@ using AlternativeTextures.Framework.Paintables;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
+using StardewValley.Characters;
 using StardewValley.Monsters;
 using static AlternativeTextures.InGameTests.TestHelpers;
 
 namespace AlternativeTextures.InGameTests.Tests;
 
-/// Farm animals and monsters drawn with textures from the example pack.
+/// Animals, pets, children and monsters drawn with textures from the example pack.
 static class CreatureTests
 {
     public static IEnumerable<InGameTest> Get() =>
@@ -22,6 +23,11 @@ static class CreatureTests
             MonsterTest("Bat", "flies, so drawn above all layers", tile => new Bat(tile)),
             MonsterTest("Ghost", "flies, so drawn above all layers", tile => new Ghost(tile)),
             new("Creatures: farm animal shows its texture, and its normal look again once cleared", FarmAnimal),
+            NpcTest("Cat", tile => new Pet((int)tile.X, (int)tile.Y, "0", "Cat")),
+            NpcTest("Dog", tile => new Pet((int)tile.X, (int)tile.Y, "0", "Dog")),
+            NpcTest("Horse", tile => new Horse(Guid.NewGuid(), (int)tile.X, (int)tile.Y)),
+            NpcTest("Toddler_Male_Light", tile => CreateChild(age: 3)),
+            new("Creatures: child texture follows it from baby to toddler", ChildGrowingUp),
             new("Creatures: farm animal texture follows it from baby to adult", GrowingUp),
             new("Creatures: sheep texture follows it being sheared", Shearing),
             new("Creatures: farm animal looks normal when the pack has no texture for its age", NoTextureForAge),
@@ -44,6 +50,52 @@ static class CreatureTests
 
         foreach (var wait in ShowsAndClears(ctx, monster, TextureType.Character.WithName(name)))
             yield return wait;
+    }
+
+    static InGameTest NpcTest(string name, Func<Vector2, NPC> create) =>
+        new($"Creatures: {name} shows its texture, and its normal look again once cleared", ctx => NpcBody(ctx, name, create));
+
+    static IEnumerable<Wait> NpcBody(TestContext ctx, string name, Func<Vector2, NPC> create)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var npc = AddNpc(ctx, create);
+        foreach (var wait in ShowsAndClears(ctx, npc, TextureType.Character.WithName(name)))
+            yield return wait;
+    }
+
+    static NPC AddNpc(TestContext ctx, Func<Vector2, NPC> create)
+    {
+        var location = Game1.currentLocation;
+        var tile = FindFreeTile(ctx, location, Game1.player.Tile + new Vector2(3, 2));
+        var npc = create(tile);
+        npc.currentLocation = location;
+        npc.Position = tile * 64f;
+        location.characters.Add(npc);
+        ctx.Defer(() => location.characters.Remove(npc));
+        return npc;
+    }
+
+    static Child CreateChild(int age)
+    {
+        var child = new Child("Test", isMale: true, isDarkSkinned: false, Game1.player) { Age = age };
+        child.reloadSprite();
+        return child;
+    }
+
+    static IEnumerable<Wait> ChildGrowingUp(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var child = (Child)AddNpc(ctx, tile => CreateChild(age: 0));
+        Paint(child, Texture("Baby_Light"));
+        yield return Wait.Draws(3);
+        ctx.Equal(Texture("Baby_Light").Texture.Name, child.Sprite.Texture.Name, "Texture of the baby");
+
+        child.Age = 3;
+        child.reloadSprite();
+        yield return Wait.Draws(3);
+        ctx.Equal(Texture("Toddler_Male_Light").Texture.Name, child.Sprite.Texture.Name, "Texture of the toddler");
     }
 
     static IEnumerable<Wait> FarmAnimal(TestContext ctx)

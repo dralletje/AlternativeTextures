@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 using StardewValley.Buildings;
+using StardewValley.Characters;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using AlternativeTextures.InGameTests;
@@ -45,6 +46,9 @@ static class PreviewTests
             new("Preview: fish pond shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, CreateBuilding("Fish Pond"))),
             new("Preview: shipping bin shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, CreateBuilding("Shipping Bin"))),
             new("Preview: stable shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, CreateBuilding("Stable"))),
+            new("Preview: calf shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, () => CreateAnimal("Brown Cow"))),
+            new("Preview: cat shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, () => new Pet(0, 0, "0", "Cat"))),
+            new("Preview: horse shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, () => new Horse(Guid.NewGuid(), 0, 0))),
             new("Preview: mailbox shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, (_, _) => new WorldObject.Mailbox(Game1.getFarm()))),
         ];
 
@@ -110,6 +114,9 @@ static class PreviewTests
                 return new WorldObject.Object(placed);
             }
         );
+
+    static IEnumerable<Wait> Preview(TestContext ctx, Func<Character> create) =>
+        Preview(ctx, (_, _) => new WorldObject.Creature(PlaceCreature(ctx, create())));
 
     static IEnumerable<Wait> Preview(TestContext ctx, Building building) =>
         Preview(

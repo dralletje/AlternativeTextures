@@ -80,6 +80,29 @@ static partial class TestHelpers
         return obj;
     }
 
+    /// Put a creature near the player, removed again when the test ends.
+    public static T PlaceCreature<T>(TestContext ctx, T creature)
+        where T : Character
+    {
+        var location = Game1.currentLocation;
+        creature.currentLocation = location;
+        creature.Position = FindFreeTile(ctx, location, Game1.player.Tile + new Vector2(3, 2)) * Game1.tileSize;
+        switch (creature)
+        {
+            case FarmAnimal animal:
+                location.animals.Add(animal.myID.Value, animal);
+                ctx.Defer(() => location.animals.Remove(animal.myID.Value));
+                break;
+            case NPC npc:
+                location.characters.Add(npc);
+                ctx.Defer(() => location.characters.Remove(npc));
+                break;
+        }
+        return creature;
+    }
+
+    public static FarmAnimal CreateAnimal(string type) => new(type, Game1.Multiplayer.getNewID(), Game1.player.UniqueMultiplayerID);
+
     /// Temporarily change a game option; restored when the test ends.
     public static void SetOption<T>(TestContext ctx, Func<T> get, Action<T> set, T value)
     {

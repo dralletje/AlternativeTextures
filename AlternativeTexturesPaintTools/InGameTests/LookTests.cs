@@ -5,6 +5,7 @@ using AlternativeTextures.InGameTests;
 using AlternativeTexturesPaintTools.Tools;
 using Microsoft.Xna.Framework;
 using StardewValley;
+using StardewValley.Characters;
 using StardewValley.Objects;
 using StardewValley.Tools;
 using static AlternativeTextures.InGameTests.TestHelpers;
@@ -19,6 +20,10 @@ static class LookTests
             new("Looks: cabin takes a skin, the game's own skins, and its normal look", Cabin),
             new("Looks: wallpaper and floor take a skin, and the game's own by number", Room),
             new("Looks: mailbox offers its normal look", Mailbox),
+            new("Looks: cat takes a skin, and every breed", Cat),
+            new("Looks: chicken takes a skin, and its normal look", Chicken),
+            new("Scissors: find the creature that's pointed at, also next to another", FindCreature),
+            new("Tools: the removed ones can be thrown away", RemovedTools),
             new("Brush: copies a look and paints it on the same kind of thing only", CopyAndPaint),
             new("Brush: copies the game's own skin of a building", CopyGameLook),
             new("Brush: filled by an older version still works", OldBrush),
@@ -78,6 +83,61 @@ static class LookTests
         ctx.Defer(() => mailbox.Apply(original));
         ctx.True(mailbox.LookOptions.First().Look.IsOfGame, "The first option is the normal look");
         TakesEachLook(ctx, mailbox, 2);
+        yield break;
+    }
+
+    static IEnumerable<Wait> Cat(TestContext ctx)
+    {
+        var cat = new Pet(0, 0, "1", "Cat");
+        var thing = new WorldObject.Creature(cat);
+        ctx.Equal(Look.OfGame("1"), thing.CurrentLook, "Look of a new cat");
+        var breeds = cat.GetPetData().Breeds;
+        TakesEachLook(ctx, thing, breeds.Count + 2);
+
+        /// The pictures show the breed they're for, not the one the cat has
+        var pictures = breeds.Select(breed => DrawnWith(thing, Look.OfGame(breed.Id))).ToList();
+        ctx.Equal(breeds.Count, pictures.Distinct().Count(), "Different pictures");
+
+        thing.Apply(Look.OfGame("2"));
+        ctx.Equal("2", cat.whichBreed.Value, "The cat's breed");
+        yield break;
+    }
+
+    static Microsoft.Xna.Framework.Graphics.Texture2D DrawnWith(WorldObject thing, Look look) =>
+        ((Dral.Sprites.Sprite)UI.Preview.PreviewOn(thing.LookOptions.First(option => option.Look == look), thing)!)
+            .Parts.Select(part => part.Drawable)
+            .OfType<Dral.Sprites.TextureSprite>()
+            .First()
+            .Texture;
+
+    static IEnumerable<Wait> Chicken(TestContext ctx)
+    {
+        TakesEachLook(ctx, new WorldObject.Creature(CreateAnimal("White Chicken")), 3);
+        yield break;
+    }
+
+    static IEnumerable<Wait> FindCreature(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var (chicken, horse) = (PlaceCreature(ctx, CreateAnimal("White Chicken")), PlaceCreature(ctx, new Horse(System.Guid.NewGuid(), 0, 0)));
+        horse.Position = chicken.Position + new Vector2(Game1.tileSize, 0);
+        var location = Game1.currentLocation;
+
+        ctx.Equal<Character?>(chicken, ScissorsTool.CreatureAt(location, chicken.GetCursorPetBoundingBox().Center), "Pointing at the chicken");
+        ctx.Equal<Character?>(horse, ScissorsTool.CreatureAt(location, horse.GetBoundingBox().Center), "Pointing at the horse");
+        ctx.Null(ScissorsTool.CreatureAt(location, (chicken.Position + new Vector2(0, 5 * Game1.tileSize)).ToPoint()), "Pointing at neither");
+    }
+
+    static IEnumerable<Wait> RemovedTools(TestContext ctx)
+    {
+        foreach (var id in new[] { "SprayCan", "Catalogue" })
+        {
+            /// As they come out of a save
+            var tool = new GenericTool { ItemId = $"PeacefulEnd.AlternativeTextures_{id}" };
+            ctx.True(tool.canBeTrashed(), $"{id} can be thrown away");
+            ctx.Null(ItemRegistry.GetData(tool.QualifiedItemId), $"Data of {id}");
+        }
         yield break;
     }
 

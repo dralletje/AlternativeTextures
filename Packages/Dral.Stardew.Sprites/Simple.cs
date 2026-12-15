@@ -35,6 +35,16 @@ public closed partial record DrawableWorldObject
         public override IEnumerable<SheetPart> Parts(Point sheetSize) => [new(new(0, 0, 16, 48), Vector2.Zero)];
     }
 
+    /// An animal, pet, horse, monster or person, standing still and facing down. `Texture` is the name of the game's
+    /// texture for it.
+    public sealed record Creature(string Texture) : DrawableWorldObject
+    {
+        public Point SpriteSize { get; init; } = new(16, 32);
+
+        public override IEnumerable<SheetPart> Parts(Point sheetSize) =>
+            [new(new(0, 0, SpriteSize.X, SpriteSize.Y), new(0, 16 - SpriteSize.Y))];
+    }
+
     /// The floor of a room, not to be confused with `Flooring`. `Index` is which one in the game's own sheet.
     public sealed record RoomFloor(int Index) : DrawableWorldObject
     {

@@ -16,8 +16,6 @@ namespace AlternativeTextures.PatchDrawMod.Patches;
 
 internal class PatchTemplate()
 {
-    internal static string GetCharacterName(Character character) => ModelIdentifier.From(character).String;
-
     internal static string GetBuildingName(Building building)
     {
         // Tractor mod compatibility: -794739 is the ID used by Tractor Mod for determining if a Stable is really a garage
@@ -31,97 +29,6 @@ internal class PatchTemplate()
         }
 
         return building.buildingType.Value;
-    }
-
-    internal static Object GetObjectAt(GameLocation location, int x, int y)
-    {
-        // If object is furniture and currently has something on top of it, check that instead
-        foreach (var furniture in location.furniture.Where(c => c.heldObject.Value != null))
-        {
-            if (furniture.boundingBox.Value.Contains(x, y))
-            {
-                return furniture.heldObject.Value;
-            }
-        }
-
-        // Prioritize checking non-rug furniture first
-        foreach (var furniture in location.furniture.Where(c => c.furniture_type.Value != Furniture.rug))
-        {
-            if (furniture.boundingBox.Value.Contains(x, y))
-            {
-                return furniture;
-            }
-        }
-
-        // Replicating GameLocation.getObjectAt, but doing objects before rugs
-        // Doing this so the object on top of rugs are given instead of the latter
-        var tile = new Vector2(x / 64, y / 64);
-        return location.objects.ContainsKey(tile) ? location.objects[tile] : location.getObjectAt(x, y);
-    }
-
-    internal static Building? GetBuildingAt(GameLocation location, int x, int y)
-    {
-        var tile = new Vector2(x / 64, y / 64);
-        return location.buildings.FirstOrDefault(b => b.occupiesTile(tile)) is Building building && building != null
-            ? building
-            : null;
-    }
-
-    internal static Character GetCharacterAt(GameLocation location, int x, int y)
-    {
-        var tileLocation = new Vector2(x / 64, y / 64);
-        var rectangle = new Rectangle(x, y, 64, 64);
-        if (location.IsBuildableLocation())
-        {
-            foreach (var animal in location.animals.Values)
-            {
-                if (animal.GetBoundingBox().Intersects(rectangle))
-                {
-                    return animal;
-                }
-            }
-        }
-        if (location is AnimalHouse animalHouse)
-        {
-            foreach (var animal in animalHouse.animals.Values)
-            {
-                if (animal.GetBoundingBox().Intersects(rectangle))
-                {
-                    return animal;
-                }
-            }
-        }
-
-        foreach (var specialCharacter in location.characters.Where(c => c is Horse or Pet))
-        {
-            if (specialCharacter is Horse horse && horse.GetBoundingBox().Intersects(rectangle))
-            {
-                return horse;
-            }
-
-            if (specialCharacter is Pet pet && pet.GetBoundingBox().Intersects(rectangle))
-            {
-                return pet;
-            }
-        }
-
-        return location.isCharacterAtTile(tileLocation);
-    }
-
-    internal static bool HasCachedTextureName<T>(T type, bool probe = false)
-    {
-        if (type is Object obj && obj.modData.ContainsKey("AlternativeTextureNameCached"))
-        {
-            if (!probe)
-            {
-                obj.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME] = obj.modData["AlternativeTextureNameCached"];
-                obj.modData.Remove("AlternativeTextureNameCached");
-            }
-
-            return true;
-        }
-
-        return false;
     }
 
     /// Parsed `(name, variation)` modData pairs, including failures (null), so draw prefixes

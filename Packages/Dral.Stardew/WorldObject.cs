@@ -20,6 +20,9 @@ closed public record WorldObject
     public record Floor(DecoratableLocation Location, string RoomId) : WorldObject;
 
     public record Wallpaper(DecoratableLocation Location, string RoomId) : WorldObject;
+
+    /// An animal, pet, horse, monster or person. They walk around, so they're never in what's on a tile.
+    public record Creature(Character creature) : WorldObject;
 }
 
 public static class WorldObjectExtensions

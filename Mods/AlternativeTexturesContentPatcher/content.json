@@ -80,46 +80,6 @@
       }
     },
 
-    /// Spray Can
-    {
-      "Action": "Load",
-      "Target": "Mods/{{ModId}}/SprayCan",
-      "FromFile": "Assets/SprayCan.png"
-    },
-    {
-      "Action": "EditData",
-      "Target": "Data/Tools",
-      "Entries": {
-        "PeacefulEnd.AlternativeTextures_SprayCan": {
-          "ClassName": "GenericTool",
-          "Name": "SprayCan",
-          "DisplayName": "{{i18n:tools.name.spray_can}}",
-          "Description": "{{i18n:tools.description.spray_can}}",
-          "Texture": "Mods/{{ModId}}/SprayCan"
-        }
-      }
-    },
-
-    /// Scissors
-    {
-      "Action": "Load",
-      "Target": "Mods/{{ModId}}/Catalogue",
-      "FromFile": "Assets/Catalogue.png"
-    },
-    {
-      "Action": "EditData",
-      "Target": "Data/Tools",
-      "Entries": {
-        "PeacefulEnd.AlternativeTextures_Catalogue": {
-          "ClassName": "GenericTool",
-          "Name": "Catalogue",
-          "DisplayName": "{{i18n:tools.name.catalogue}}",
-          "Description": "{{i18n:tools.description.catalogue}}",
-          "Texture": "Mods/{{ModId}}/Catalogue"
-        }
-      }
-    },
-
     /// Paint Pail
     {
       "Action": "Load",
@@ -153,16 +113,6 @@
         "(T)PeacefulEnd.AlternativeTextures_PaintBrush": {
           "Id": "(T)PeacefulEnd.AlternativeTextures_PaintBrush",
           "ItemId": "(T)PeacefulEnd.AlternativeTextures_PaintBrush",
-          "Price": 500
-        },
-        "(T)PeacefulEnd.AlternativeTextures_SprayCan": {
-          "Id": "(T)PeacefulEnd.AlternativeTextures_SprayCan",
-          "ItemId": "(T)PeacefulEnd.AlternativeTextures_SprayCan",
-          "Price": 500
-        },
-        "(T)PeacefulEnd.AlternativeTextures_Catalogue": {
-          "Id": "(T)PeacefulEnd.AlternativeTextures_Catalogue",
-          "ItemId": "(T)PeacefulEnd.AlternativeTextures_Catalogue",
           "Price": 500
         },
         "(F){{ModId}}_PaintPail": {

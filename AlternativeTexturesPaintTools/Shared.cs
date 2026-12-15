@@ -13,21 +13,17 @@ static class ToolIds
 
     internal const string TOOL_ID_PAINT_BUCKET = "(T)PeacefulEnd.AlternativeTextures_PaintBucket";
     internal const string TOOL_ID_SCISSORS = "(T)PeacefulEnd.AlternativeTextures_Scissors";
-    internal const string TOOL_ID_SPRAY_CAN = "(T)PeacefulEnd.AlternativeTextures_SprayCan";
-    internal const string TOOL_ID_CATALOGUE = "(T)PeacefulEnd.AlternativeTextures_Catalogue";
-
-    internal const string SPRAY_CAN_FLAG = "AlternativeTextures.SprayCanFlag";
-    internal const string SPRAY_CAN_RADIUS = "AlternativeTextures.SprayCanRadius";
-    internal const string ENABLED_SPRAY_CAN_TEXTURES = "Stardew.Default";
 
     public static bool IsPaintTool(Item? item) =>
         item?.QualifiedItemId
             is TOOL_ID_PAINT_BUCKET
                 or TOOL_ID_SCISSORS
                 or PAINT_BRUSH_FILLED_ID
-                or PAINT_BRUSH_EMPTY_ID
-                or TOOL_ID_SPRAY_CAN
-                or TOOL_ID_CATALOGUE;
+                or PAINT_BRUSH_EMPTY_ID;
+
+    /// Tools that were for sale once, but never did anything. People can still have them.
+    public static bool IsRemovedTool(Item? item) =>
+        item?.QualifiedItemId is "(T)PeacefulEnd.AlternativeTextures_SprayCan" or "(T)PeacefulEnd.AlternativeTextures_Catalogue";
 }
 
 /// Set up by ModEntry

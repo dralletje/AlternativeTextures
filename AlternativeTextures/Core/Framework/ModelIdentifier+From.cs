@@ -35,6 +35,7 @@ public static class ModelIdentifier_From
                 WorldObject.Floor decoration => ModelIdentifier.Floor,
                 WorldObject.Wallpaper decoration => ModelIdentifier.Wallpaper,
                 WorldObject.Mailbox => ModelIdentifier.Mailbox,
+                WorldObject.Creature(var creature) => From(creature),
                 /// TODO There was an exception to make the Tractor mod work too, lets test if that exception is still necessary
                 WorldObject.Building({ buildingType.Value: "Farmhouse" }) => TextureType.Building.WithName(
                     $"Farmhouse_{Game1.MasterPlayer.HouseUpgradeLevel}"

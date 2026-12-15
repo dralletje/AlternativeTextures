@@ -7,7 +7,7 @@ using StardewValley;
 
 namespace AlternativeTexturesPaintTools;
 
-/// The tools a player chooses skins with (the paint bucket and brushes) and their menus
+/// The tools a player chooses skins with (the paint bucket, scissors and brushes) and their menus
 public sealed class ModEntry : StardewModdingAPI.Mod
 {
     public override void Entry(IModHelper helper)
@@ -56,5 +56,6 @@ public sealed class ModEntry : StardewModdingAPI.Mod
         customTools.Register(ToolIds.PAINT_BRUSH_EMPTY_ID, tool => new PaintBrushEmptyTool());
         customTools.Register(ToolIds.PAINT_BRUSH_FILLED_ID, tool => new PaintBrushFilledTool(Helper, tool));
         customTools.Register(ToolIds.TOOL_ID_PAINT_BUCKET, tool => new PaintBucketTool(Helper));
+        customTools.Register(ToolIds.TOOL_ID_SCISSORS, tool => new ScissorsTool(Helper));
     }
 }

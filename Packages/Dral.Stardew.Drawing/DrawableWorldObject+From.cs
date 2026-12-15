@@ -38,8 +38,14 @@ public static class DrawableWorldObject_From
                 WorldObject.Object(var placed) => From(placed),
                 WorldObject.Building(var building) => From(building),
                 WorldObject.Mailbox => new DrawableWorldObject.Mailbox(),
+                WorldObject.Creature(var creature) => From(creature),
                 _ => null,
             };
+
+        public static DrawableWorldObject.Creature? From(Character creature) =>
+            creature.Sprite is { } sprite && (sprite.overrideTextureName ?? sprite.textureName.Value) is { } texture
+                ? new(texture) { SpriteSize = new(sprite.SpriteWidth, sprite.SpriteHeight) }
+                : null;
 
         public static DrawableWorldObject.Tree? From(StardewValley.TerrainFeatures.Tree tree) =>
             StardewValley.TerrainFeatures.Tree.TryGetData(tree.treeType.Value, out var data)

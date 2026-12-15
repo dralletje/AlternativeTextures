@@ -63,6 +63,8 @@ public static class DrawableWorldObject_GameSheet
 
                 DrawableWorldObject.Mailbox => new(Game1.content.Load<Texture2D>("Buildings\\Mailbox")),
 
+                DrawableWorldObject.Creature creature => new(Game1.content.Load<Texture2D>(creature.Texture)),
+
                 DrawableWorldObject.Wallpaper wallpaper => new(
                     Game1.content.Load<Texture2D>("Maps\\walls_and_floors"),
                     new(wallpaper.Index % 16 * 16, wallpaper.Index / 16 * 48)

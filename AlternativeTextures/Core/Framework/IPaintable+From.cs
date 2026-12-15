@@ -26,7 +26,11 @@ public static class IPaintable_From
             new PaintableBuilding(building) { ModelIdentifier = ModelIdentifier.From(building) };
 
         public static IPaintable From(Character character) =>
-            new PaintableFromModData(character.modData) { ModelIdentifier = ModelIdentifier.From(character) };
+            new PaintableFromModData(character.modData)
+            {
+                ModelIdentifier = ModelIdentifier.From(character),
+                FollowsModel = character is not StardewValley.Monsters.Monster,
+            };
 
         public static IPaintable? From(WorldObject worldObject) =>
             worldObject switch
@@ -43,6 +47,7 @@ public static class IPaintable_From
                 ),
                 WorldObject.Mailbox(var farm) => new MailboxPaintable(farm),
                 WorldObject.Building(var building) => From(building),
+                WorldObject.Creature(var creature) => From(creature),
             };
     }
 }

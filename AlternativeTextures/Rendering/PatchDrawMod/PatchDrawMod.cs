@@ -68,11 +68,7 @@ class PatchDrawMod(IModHelper Helper, IMonitor Monitor, IManifest ModManifest)
         ApplyPatch(nameof(WoodChipperPatch), () => new WoodChipperPatch(Helper).Apply(harmony));
 
         // Start of entity patches
-        ApplyPatch(nameof(CharacterPatch), () => new CharacterPatch(Helper).Apply(harmony));
-        ApplyPatch(nameof(FarmAnimalPatch), () => new FarmAnimalPatch(Helper).Apply(harmony));
-        ApplyPatch(nameof(HorsePatch), () => new HorsePatch(Helper).Apply(harmony));
-        ApplyPatch(nameof(PetPatch), () => new PetPatch(Helper).Apply(harmony));
-        ApplyPatch(nameof(MonsterPatch), () => new MonsterPatch(Helper).Apply(harmony));
+        ApplyPatch(nameof(CreaturePatch), () => new CreaturePatch().Apply(harmony));
 
         // Start of building patches
         ApplyPatch(nameof(BuildingPatch), () => new BuildingPatch(Helper).Apply(harmony));

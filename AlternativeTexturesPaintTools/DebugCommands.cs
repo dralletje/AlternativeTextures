@@ -35,14 +35,6 @@ class DebugCommands(IModHelper Helper)
                         ItemRegistry.Create<GenericTool>(ToolIds.PAINT_BRUSH_EMPTY_ID),
                         new ItemStockInformation(0, 1)
                     },
-                    {
-                        ItemRegistry.Create<GenericTool>(ToolIds.TOOL_ID_SPRAY_CAN),
-                        new ItemStockInformation(0, 1)
-                    },
-                    {
-                        ItemRegistry.Create<GenericTool>(ToolIds.TOOL_ID_CATALOGUE),
-                        new ItemStockInformation(0, 1)
-                    },
                     { ItemRegistry.Create<GenericTool>(ToolIds.PAINTPAIL), new ItemStockInformation(0, 1) },
                 };
                 Game1.activeClickableMenu = new ShopMenu("Alternative Textures Debug", items);

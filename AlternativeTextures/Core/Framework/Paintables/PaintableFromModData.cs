@@ -11,8 +11,18 @@ record PaintableFromModData(ModDataDictionary modData) : IPaintable
     /// previous crop then doesn't count.
     public bool OnlyForThisModel { get; init; } = false;
 
+    /// For creatures that grow up: they keep the name of what they were when they got their texture, but show the one
+    /// for what they are now.
+    public bool FollowsModel { get; init; } = false;
+
     public TextureIdentifierWithoutSeason? TextureIdentifier =>
-        Stored is { } stored && OnlyForThisModel && stored.ForModel != ModelIdentifier ? null : Stored;
+        Stored switch
+        {
+            { } stored when stored.ForModel == ModelIdentifier => stored,
+            { } stored when FollowsModel => stored with { ForModel = ModelIdentifier },
+            { } when OnlyForThisModel => null,
+            var stored => stored,
+        };
 
     TextureIdentifierWithoutSeason? Stored =>
         (

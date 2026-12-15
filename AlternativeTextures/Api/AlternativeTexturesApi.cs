@@ -54,16 +54,8 @@ public class AlternativeTexturesApi : IAlternativeTexturesApi
         PaintableFor(thing)?.ModelIdentifier is { } model ? $"{model.Type}_{model.String}" : null;
 
     public string? GetSkin(object thing) =>
-        PaintableFor(thing) is { TextureIdentifier: { } texture } paintable
-            ? texture switch
-            {
-                { IsDefault: true } => Default,
-
-                /// Animals keep the name of what they were when they got it, but show the texture for what they are now
-                _ when thing is FarmAnimal => (texture with { ForModel = paintable.ModelIdentifier }).LegacyIdWithVariant,
-
-                _ => texture.LegacyIdWithVariant,
-            }
+        PaintableFor(thing) is { TextureIdentifier: { } texture }
+            ? texture.IsDefault ? Default : texture.LegacyIdWithVariant
             : null;
 
     public bool SetSkin(object thing, string? skinId)

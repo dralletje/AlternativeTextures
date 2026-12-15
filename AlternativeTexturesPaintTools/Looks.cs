@@ -2,13 +2,14 @@ using System.Collections.Generic;
 using System.Linq;
 using AlternativeTextures;
 using StardewValley;
+using StardewValley.Characters;
 using StardewValley.Internal;
 using StardewValley.Objects;
 
 namespace AlternativeTexturesPaintTools;
 
 /// What a thing looks like: a skin from a pack, or one of the game's own looks. The game has several of those for
-/// buildings ("Log Cabin"), wallpaper and floors. The API calls all of them "Default", GameLook says which one it is.
+/// buildings ("Log Cabin"), wallpaper, floors, pets (their breeds) and some animals. The API calls all of them "Default", GameLook says which one it is.
 record Look(string SkinId, string? GameLook = null)
 {
     public const string Default = "Default";
@@ -37,6 +38,8 @@ static class Looks
             thing switch
             {
                 WorldObject.Building(var building) => building.skinId.Value is { Length: > 0 } skin ? skin : null,
+                WorldObject.Creature(Pet pet) => pet.whichBreed.Value,
+                WorldObject.Creature(FarmAnimal animal) => animal.skinID.Value is { Length: > 0 } skin ? skin : null,
                 WorldObject.Wallpaper(var location, var room) => location.GetWallpaper(room)?.Variant.ToString(),
                 WorldObject.Floor(var location, var room) => location.GetFloor(room)?.Variant.ToString(),
                 _ => null,
@@ -51,6 +54,12 @@ static class Looks
             {
                 case WorldObject.Building(var building):
                     building.skinId.Value = look.GameLook;
+                    break;
+                case WorldObject.Creature(Pet pet) when look.GameLook is { } breed:
+                    pet.whichBreed.Value = breed;
+                    break;
+                case WorldObject.Creature(FarmAnimal animal):
+                    animal.skinID.Value = look.GameLook;
                     break;
                 case WorldObject.Wallpaper(var location, var room):
                     location.SetWallpaper(look.GameLook ?? "0", room);
@@ -82,6 +91,13 @@ static class Looks
                 [
                     new(Look.OfGame(), "Default"),
                     .. building.GetData()?.Skins.Select(skin => new LookOption(Look.OfGame(skin.Id), skin.Id)) ?? [],
+                ],
+                WorldObject.Creature(Pet pet) when pet.GetPetData()?.Breeds is { Count: > 0 } breeds =>
+                    breeds.Select(breed => new LookOption(Look.OfGame(breed.Id), $"Default #{breed.Id}")),
+                WorldObject.Creature(FarmAnimal animal) =>
+                [
+                    new(Look.OfGame(), "Default"),
+                    .. animal.GetAnimalData()?.Skins?.Select(skin => new LookOption(Look.OfGame(skin.Id), skin.Id)) ?? [],
                 ],
                 _ => [new(Look.OfGame(), "Default")],
             };
