@@ -34,11 +34,20 @@ static class ScriptedGamepad
         }
         Connected = true;
         Release();
-        ctx.Defer(() =>
-        {
-            Connected = false;
-            Release();
-        });
+        ctx.Defer(Unplug);
+    }
+
+    static void Unplug()
+    {
+        Connected = false;
+        Release();
+    }
+
+    /// The game notices a bit later, and then turns controller mode off. Without waiting for that, it does so in the next test.
+    public static IEnumerable<Wait> Disconnect()
+    {
+        Unplug();
+        yield return Wait.Until(() => !Game1.options.gamepadControls, "the game to notice that the controller is gone");
     }
 
     public static bool Connected { get; private set; }

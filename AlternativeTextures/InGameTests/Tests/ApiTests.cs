@@ -99,6 +99,8 @@ static class ApiTests
         {
             var skins = api.GetSkins(thing);
             ctx.True(skins.Count > 0, $"{thing.GetType().Name} has skins");
+            /// The example pack has one of those for the poppy
+            ctx.False(skins.Any(skin => skin.Id.EndsWith("_-1")), $"{thing.GetType().Name} has the game's own look as a skin");
             ctx.True(api.SetSkin(thing, skins[^1].Id), $"{thing.GetType().Name} takes a skin");
             ctx.Equal(skins[^1].Id, api.GetSkin(thing), $"Skin of {thing.GetType().Name}");
         }

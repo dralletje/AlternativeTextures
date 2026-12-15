@@ -138,6 +138,8 @@ static class ControllerTests
 
         ctx.Equal(swatch, thing.CurrentLook, "Coop texture after choosing swatch 1 with A");
         yield return Wait.Draws(60);
+        foreach (var wait in ScriptedGamepad.Disconnect())
+            yield return wait;
     }
 }
 #endif
