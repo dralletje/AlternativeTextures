@@ -231,7 +231,9 @@ static class ContentPackLoaderAsync
 
                 /// Not checking now if there are more `textureVariations` than there are `variations`,
                 /// but that might something we might want to add
-                var variationCombination = Enumerable.Zip(variations, textureVariations).ToList();
+                var variationCombination = Enumerable.Zip(variations, textureVariations, Enumerable.Range(0, textureVariations.Count)).ToList();
+
+                var portraits = type is TextureType.Character ? LoadPortraits(file, textureFolder.FullName, relativeFolderName) : null;
 
                 /// When no seasons are defined, the texture applies to all seasons
                 var seasons =
@@ -243,7 +245,7 @@ static class ContentPackLoaderAsync
                     foreach (var season in seasons.Distinct())
                     {
                         var mutable_TextureModels = new List<AlternativeTextureModel>();
-                        foreach (var (variation, texture) in variationCombination)
+                        foreach (var (variation, texture, index) in variationCombination)
                         {
                             if (texture.Height <= 0)
                                 throw new ContentPackException($"[{relativeFolderName}] Texture height <= 0 {texture}");
@@ -264,6 +266,7 @@ static class ContentPackLoaderAsync
                                         Width = texture.Width,
                                         Height = texture.Height,
                                     },
+                                    PortraitRaw = portraits?.Invoke(index),
                                     TextureHeight = file.TextureHeight,
                                     TextureWidth = file.TextureWidth,
 
@@ -442,18 +445,62 @@ static class ContentPackLoaderAsync
         };
     }
 
+    /// The size of one expression in a portrait sheet
+    const int PortraitSize = 64;
+
+    /// Portraits are optional: portrait_1.png goes with texture_1.png, and portrait.png with all that don't have their
+    /// own. With all textures in one texture.png, portrait_0.png is for the first in there.
+    static Func<int, ImageBytes?> LoadPortraits(AlternativeTextureFile textureFile, string textureFolder, string relativeFolderName)
+    {
+        ImageBytes? Load(string fileName)
+        {
+            var path = Path.Combine(textureFolder, fileName);
+            if (!File.Exists(path))
+                return null;
+            using var stream = File.OpenRead(path);
+            using var bitmap = SKBitmap.Decode(stream);
+            if (bitmap is null || bitmap.Width % PortraitSize != 0 || bitmap.Height % PortraitSize != 0)
+            {
+                /// The rest of the skin is still fine
+                Monitor.Log(
+                    $"{relativeFolderName}/{fileName} isn't used: it should be a PNG with expressions of {PortraitSize}x{PortraitSize}"
+                        + (bitmap is null ? "" : $", and is {bitmap.Width}x{bitmap.Height}"),
+                    LogLevel.Warn
+                );
+                return null;
+            }
+            return LoadSubtextureSync(bitmap, new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+        }
+
+        var isSplit = !File.Exists(Path.Combine(textureFolder, "texture.png"));
+        var names = isSplit ? SplitTextureNames(textureFolder).Select(name => name.Replace("texture_", "portrait_")).ToList() : null;
+        var shared = new Lazy<ImageBytes?>(() => Load("portrait.png"));
+        var loaded = new Dictionary<int, ImageBytes?>();
+        return index =>
+        {
+            if (!loaded.TryGetValue(index, out var portrait))
+                loaded[index] = portrait = Load(names is null ? $"portrait_{index}.png" : names[index]) ?? shared.Value;
+            return portrait;
+        };
+    }
+
+    static List<string> SplitTextureNames(string textureFolder) =>
+        [
+            .. Directory
+                .GetFiles(textureFolder, "texture_*.png")
+                .Select(t => Path.GetFileName(t))
+                .Where(t => t.Any(char.IsDigit))
+                .OrderBy(t => Int32.Parse(Regex.Match(t, @"\d+").Value)),
+        ];
+
     internal static IEnumerable<ImageBytes> LoadTexturesFromMultipleFiles(
         AlternativeTextureFile textureFile,
         string textureFolder
     )
     {
-        var textureFileNames = Directory
-            .GetFiles(textureFolder, "texture_*.png")
-            .Select(t => Path.GetFileName(t))
-            .Where(t => t.Any(char.IsDigit))
-            .OrderBy(t => Int32.Parse(Regex.Match(t, @"\d+").Value));
+        var textureFileNames = SplitTextureNames(textureFolder);
 
-        if (textureFileNames.Count() == 0)
+        if (textureFileNames.Count == 0)
             throw new ContentPackTextureException(
                 "No associated texture.png or split textures (texture_1.png, texture_2.png, etc.)"
             );

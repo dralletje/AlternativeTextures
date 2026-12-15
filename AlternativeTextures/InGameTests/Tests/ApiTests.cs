@@ -31,6 +31,7 @@ public interface IOtherModsCopyOfTheApi
         IReadOnlyList<Season> Seasons { get; }
         Point SpriteSize { get; }
         Microsoft.Xna.Framework.Graphics.Texture2D? GetTexture(Season season);
+        Microsoft.Xna.Framework.Graphics.Texture2D? GetPortrait(Season season);
     }
 }
 
@@ -184,6 +185,10 @@ static class ApiTests
         ctx.True(found.SpriteSize.X > 0 && found.SpriteSize.X <= texture.Width && found.SpriteSize.Y <= texture.Height, $"Sprite size {found.SpriteSize} fits the texture");
         ctx.Null(found.GetTexture(Season.Spring), "Its texture in spring");
         ctx.Null(api.GetSkinById("Someone.Craftable_Chest_0"), "A skin that doesn't exist");
+
+        ctx.Null(found.GetPortrait(Season.Summer), "The portrait of a fence");
+        var raincoats = api.GetSkins(CreateVillager()).Where(x => x.PackId == VillagerPackId).ToList();
+        ctx.Equal(2, raincoats.Select(x => ctx.NotNull(x.GetPortrait(Season.Summer), $"Portrait of {x.Name}").Name).Distinct().Count(), "Different portraits");
         yield break;
     }
 

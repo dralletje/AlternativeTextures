@@ -7,6 +7,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 using StardewValley.Characters;
+using StardewValley.Menus;
 using StardewValley.Monsters;
 using static AlternativeTextures.InGameTests.TestHelpers;
 
@@ -27,6 +28,8 @@ static class CreatureTests
             NpcTest("Dog", tile => new Pet((int)tile.X, (int)tile.Y, "0", "Dog")),
             NpcTest("Horse", tile => new Horse(Guid.NewGuid(), (int)tile.X, (int)tile.Y)),
             new("Creatures: villager shows its texture, and its normal look again once cleared", ctx => NpcBody(ctx, "Abigail", tile => CreateVillager())),
+            new("Creatures: villager has the portrait of its texture, and its normal one again once cleared", Portrait),
+            new("Creatures: villager has its texture and portrait in a cutscene too", Cutscene),
             NpcTest("Toddler_Male_Light", tile => CreateChild(age: 3)),
             new("Creatures: child texture follows it from baby to toddler", ChildGrowingUp),
             new("Creatures: farm animal texture follows it from baby to adult", GrowingUp),
@@ -82,6 +85,70 @@ static class CreatureTests
         var child = new Child("Test", isMale: true, isDarkSkinned: false, Game1.player) { Age = age };
         child.reloadSprite();
         return child;
+    }
+
+    static IEnumerable<Wait> Portrait(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var villager = AddNpc(ctx, tile => CreateVillager());
+        var normal = ctx.NotNull(villager.Portrait, "Her normal portrait");
+        var texture = Texture("Abigail");
+        ctx.Equal(normal.Width, ctx.NotNull(texture.Portrait, "Portrait in the pack").Width, "Width of the portraits");
+
+        Paint(villager, texture);
+        ctx.Equal(texture.Portrait!.Name, villager.Portrait.Name, "Portrait after painting");
+
+        /// Happy
+        Game1.activeClickableMenu = new DialogueBox(new Dialogue(villager, null, "Do you like my raincoat?$h"));
+        ctx.Defer(() => Game1.activeClickableMenu = null);
+        yield return Wait.Draws(90);
+        Game1.activeClickableMenu = null;
+
+        villager.portraitOverridden = true;
+        ctx.True(ReferenceEquals(normal, villager.Portrait), "One that a cutscene chose goes first");
+        villager.portraitOverridden = false;
+
+        Paint(villager, null);
+        ctx.True(ReferenceEquals(normal, villager.Portrait), $"The normal portrait is back after clearing, got {villager.Portrait.Name}");
+    }
+
+    static IEnumerable<Wait> Cutscene(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var texture = Texture("Abigail");
+        var villager = ctx.NotNull(Game1.getCharacterFromName("Abigail"), "The real Abigail");
+        ctx.Defer(() => Paint(villager, null));
+        Paint(villager, texture);
+
+        var tile = Game1.player.TilePoint;
+        Game1.currentLocation.startEvent(
+            new Event($"none/{tile.X} {tile.Y}/farmer {tile.X} {tile.Y} 1 Abigail {tile.X + 2} {tile.Y} 3/skippable/pause 1000/speak Abigail \"It's raining!$h\"/pause 100/end")
+        );
+        yield return Wait.Until(() => Game1.activeClickableMenu is DialogueBox, "Abigail to say something");
+        var actor = ctx.NotNull(Game1.CurrentEvent?.getActorByName("Abigail"), "Abigail in the cutscene");
+        ctx.False(ReferenceEquals(villager, actor), "She's a copy");
+        yield return Wait.Draws(90);
+        ctx.Equal(texture.Texture.Name, actor.Sprite.Texture.Name, "Her texture in the cutscene");
+        ctx.Equal(texture.Portrait!.Name, actor.Portrait.Name, "Her portrait in the cutscene");
+
+        actor.spriteOverridden = true;
+        actor.Sprite.LoadTexture("Characters\\Abigail_Beach");
+        yield return Wait.Draws(5);
+        ctx.False(actor.Sprite.Texture.Name.Contains(VillagerPackId), "A sheet that the cutscene chose goes first");
+        actor.spriteOverridden = false;
+        actor.Sprite.LoadTexture("Characters\\Abigail");
+        yield return Wait.Draws(5);
+        ctx.Equal(texture.Texture.Name, actor.Sprite.Texture.Name, "Her texture after that");
+
+        for (var i = 0; i < 40 && Game1.CurrentEvent is not null; i++)
+        {
+            if (Game1.activeClickableMenu is DialogueBox box)
+                box.receiveLeftClick(0, 0);
+            yield return Wait.Ticks(15);
+        }
+        yield return Wait.Until(() => Game1.CurrentEvent is null && StardewModdingAPI.Context.IsPlayerFree, "the cutscene to end");
     }
 
     static IEnumerable<Wait> ChildGrowingUp(TestContext ctx)

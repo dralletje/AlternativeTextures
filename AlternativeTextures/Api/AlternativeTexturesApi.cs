@@ -37,6 +37,8 @@ public class AlternativeTexturesApi : IAlternativeTexturesApi
         public Point SpriteSize => new(first.TextureWidth, first.TextureHeight);
 
         public Texture2D? GetTexture(Season season) => textures.GetValueOrNull(season)?.Texture;
+
+        public Texture2D? GetPortrait(Season season) => textures.GetValueOrNull(season)?.Portrait;
     }
 
     public IReadOnlyList<IAlternativeTexturesApi.ISkin> GetSkins(object thing) =>

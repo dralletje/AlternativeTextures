@@ -53,5 +53,9 @@ public interface IAlternativeTexturesApi
 
         /// null in seasons it isn't for. It's the one that everything with this skin is drawn with, so don't change it.
         Texture2D? GetTexture(Season season);
+
+        /// For villagers: their expressions in conversations, 64x64 each. null when the skin doesn't have them, and then they
+        /// have their normal ones.
+        Texture2D? GetPortrait(Season season);
     }
 }

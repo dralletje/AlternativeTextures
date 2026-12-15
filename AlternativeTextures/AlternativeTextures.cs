@@ -47,7 +47,7 @@ public class ModEntry : Mod
             var asset = e.Name;
             if (textureManager.GetTextureForPath(asset.Name) is { } textureModel)
             {
-                e.LoadFrom(() => textureModel.CreateTexture(), AssetLoadPriority.Exclusive);
+                e.LoadFrom(() => textureModel.CreateTexture(textureModel.TextureRaw), AssetLoadPriority.Exclusive);
             }
         }
         else if (e.NameWithoutLocale.IsEquivalentTo("Data/AdditionalWallpaperFlooring"))

@@ -171,6 +171,9 @@ public partial record AlternativeTextureModel
 
     public required ImageBytes TextureRaw;
 
+    /// What they look like in conversations. Only for villagers, and optional.
+    public ImageBytes? PortraitRaw;
+
     public bool IgnoreBuildingColorMask; // Only usable by Type == "Building"
     public List<string> Keywords = [];
     public List<AnimationModel> Animation = [];
@@ -181,26 +184,27 @@ partial record AlternativeTextureModel
     public string Owner => PackManifest.UniqueID;
     public UniqueTextureIdentifier UniqueIdentifier => field ??= new(Owner, ForModel, Variation, Season);
     public TextureIdentifierWithoutSeason UniqueIdentifierWithoutSeason => field ??= new(Owner, ForModel, Variation);
-    public Texture2D Texture => field ??= this.CreateTexture();
+    public Texture2D Texture => field ??= this.CreateTexture(TextureRaw);
+    public Texture2D? Portrait => field ??= PortraitRaw is { } portrait ? this.CreateTexture(portrait, "/Portrait") : null;
 }
 
 static class AlternativeTextureModelExtensions
 {
     extension(AlternativeTextureModel textureModel)
     {
-        public Texture2D CreateTexture()
+        public Texture2D CreateTexture(ImageBytes image, string nameSuffix = "")
         {
             var texture = new Texture2D(
                 Game1.graphics.GraphicsDevice,
-                textureModel.TextureRaw.Width,
-                textureModel.TextureRaw.Height
+                image.Width,
+                image.Height
             )
             {
                 /// Name is just for debugging purposes
                 Name =
-                    $"{textureModel.Owner}/{textureModel.ForModel.Type}/{textureModel.ForModel.String}/{textureModel.Variation}",
+                    $"{textureModel.Owner}/{textureModel.ForModel.Type}/{textureModel.ForModel.String}/{textureModel.Variation}{nameSuffix}",
             };
-            texture.SetData(textureModel.TextureRaw.Bytes);
+            texture.SetData(image.Bytes);
             return texture;
         }
 
