@@ -14,6 +14,15 @@ namespace AlternativeTextures.Framework.Paintable;
 
 static class DrawPaintable
 {
+    /// Textures of plants that just started growing are hard to tell apart, so show those grown
+    static DrawableWorldObject ForChoosing(DrawableWorldObject drawable) =>
+        drawable switch
+        {
+            DrawableWorldObject.FruitTree tree => tree with { GrowthStage = DrawableWorldObject.FruitTree.FullGrown },
+            DrawableWorldObject.Crop crop => crop with { AllStages = true },
+            _ => drawable,
+        };
+
     public static ISprite? PreviewTexture(UniqueTextureIdentifier textureIdentifier, WorldObject? MaybeRelated)
     {
         /// The kinds of things that have a description. The rest of this method is for the ones that don't have one yet.
@@ -24,7 +33,7 @@ static class DrawPaintable
                 !textureIdentifier.IsDefault && AlternativeTextures.textureManager.GetTexture(textureIdentifier) is { } model
                     ? new Sheet(model.Texture)
                     : drawable.GameSheet(Game1.currentLocation);
-            return sheet is null ? null : drawable.Sprite(sheet);
+            return sheet is null ? null : ForChoosing(drawable).Sprite(sheet);
         }
 
         switch (textureIdentifier)
@@ -156,30 +165,6 @@ static class DrawPaintable
                             ),
                             WorldObject.TerrainFeature(var terrainFeature) => terrainFeature switch
                             {
-                                FruitTree fruitTree => textureModel.Texture.Clip(
-                                    SourceRects.GetFruitTreeSourceRect(
-                                        fruitTree,
-                                        textureModel.Variation,
-                                        textureModel.TextureHeight
-                                    )
-                                ),
-                                HoeDirt hoeDirt => textureModel.Texture.Clip(
-                                    SourceRects.GetCropSourceRect(
-                                        hoeDirt.crop,
-                                        textureModel.Variation,
-                                        textureModel.TextureHeight
-                                    )
-                                ),
-                                Grass grass => textureModel.Texture.Clip(
-                                    SourceRects.GetGrassSourceRect(
-                                        grass,
-                                        textureModel.Variation,
-                                        textureModel.TextureHeight
-                                    )
-                                ),
-                                Bush bush => textureModel.Texture.Clip(
-                                    SourceRects.GetBushSourceRect(bush, textureModel.Variation, textureModel.TextureHeight)
-                                ),
                                 ResourceClump clump => textureModel.Texture.Clip(new Rectangle(0, 0, 32, 32)),
                                 _ => null,
                             },
@@ -202,7 +187,6 @@ static class TextureHelper
     /// TODO: Do this without `related`?
     public static ClippableSprite? GetDefault(ModelIdentifier modelIdentifier, WorldObject? related)
     {
-        var variation = -1;
         return related switch
         {
             WorldObject.Object(var @object) => (modelIdentifier, @object) switch
@@ -223,18 +207,6 @@ static class TextureHelper
 
             WorldObject.TerrainFeature(var terrainFeature) => terrainFeature switch
             {
-                FruitTree fruitTree => fruitTree.texture.Clip(
-                    SourceRects.GetFruitTreeSourceRect(fruitTree, variation, 0)
-                ),
-
-                HoeDirt hoeDirt => Game1.cropSpriteSheet.Clip(
-                    SourceRects.GetCropSourceRect(hoeDirt.crop, variation, 0)
-                ),
-
-                Grass grass => grass.texture.Value.Clip(SourceRects.GetGrassSourceRect(grass, variation, 0)),
-
-                Bush bush => Bush.texture.Value.Clip(SourceRects.GetBushSourceRect(bush, variation, 0)),
-
                 ResourceClump resourceclump => Function.Tap<ClippableSprite>(() =>
                 {
                     var texture = resourceclump.textureName.Value is { } textureName

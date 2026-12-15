@@ -1,6 +1,5 @@
 using System;
 using Microsoft.Xna.Framework;
-using Netcode;
 using StardewValley;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
@@ -105,97 +104,6 @@ static class SourceRects
                 ),
             Fence.fencePieceWidth,
             Fence.fencePieceHeight
-        );
-    }
-
-    public static Rectangle GetFruitTreeSourceRect(FruitTree fruitTree, int variation, int textureHeight)
-    {
-        if (variation == -1)
-        {
-            return new Rectangle(
-                (
-                    12
-                    + (
-                        (
-                            fruitTree.IgnoresSeasonsHere()
-                                ? 1
-                                : Utility.getSeasonNumber(Game1.GetSeasonForLocation(Game1.currentLocation).ToString())
-                        ) * 3
-                    )
-                ) * 16,
-                fruitTree.GetSpriteRowNumber() * 5 * 16,
-                48,
-                80
-            );
-        }
-
-        var sourceRectOffset = variation == -1 ? 0 : 0;
-        Rectangle source_rect = new Rectangle(
-            (
-                12
-                + (
-                    (
-                        fruitTree.IgnoresSeasonsHere()
-                            ? 1
-                            : Utility.getSeasonNumber(Game1.GetSeasonForLocation(Game1.currentLocation).ToString())
-                    ) * 3
-                )
-            ) * 16,
-            0,
-            48,
-            80
-        );
-
-        source_rect.Y += sourceRectOffset;
-        return source_rect;
-    }
-
-    public static Rectangle GetCropSourceRect(Crop crop, int variation, int textureHeight)
-    {
-        if (variation == -1)
-        {
-            var vanillaRectangle = ModHelper.shared.Reflection.GetField<Rectangle>(crop, "sourceRect").GetValue();
-            return new Rectangle(vanillaRectangle.X >= 128 ? 128 : 0, vanillaRectangle.Y, 128, 32);
-        }
-
-        Rectangle source_rect = new Rectangle(0, 0, 128, 32);
-        return source_rect;
-    }
-
-    public static Rectangle GetGrassSourceRect(Grass grass, int variation, int textureHeight)
-    {
-        if (variation == -1)
-        {
-            return new Rectangle(0, grass.grassSourceOffset.Value, 15, 20);
-        }
-
-        Rectangle source_rect = new Rectangle(0, 0, 15, 20);
-        return source_rect;
-    }
-
-    public static Rectangle GetBushSourceRect(Bush bush, int variation, int textureHeight)
-    {
-        if (variation == -1)
-        {
-            bush.setUpSourceRect();
-            return ModHelper.shared.Reflection.GetField<NetRectangle>(bush, "sourceRect").GetValue().Value;
-        }
-
-        if (bush.size.Value == Bush.greenTeaBush)
-        {
-            return new Rectangle(
-                (Math.Min(2, bush.getAge() / 10) * 16) + (bush.tileSheetOffset.Value * 16),
-                variation,
-                16,
-                32
-            );
-        }
-        var vanillaSourceRect = ModHelper.shared.Reflection.GetField<NetRectangle>(bush, "sourceRect").GetValue();
-        return new Rectangle(
-            bush.tileSheetOffset.Value == 1 && bush.inBloom() ? 32 : 0,
-            0,
-            vanillaSourceRect.Width,
-            vanillaSourceRect.Height
         );
     }
 }

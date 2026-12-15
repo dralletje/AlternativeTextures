@@ -15,6 +15,12 @@ public enum SheetSource
 
     /// LooseSprites/Cursors_1_6, shared by everything
     Cursors_1_6,
+
+    /// LooseSprites/shadow, the small round shadow
+    Shadow,
+
+    /// TileSheets/crops, for dead crops
+    Crops,
 }
 
 /// A rectangle of a sheet, and where it goes

@@ -20,10 +20,29 @@ static class PreviewTests
         [
             new("Preview: floor shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new Flooring("0"))),
             new("Preview: tree shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new Tree("1", 5))),
+            new("Preview: tea bush shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, CreateBush(Bush.greenTeaBush))),
+            new("Preview: medium bush shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, CreateBush(Bush.mediumBush))),
+            new("Preview: fruit tree shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new FruitTree("633", 4), Season.Summer)),
+            new("Preview: grass shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new Grass(Grass.springGrass, 4))),
+            new("Preview: crop shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, CreateCrop())),
         ];
 
-    static IEnumerable<Wait> Preview(TestContext ctx, TerrainFeature feature)
+    static Bush CreateBush(int size)
     {
+        var bush = new Bush();
+        bush.size.Value = size;
+        return bush;
+    }
+
+    /// Poppy
+    static HoeDirt CreateCrop() => new(0, Game1.getFarm()) { crop = new Crop("453", 1, 1, Game1.getFarm()) };
+
+    static IEnumerable<Wait> Preview(TestContext ctx, TerrainFeature feature, Season? season = null)
+    {
+        /// For what the example pack only has in one season
+        if (season is { } inSeason)
+            SetOption(ctx, () => Game1.season, value => Game1.season = value, inSeason);
+
         foreach (var wait in WarpToFarm())
             yield return wait;
 

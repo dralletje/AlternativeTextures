@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using Dral.Sprites;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -31,7 +33,25 @@ public sealed class GameLibrary : IDisposable
         Game1.mouseCursors = Game1.content.Load<Texture2D>("LooseSprites\\Cursors");
         Game1.mouseCursors_1_6 = Game1.content.Load<Texture2D>("LooseSprites\\Cursors_1_6");
         Game1.locationContextData = DataLoader.LocationContexts(Game1.content);
+        Game1.shadowTexture = Game1.content.Load<Texture2D>("LooseSprites\\shadow");
+        Game1.cropSpriteSheet = Game1.content.Load<Texture2D>("TileSheets\\crops");
+        Game1.objectSpriteSheet = Game1.content.Load<Texture2D>("Maps\\springobjects");
+        /// Crops look up what they grow into
+        ItemRegistry.AddTypeDefinition(new StardewValley.ItemTypeDefinitions.ObjectDataDefinition());
+        Game1.objectData = DataLoader.Objects(Game1.content);
+        Game1.cropData = DataLoader.Crops(Game1.content);
+        Game1.fruitTreeData = DataLoader.FruitTrees(Game1.content);
         Game1.floorPathData = DataLoader.FloorsAndPaths(Game1.content);
+        /// The game keeps the current location on its Game1, and its statistics (such as the day) on the player. Creating
+        /// those for real starts the whole game, so these never run their constructors: they're empty.
+        Game1.game1 = (Game1)RuntimeHelpers.GetUninitializedObject(typeof(Game1));
+        GC.SuppressFinalize(Game1.game1);
+        var player = (Farmer)RuntimeHelpers.GetUninitializedObject(typeof(Farmer));
+        player.stats = new Stats();
+        /// Texts depend on it, and reading an item's data also reads its name
+        typeof(Farmer).GetField(nameof(Farmer.netGender))!.SetValue(player, new Netcode.NetEnum<Gender>());
+        player.teamRoot = new Netcode.NetRoot<FarmerTeam>(new FarmerTeam());
+        typeof(Game1).GetField("_player", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, player);
         Game1.viewport = new xTile.Dimensions.Rectangle(0, 0, Width * 64, Height * 64);
     }
 
