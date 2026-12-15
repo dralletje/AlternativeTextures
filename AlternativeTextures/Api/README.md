@@ -24,7 +24,8 @@ public override void Entry(IModHelper helper)
 }
 ```
 
-- [AlternativeTexturesRandom](../../AlternativeTexturesRandom) is a small mod made with it.
+- [AlternativeTexturesRandom](../../AlternativeTexturesRandom) and [AlternativeTexturesOutfits](../../AlternativeTexturesOutfits) are small mods made with it.
+- Packs can say what a skin is for with `Keywords`, which you get with `ISkin.Keywords`. Give yours a prefix, like `Daily:Rain`: players also search on keywords, so packs already have all sorts.
 - `GetSkins` gives the skins for every season. In a season that isn't in a skin's `Seasons`, the thing has its normal look.
 - Skins are stored on the thing itself, so they're saved and shared with other players. Trees and buildings may keep their old look for other players until those reload them.
 - `GetSkin` is null when nothing was chosen yet. It's `"Default"` when someone chose the game's own look, so you can leave that alone.

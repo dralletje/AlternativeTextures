@@ -187,8 +187,8 @@ static class ApiTests
         ctx.Null(api.GetSkinById("Someone.Craftable_Chest_0"), "A skin that doesn't exist");
 
         ctx.Null(found.GetPortrait(Season.Summer), "The portrait of a fence");
-        var raincoats = api.GetSkins(CreateVillager()).Where(x => x.PackId == VillagerPackId).ToList();
-        ctx.Equal(2, raincoats.Select(x => ctx.NotNull(x.GetPortrait(Season.Summer), $"Portrait of {x.Name}").Name).Distinct().Count(), "Different portraits");
+        var outfits = api.GetSkins(CreateVillager()).Where(x => x.PackId == VillagerPackId).ToList();
+        ctx.Equal(3, outfits.Select(x => ctx.NotNull(x.GetPortrait(Season.Summer), $"Portrait of {x.Name}").Name).Distinct().Count(), "Different portraits");
         yield break;
     }
 

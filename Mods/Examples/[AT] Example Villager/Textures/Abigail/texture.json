@@ -8,14 +8,23 @@
       "Id": 0,
       "Name": "Green raincoat",
       "Keywords": [
-        "Raincoat"
+        "Raincoat",
+        "Daily:Rain"
       ]
     },
     {
       "Id": 1,
       "Name": "Yellow raincoat",
       "Keywords": [
-        "Raincoat"
+        "Raincoat",
+        "Daily:Rain"
+      ]
+    },
+    {
+      "Id": 2,
+      "Name": "Red sweater",
+      "Keywords": [
+        "Sweater"
       ]
     }
   ]

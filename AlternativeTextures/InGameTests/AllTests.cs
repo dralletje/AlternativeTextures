@@ -10,7 +10,9 @@ static class AllTests
 {
     /// Order matters a bit: farm tests first, the farmhouse (decorations) last, so we warp as little as possible.
     public static IEnumerable<InGameTest> Get(IModRegistry mods) =>
-        mods.IsLoaded(RandomTests.ModId) ? RandomTests.Get() : WithoutOtherMods();
+        mods.IsLoaded(RandomTests.ModId) ? RandomTests.Get()
+        : mods.IsLoaded(OutfitTests.ModId) ? OutfitTests.Get()
+        : WithoutOtherMods();
 
     static IEnumerable<InGameTest> WithoutOtherMods() =>
         new[]

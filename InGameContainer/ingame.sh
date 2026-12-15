@@ -47,7 +47,7 @@ prepare_test_mods() {
   done
 
   # Mods in this repo that would disturb the other tests: only there when asked for, and with a new config
-  rm -rf "$test_mods/AlternativeTexturesRandom"
+  rm -rf "$test_mods/AlternativeTexturesRandom" "$test_mods/AlternativeTexturesOutfits"
   for mod in ${EXTRA_MODS:-}; do
     "$DOTNET" build "$mod/$mod.csproj" -c InGameTests -v quiet -nologo >&2 || exit 2
   done

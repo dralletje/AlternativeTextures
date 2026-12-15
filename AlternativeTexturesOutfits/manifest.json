@@ -1,0 +1,16 @@
+{
+  "Name": "Alternative Textures Outfits",
+  "Author": "dralletje",
+  "Version": "1.0.0",
+  "Description": "Villagers wear something else every day, from your Alternative Textures packs.",
+  "UniqueID": "dralletje.AlternativeTexturesOutfits",
+  "EntryDll": "AlternativeTexturesOutfits.dll",
+  "MinimumApiVersion": "4.0.0",
+  "Dependencies": [
+    {
+      "UniqueID": "PeacefulEnd.AlternativeTextures",
+      "MinimumVersion": "9.0.0",
+      "IsRequired": true
+    }
+  ]
+}

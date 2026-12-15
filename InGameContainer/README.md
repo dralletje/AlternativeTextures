@@ -10,10 +10,11 @@ just test-ingame-container Paintbrush_456625948 Swatches   # only tests whose na
 
 Without `just`: `InGameContainer/ingame.sh make-save` and `InGameContainer/ingame.sh test <save> [filter]`.
 
-The tests of `AlternativeTexturesRandom` need that mod, which the other tests can't have:
+The tests of `AlternativeTexturesRandom` and `AlternativeTexturesOutfits` need that mod, which the other tests can't have:
 
 ```bash
 EXTRA_MODS=AlternativeTexturesRandom InGameContainer/ingame.sh test <save> Random:
+EXTRA_MODS=AlternativeTexturesOutfits InGameContainer/ingame.sh test <save> Outfits:
 ```
 
 Saves can be given by name (a folder in `.ingame/saves`) or as a path to a save folder.
@@ -109,4 +110,4 @@ One request at a time. To use it as an MCP server in another agent: `python3 InG
 
 `make-swatch-pack.py` generates `Mods/Examples/[AT] Test Swatches`: striped textures with the variation number painted on, for the Coop, Shed and Cabin of that save and for the Keg. The `Swatches:` tests paint them on, slowly enough to see in the recording.
 
-`make-villager-pack.py` generates `Mods/Examples/[AT] Example Villager`: two raincoats for Abigail.
+`make-villager-pack.py` generates `Mods/Examples/[AT] Example Villager`: two raincoats and a sweater for Abigail.
