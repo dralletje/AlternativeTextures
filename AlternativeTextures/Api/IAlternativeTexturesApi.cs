@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dral.Stardew;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
@@ -11,40 +12,28 @@ public interface IAlternativeTexturesApi
 {
     /// The skins from content packs that are for this thing, in any season: see ISkin.Seasons.
     ///
-    /// `thing` is an Object (also furniture and fences), a TerrainFeature (also large ones, and HoeDirt for its crop), a
-    /// Building or a Character. Or a WorldObject from Dral.Stardew.dll, which can also be the wallpaper or floor of a room,
-    /// or the mailbox. It's an ArgumentException for anything else.
-    IReadOnlyList<ISkin> GetSkins(object thing);
+    /// The game's own objects, furniture, fences, terrain features (HoeDirt is for its crop), buildings and characters become
+    /// a WorldObject by themselves. Make one for the wallpaper or floor of a room, or for the mailbox.
+    IReadOnlyList<ISkin> GetSkins(WorldObject thing);
 
-    /// The id of the skin it has, whoever chose it. Also when that isn't in GetSkins because its pack was removed.
-    /// "Default" when someone chose one of the game's own looks, and null when nothing was ever chosen. Rooms don't
-    /// remember whether their wallpaper and floor were chosen: they always have one, so it's "Default" for those.
-    string? GetSkin(object thing);
+    /// What it looks like now, whoever chose that: the id of a skin, also when that isn't in GetSkins because its pack was
+    /// removed. "Default" when one of the game's own looks was chosen, and null when nothing was. Rooms always have a
+    /// wallpaper and floor without remembering whether those were chosen, so it's "Default" for those.
+    string? GetSkin(WorldObject thing);
 
     /// Choose a skin from GetSkins, "Default" for the game's own look, or null to take back what your mod chose.
     /// False, and nothing changes, when it isn't a skin for this thing.
     ///
-    /// Every mod has its own choice. You see the one of the mod that chose last, unless the player chose something: that
-    /// goes first. When your mod is removed, its choices don't count anymore.
-    bool SetSkin(object thing, string? skinId);
-
-    /// What your mod chose with SetSkin, also when something else goes before it. null for nothing, and for wallpaper and
-    /// floors, where the last choice replaces the one before.
-    string? GetOwnSkin(object thing);
-
-    /// Like SetSkin, for when the player points at something and says what it should look like. There's one choice of the
-    /// player, whichever mod they make it with. With null, the choices of mods count again.
-    bool SetPlayerSkin(object thing, string? skinId);
-
-    /// What the player chose, like GetOwnSkin. Everything from before mods had their own choice counts as theirs.
-    string? GetPlayerSkin(object thing);
+    /// Every mod has one choice for each thing. The one with the highest priority is shown, and of those the last one. When
+    /// your mod is removed, its choices don't count anymore. Rooms only have one wallpaper and floor: the last choice.
+    bool SetSkin(WorldObject thing, string? skinId, SkinPriority priority = SkinPriority.Automatic);
 
     /// null when there's no such skin (anymore). This looks through all skins, so keep what you get.
     ISkin? GetSkinById(string skinId);
 
     /// What sort of thing it is, like "Craftable_Chest": things of the same kind have the same skins. Animals get another
     /// one when they grow up. null for what never has skins, like dirt without a crop.
-    string? GetKind(object thing);
+    string? GetKind(WorldObject thing);
 
     public interface ISkin
     {
@@ -72,4 +61,14 @@ public interface IAlternativeTexturesApi
         /// have their normal ones.
         Texture2D? GetPortrait(Season season);
     }
+}
+
+public enum SkinPriority
+{
+    /// Your mod chose it
+    Automatic = 0,
+
+    /// The player chose it, with a tool or a menu of your mod. Use this to take such a choice back as well: that also
+    /// takes back what was chosen before Alternative Textures remembered who did.
+    Player = 100,
 }

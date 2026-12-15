@@ -21,6 +21,7 @@ static class RandomTests
         [
             new("Random: new trees, crops, animals, monsters and artifact spots get a skin", NewThings),
             new("Random: placed objects stay normal", OffByDefault),
+            new("Random: an object that's placed again doesn't get another skin", PlacedAgain),
             new("Random: what the player chose, also Default, stays", AlreadyChosen),
             new("Random: what was there when the save was loaded stays normal", WasThere),
             new("Random: next crop on the same dirt gets its own skin", NextCrop),
@@ -64,7 +65,7 @@ static class RandomTests
         ctx.Defer(() => location.animals.Remove(chicken.myID.Value));
 
         var trees = Enumerable.Range(0, 12).Select(_ => Plant(ctx, new Tree("1", 5))).ToList();
-        object[] things =
+        WorldObject[] things =
         [
             .. trees,
             slime,
@@ -96,6 +97,26 @@ static class RandomTests
         ctx.Null(ApiTests.Api(ctx).GetSkin(chest), "Skin of a new chest");
     }
 
+    static IEnumerable<Wait> PlacedAgain(TestContext ctx)
+    {
+        foreach (var wait in Start(ctx))
+            yield return wait;
+        var api = ApiTests.Api(ctx);
+        var location = Game1.currentLocation;
+        /// The only object that's on by default. Enough that they can't all get the same again by chance.
+        var spots = Enumerable.Range(0, 8).Select(_ => PlaceObject(ctx, "(O)590")).ToList();
+        yield return ALook;
+        var skins = spots.Select(spot => ctx.NotNull(api.GetSkin(spot), "Skin of an artifact spot")).ToList();
+        foreach (var spot in spots)
+        {
+            var again = (StardewValley.Object)spot.getOne();
+            again.TileLocation = spot.TileLocation;
+            location.objects[spot.TileLocation] = again;
+        }
+        yield return ALook;
+        ctx.Equal(string.Join(", ", skins), string.Join(", ", spots.Select(spot => api.GetSkin(location.objects[spot.TileLocation]))), "Skins after placing them again");
+    }
+
     static IEnumerable<Wait> AlreadyChosen(TestContext ctx)
     {
         foreach (var wait in Start(ctx))
@@ -106,9 +127,9 @@ static class RandomTests
         var painted = Enumerable.Range(0, 6).Select(_ => new Tree("1", 5)).ToList();
         var skin = api.GetSkins(painted[0])[0].Id;
         foreach (var tree in normal)
-            api.SetPlayerSkin(Plant(ctx, tree), "Default");
+            api.SetSkin(Plant(ctx, tree), "Default", OtherModsCopyOfPriority.Player);
         foreach (var tree in painted)
-            api.SetPlayerSkin(Plant(ctx, tree), skin);
+            api.SetSkin(Plant(ctx, tree), skin, OtherModsCopyOfPriority.Player);
         yield return ALook;
         ctx.True(normal.All(tree => api.GetSkin(tree) == "Default"), "Trees with Default keep it");
         ctx.True(painted.All(tree => api.GetSkin(tree) == skin), "Painted trees keep their skin");

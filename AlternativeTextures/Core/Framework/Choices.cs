@@ -23,10 +23,12 @@ public interface IHasChoices : IPaintable
     TextureIdentifierWithoutSeason? ForNow(TextureIdentifierWithoutSeason chosen) => chosen;
 }
 
-/// Which skins were chosen, and by what.
+/// Which skins were chosen, and by which mod.
 ///
-/// Every mod has its own choice, and there's one of the player, which goes before all others. Of the mods, the last one
-/// that chose goes first. Choices of mods that aren't there anymore don't count, but stay in the save for when they return.
+/// Every mod has one choice. The one with the highest priority is shown, and of those the last one. Choices of mods that
+/// aren't there anymore don't count, but stay in the save for when they return.
+///
+/// This is stored on the thing, and not left to the mods: in multiplayer, they're in the games of different players.
 ///
 /// Drawing doesn't know about this. What has to be shown is written to the modData that always had the texture, so
 /// everything that only wants to know what something looks like, can look there.
@@ -34,32 +36,30 @@ public static class Choices
 {
     sealed record Choice(
         [property: JsonProperty("mod")] string Mod,
-        [property: JsonProperty("player")] bool ByPlayer,
+        [property: JsonProperty("priority")] int Priority,
         [property: JsonProperty("name")] string Name,
         [property: JsonProperty("variation")] int Variation
     );
 
-    /// From before choices were stored. No way to tell who made those, so they are the player's, and always count.
+    /// From before choices were stored. No way to tell who made those, so they count as the player's, always, until the player
+    /// chooses something else.
     const string Unknown = "";
 
     /// Whether the mod is there, for the host of the game
     public static Func<string, bool> IsModLoaded { get; set; } = _ => true;
 
-    public static TextureIdentifierWithoutSeason? OfMod(IHasChoices thing, string mod) =>
-        Read(thing).Where(choice => !choice.ByPlayer && choice.Mod == mod).Select(choice => TextureOf(thing, choice)).FirstOrDefault();
-
-    public static TextureIdentifierWithoutSeason? OfPlayer(IHasChoices thing) =>
-        Read(thing).Where(choice => choice.ByPlayer && Counts(choice)).Select(choice => TextureOf(thing, choice)).FirstOrDefault();
+    /// The priority of what a player chose. Same as in the API.
+    public const int Player = 100;
 
     /// null takes back the choice
-    public static void Choose(IHasChoices thing, string mod, bool byPlayer, TextureIdentifierWithoutSeason? texture)
+    public static void Choose(IHasChoices thing, string mod, int priority, TextureIdentifierWithoutSeason? texture)
     {
         var choices = Read(thing)
-            .Where(choice => byPlayer ? !choice.ByPlayer : choice.ByPlayer || choice.Mod != mod)
+            .Where(choice => choice.Mod != mod && !(choice.Mod == Unknown && priority >= Player))
             /// Of the crop that was here before
             .Where(choice => TextureOf(thing, choice) is not null)
             .ToList();
-        var chosen = texture is null ? null : new Choice(mod, byPlayer, texture.LegacyId, texture.Variation);
+        var chosen = texture is null ? null : new Choice(mod, priority, texture.LegacyId, texture.Variation);
         if (chosen is not null)
             choices.Add(chosen);
 
@@ -137,7 +137,7 @@ public static class Choices
 
     /// The mod that's choosing is there, also when only this player in a multiplayer game has it
     static Choice? First(List<Choice> choices, string? chosenJustNow) =>
-        choices.Where(choice => Counts(choice) || choice.Mod == chosenJustNow).OrderBy(choice => choice.ByPlayer).LastOrDefault();
+        choices.Where(choice => Counts(choice) || choice.Mod == chosenJustNow).OrderBy(choice => choice.Priority).LastOrDefault();
 
     static bool Counts(Choice choice) => choice.Mod == Unknown || IsModLoaded(choice.Mod);
 
@@ -147,7 +147,7 @@ public static class Choices
     static List<Choice> Read(IHasChoices thing)
     {
         if (thing.ModData.GetValueOrNull(thing.ChoicesKey) is not { } json)
-            return thing.Shown is { } shown ? [new(Unknown, ByPlayer: true, shown.LegacyId, shown.Variation)] : [];
+            return thing.Shown is { } shown ? [new(Unknown, Player, shown.LegacyId, shown.Variation)] : [];
         try
         {
             return JsonConvert.DeserializeObject<List<Choice>>(json) ?? [];

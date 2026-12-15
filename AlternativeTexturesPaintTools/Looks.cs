@@ -47,7 +47,7 @@ static class Looks
 
         public void Apply(Look look)
         {
-            if (!Mod.Skins.SetPlayerSkin(thing, look.SkinId) || !look.IsOfGame)
+            if (!Mod.Skins.SetSkin(thing, look.SkinId, SkinPriority.Player) || !look.IsOfGame)
                 return;
 
             switch (thing)
@@ -70,10 +70,11 @@ static class Looks
             }
         }
 
-        public bool IsChosen => Mod.Skins.GetPlayerSkin(thing) is not null;
+        /// Rooms always have a wallpaper and a floor, so there's nothing to go back to
+        public bool CanUnchoose => thing is not (WorldObject.Wallpaper or WorldObject.Floor);
 
         /// Back to what it would look like if the player had never chosen anything
-        public void Unchoose() => Mod.Skins.SetPlayerSkin(thing, null);
+        public void Unchoose() => Mod.Skins.SetSkin(thing, null, SkinPriority.Player);
 
         /// The game's own looks first, then the skins for this season
         public IEnumerable<LookOption> LookOptions =>

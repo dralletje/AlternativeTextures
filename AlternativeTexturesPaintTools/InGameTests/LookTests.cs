@@ -22,7 +22,7 @@ static class LookTests
             new("Looks: mailbox offers its normal look", Mailbox),
             new("Looks: cat takes a skin, and every breed", Cat),
             new("Looks: chicken takes a skin, and its normal look", Chicken),
-            new("Looks: menu has No choice once something is chosen, which takes it back", NoChoice),
+            new("Looks: No choice in the menu takes back what the player chose", NoChoice),
             new("Scissors: find the creature that's pointed at, also next to another", FindCreature),
             new("Tools: the removed ones can be thrown away", RemovedTools),
             new("Brush: copies a look and paints it on the same kind of thing only", CopyAndPaint),
@@ -130,11 +130,6 @@ static class LookTests
             UI.LookMenu.Open(thing, "chest", "Paint Bucket");
             return (UI.GridMenu)Game1.activeClickableMenu;
         }
-        ctx.False(Open().Items.OfType<UI.NoChoiceMenuItem>().Any(), "No choice is offered for a new chest");
-
-        /// Another mod's choice isn't the player's
-        Mod.Skins.SetSkin(chest, Mod.Skins.GetSkins(chest)[0].Id);
-        ctx.False(Open().Items.OfType<UI.NoChoiceMenuItem>().Any(), "No choice is offered when only a mod chose");
 
         thing.Apply(Look.OfGame());
         var menu = Open();
@@ -145,7 +140,7 @@ static class LookTests
         var center = menu.FrameOf(menu.Items.Last())!.Value.Center;
         menu.receiveLeftClick(center.X, center.Y);
         yield return Wait.Draws(5);
-        ctx.Equal(Mod.Skins.GetSkins(chest)[0].Id, Mod.Skins.GetSkin(chest), "The choice of the mod is back");
+        ctx.Null(Mod.Skins.GetSkin(chest), "Skin of the chest, which was Default before");
     }
 
     static IEnumerable<Wait> FindCreature(TestContext ctx)

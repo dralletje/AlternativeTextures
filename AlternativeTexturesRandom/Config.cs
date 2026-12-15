@@ -1,6 +1,6 @@
 using System.Collections.Generic;
+using Dral.Stardew;
 using StardewValley;
-using StardewValley.Buildings;
 using StardewValley.Monsters;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
@@ -29,20 +29,24 @@ public sealed class Config
     /// Ids of skins, or of whole packs, that should never be picked
     public List<string> NeverPick { get; set; } = new();
 
-    public bool IsOnFor(object thing) =>
+    public bool IsOnFor(WorldObject thing) =>
         thing switch
         {
-            Tree => Trees,
-            FruitTree => FruitTrees,
-            HoeDirt => Crops,
-            StardewValley.TerrainFeatures.Grass => Grass,
-            StardewValley.TerrainFeatures.Flooring => Flooring,
-            FarmAnimal => FarmAnimals,
-            Monster => Monsters,
-            Building => Buildings,
-            StardewValley.Objects.Furniture => Furniture,
-            Object { QualifiedItemId: "(O)590" } => ArtifactSpots,
-            Object => Objects,
+            WorldObject.TerrainFeature(var feature) => feature switch
+            {
+                Tree => Trees,
+                FruitTree => FruitTrees,
+                HoeDirt => Crops,
+                StardewValley.TerrainFeatures.Grass => Grass,
+                StardewValley.TerrainFeatures.Flooring => Flooring,
+                _ => false,
+            },
+            WorldObject.Creature(FarmAnimal) => FarmAnimals,
+            WorldObject.Creature(Monster) => Monsters,
+            WorldObject.Building => Buildings,
+            WorldObject.Object(StardewValley.Objects.Furniture) => Furniture,
+            WorldObject.Object({ QualifiedItemId: "(O)590" }) => ArtifactSpots,
+            WorldObject.Object => Objects,
             _ => false,
         };
 }

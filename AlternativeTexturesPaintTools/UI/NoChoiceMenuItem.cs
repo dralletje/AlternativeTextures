@@ -4,7 +4,7 @@ using StardewValley;
 
 namespace AlternativeTexturesPaintTools.UI;
 
-/// Only there when the player chose something. Default is a choice too: then other mods can't give it another look.
+/// Takes back what the player chose. Default is a choice too: then other mods can't give it another look.
 record NoChoiceMenuItem : GridMenu.Item
 {
     public string? DisplayName => "No choice";

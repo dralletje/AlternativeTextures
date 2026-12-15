@@ -19,8 +19,9 @@
     <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.1.1" />
   </ItemGroup>
 
-  <!-- The only thing it knows of Alternative Textures. Mods outside this repo copy this file. -->
+  <!-- All it knows of Alternative Textures. Mods outside this repo copy the file, and reference the dll in the mod's folder. -->
   <ItemGroup>
     <Compile Include="../AlternativeTextures/Api/IAlternativeTexturesApi.cs" Link="IAlternativeTexturesApi.cs" />
+    <ProjectReference Include="../Packages/Dral.Stardew/Dral.Stardew.csproj" Private="false" ExcludeAssets="runtime" />
   </ItemGroup>
 </Project>

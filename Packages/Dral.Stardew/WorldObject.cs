@@ -23,6 +23,15 @@ closed public record WorldObject
 
     /// An animal, pet, horse, monster or person. They walk around, so they're never in what's on a tile.
     public record Creature(Character creature) : WorldObject;
+
+    /// What's an object in the game as well can be used as it is, for example `GetSkins(Game1.getFarm().buildings[0])`
+    public static implicit operator WorldObject(StardewValley.Object placed) => new Object(placed);
+
+    public static implicit operator WorldObject(StardewValley.TerrainFeatures.TerrainFeature feature) => new TerrainFeature(feature);
+
+    public static implicit operator WorldObject(StardewValley.Buildings.Building building) => new Building(building);
+
+    public static implicit operator WorldObject(Character creature) => new Creature(creature);
 }
 
 public static class WorldObjectExtensions

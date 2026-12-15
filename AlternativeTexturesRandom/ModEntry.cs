@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using AlternativeTextures;
+using Dral.Stardew;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -18,6 +19,9 @@ namespace AlternativeTexturesRandom;
 /// SMAPI's events, because there are none for crops, animals, and what's in a mine level when it's made.
 public sealed class ModEntry : Mod
 {
+    /// On objects that got a skin from us
+    const string KnownKey = "dralletje.AlternativeTexturesRandom/Known";
+
     IAlternativeTexturesApi skins = null!;
     Config config = new();
 
@@ -53,7 +57,7 @@ public sealed class ModEntry : Mod
                 Look(location, GiveRandomSkin);
     }
 
-    void LookEverywhere(Action<object, GameLocation> forNew)
+    void LookEverywhere(Action<WorldObject, GameLocation> forNew)
     {
         if (!Context.IsMainPlayer)
             return;
@@ -68,12 +72,10 @@ public sealed class ModEntry : Mod
         );
     }
 
-    void Look(GameLocation location, Action<object, GameLocation> forNew)
+    void Look(GameLocation location, Action<WorldObject, GameLocation> forNew)
     {
-        foreach (var thing in ThingsIn(location))
+        foreach (var (identity, thing) in ThingsIn(location))
         {
-            /// The dirt stays when its crop is gone, so there it's about the crop
-            var identity = thing is HoeDirt dirt ? dirt.crop : thing;
             if (seen.TryGetValue(identity, out _))
                 continue;
             seen.Add(identity, null);
@@ -81,21 +83,36 @@ public sealed class ModEntry : Mod
         }
     }
 
-    static IEnumerable<object> ThingsIn(GameLocation location) =>
-        location
-            .terrainFeatures.Values.Where(feature => feature is not HoeDirt { crop: null })
-            .Concat<object>(location.objects.Values)
-            .Concat(location.furniture.AsEnumerable())
-            .Concat(location.animals.Values.AsEnumerable())
-            .Concat(location.characters.OfType<Monster>())
-            .Concat(location.buildings.AsEnumerable());
-
-    void GiveRandomSkin(object thing, GameLocation location)
+    /// With what makes it a new one
+    static IEnumerable<(object Identity, WorldObject Thing)> ThingsIn(GameLocation location)
     {
-        if (!config.IsOnFor(thing) || skins.GetOwnSkin(thing) is not null)
+        foreach (var feature in location.terrainFeatures.Values)
+        {
+            /// The dirt stays when its crop is gone, so there it's about the crop
+            if (feature is not HoeDirt dirt)
+                yield return (feature, feature);
+            else if (dirt.crop is { } crop)
+                yield return (crop, dirt);
+        }
+        foreach (var placed in location.objects.Values.Concat(location.furniture.AsEnumerable()))
+            yield return (placed, placed);
+        foreach (var animal in location.animals.Values)
+            yield return (animal, animal);
+        foreach (var monster in location.characters.OfType<Monster>())
+            yield return (monster, monster);
+        foreach (var building in location.buildings.AsEnumerable())
+            yield return (building, building);
+    }
+
+    void GiveRandomSkin(WorldObject thing, GameLocation location)
+    {
+        if (!config.IsOnFor(thing))
+            return;
+        /// It's a new object every time it's placed, but its modData comes along
+        if (thing is WorldObject.Object(var known) && known.modData.ContainsKey(KnownKey))
             return;
         /// Robin sells buildings with one of the game's own looks
-        if (thing is StardewValley.Buildings.Building && skins.GetSkin(thing) is not null)
+        if (thing is WorldObject.Building && skins.GetSkin(thing) is not null)
             return;
 
         var season = location.GetSeason();
@@ -110,5 +127,7 @@ public sealed class ModEntry : Mod
             options.Add("Default");
 
         skins.SetSkin(thing, Game1.random.ChooseFrom(options));
+        if (thing is WorldObject.Object(var placed))
+            placed.modData[KnownKey] = "true";
     }
 }

@@ -5,8 +5,6 @@ using AlternativeTextures.Framework;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
-using StardewValley.Buildings;
-using StardewValley.TerrainFeatures;
 
 namespace AlternativeTextures;
 
@@ -41,8 +39,8 @@ public class AlternativeTexturesApi(string modId) : IAlternativeTexturesApi
         public Texture2D? GetPortrait(Season season) => textures.GetValueOrNull(season)?.Portrait;
     }
 
-    public IReadOnlyList<IAlternativeTexturesApi.ISkin> GetSkins(object thing) =>
-        PaintableFor(thing) is { } paintable
+    public IReadOnlyList<IAlternativeTexturesApi.ISkin> GetSkins(WorldObject thing) =>
+        IPaintable.From(thing) is { } paintable
             ?
             [.. TexturesFor(paintable).GroupBy(texture => texture.UniqueIdentifierWithoutSeason).Select(textures => new Skin(textures))]
             : [];
@@ -52,22 +50,14 @@ public class AlternativeTexturesApi(string modId) : IAlternativeTexturesApi
             ? new Skin(textures)
             : null;
 
-    public string? GetKind(object thing) =>
-        PaintableFor(thing)?.ModelIdentifier is { } model ? $"{model.Type}_{model.String}" : null;
+    public string? GetKind(WorldObject thing) =>
+        IPaintable.From(thing)?.ModelIdentifier is { } model ? $"{model.Type}_{model.String}" : null;
 
-    public string? GetSkin(object thing) => IdOf(PaintableFor(thing)?.TextureIdentifier);
+    public string? GetSkin(WorldObject thing) => IdOf(IPaintable.From(thing)?.TextureIdentifier);
 
-    public string? GetOwnSkin(object thing) => PaintableFor(thing) is IHasChoices paintable ? IdOf(Choices.OfMod(paintable, modId)) : null;
-
-    public string? GetPlayerSkin(object thing) => PaintableFor(thing) is IHasChoices paintable ? IdOf(Choices.OfPlayer(paintable)) : null;
-
-    public bool SetSkin(object thing, string? skinId) => Choose(thing, skinId, byPlayer: false);
-
-    public bool SetPlayerSkin(object thing, string? skinId) => Choose(thing, skinId, byPlayer: true);
-
-    bool Choose(object thing, string? skinId, bool byPlayer)
+    public bool SetSkin(WorldObject thing, string? skinId, SkinPriority priority = SkinPriority.Automatic)
     {
-        if (PaintableFor(thing) is not { } paintable)
+        if (IPaintable.From(thing) is not { } paintable)
             return false;
 
         var texture = skinId switch
@@ -80,7 +70,7 @@ public class AlternativeTexturesApi(string modId) : IAlternativeTexturesApi
             return false;
 
         if (paintable is IHasChoices hasChoices)
-            Choices.Choose(hasChoices, modId, byPlayer, texture);
+            Choices.Choose(hasChoices, modId, (int)priority, texture);
         else
             paintable.ApplyTexture(texture);
         return true;
@@ -94,16 +84,4 @@ public class AlternativeTexturesApi(string modId) : IAlternativeTexturesApi
     /// Packs can also say something about the game's own look (variation -1): that's no skin
     static IEnumerable<AlternativeTextureModel> TexturesFor(IPaintable paintable) =>
         AlternativeTextures.textureManager.GetTexturesForModel(paintable.ModelIdentifier).Where(texture => !texture.UniqueIdentifier.IsDefault);
-
-    static IPaintable? PaintableFor(object thing) =>
-        thing switch
-        {
-            WorldObject worldObject => IPaintable.From(worldObject),
-            StardewValley.Object placed => IPaintable.From(placed),
-            TerrainFeature feature => IPaintable.From(feature),
-            Building building => IPaintable.From(building),
-            Character character => IPaintable.From(character),
-            null => throw new ArgumentNullException(nameof(thing)),
-            _ => throw new ArgumentException($"Alternative Textures has no skins for a {thing.GetType()}", nameof(thing)),
-        };
 }
