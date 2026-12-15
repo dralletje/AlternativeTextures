@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
@@ -17,79 +17,24 @@ internal class MonsterPatch(IModHelper modHelper) : PatchTemplate()
     {
         harmony.Patch(
             AccessTools.Method(_entity, nameof(Monster.draw), [typeof(SpriteBatch)]),
-            prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
+            prefix: new HarmonyMethod(GetType(), nameof(ShowTexture))
         );
+        /// Many monsters (slimes, and everything that flies) have their own draw code that never gets to Monster.draw,
+        /// but they all get to Monster.update.
         harmony.Patch(
             AccessTools.Method(_entity, nameof(Monster.update), [typeof(GameTime), typeof(GameLocation)]),
-            postfix: new HarmonyMethod(GetType(), nameof(UpdatePostfix))
-        );
-        harmony.Patch(
-            AccessTools.Method(_entity, nameof(Monster.reloadSprite), null),
-            postfix: new HarmonyMethod(GetType(), nameof(ReloadSpritePostfix))
+            postfix: new HarmonyMethod(GetType(), nameof(ShowTexture))
         );
     }
 
-    private static void SetTexture(Monster monster, AlternativeTextureModel textureModel)
+    private static void ShowTexture(Monster __instance)
     {
-        /// TODO I broke this because of ITexture...
-        // monster.Sprite.spriteTexture = textureModel.Texture;
-        monster.Sprite.sourceRect.Y =
-            monster.Sprite.currentFrame
-            * monster.Sprite.SpriteWidth
-            / monster.Sprite.Texture.Width
-            * monster.Sprite.SpriteHeight;
-    }
-
-    private static bool DrawPrefix(Monster __instance, SpriteBatch b)
-    {
-        if (
+        CreatureSprite.Show(
+            __instance.Sprite,
             GetTextureForUse(
                 __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
                 __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
-            ) is
-            { } textureModel
-        )
-        {
-            SetTexture(__instance, textureModel);
-        }
-
-        return true;
-    }
-
-    private static void UpdatePostfix(Monster __instance, GameTime time, GameLocation location)
-    {
-        if (!__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
-        {
-            return;
-        }
-
-        if (
-            GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
-            ) is
-            { } textureModel
-        )
-        {
-            /// TODO I broke this with ITexture... Need to fix
-            // if (__instance.Sprite.textureName.Value != textureModel.Texture.Texture.Name)
-            // {
-            //     SetTexture(__instance, textureModel);
-            // }
-        }
-    }
-
-    private static void ReloadSpritePostfix(Monster __instance)
-    {
-        if (
-            GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
-            ) is
-            { } textureModel
-        )
-        {
-            SetTexture(__instance, textureModel);
-        }
+            )
+        );
     }
 }

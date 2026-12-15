@@ -179,7 +179,8 @@ internal class PatchTemplate()
     /// `Game1.currentLocation` is null on the title screen and while loading.
     private static Season CurrentSeason => Game1.currentLocation?.GetSeason() ?? Game1.season;
 
-    public static AlternativeTextureModel? GetTextureForUse(string? nameMaybe, string? variation)
+    /// With `forModel`, gives the same pack's texture for that model instead of the one in the name.
+    public static AlternativeTextureModel? GetTextureForUse(string? nameMaybe, string? variation, ModelIdentifier? forModel = null)
     {
         if (nameMaybe is not { } name)
             return null;
@@ -188,6 +189,9 @@ internal class PatchTemplate()
 
         if (ParseCached(name, rawVariationIndex) is not { } textureIdentifier || textureIdentifier.IsDefault)
             return null;
+
+        if (forModel is not null)
+            textureIdentifier = textureIdentifier with { ForModel = forModel };
 
         return AlternativeTextures.textureManager.GetTexture(textureIdentifier.WithSeason(CurrentSeason));
     }

@@ -1,7 +1,7 @@
-﻿using System;
+using System;
 using AlternativeTextures.Framework;
+using AlternativeTextures.PatchDrawMod.Patches.Entities;
 using HarmonyLib;
-using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewValley;
@@ -18,64 +18,17 @@ internal class FarmAnimalPatch(IModHelper modHelper) : PatchTemplate()
             AccessTools.Method(_entity, nameof(FarmAnimal.draw), [typeof(SpriteBatch)]),
             prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
         );
-        harmony.Patch(
-            AccessTools.Method(
-                _entity,
-                nameof(FarmAnimal.updateWhenCurrentLocation),
-                [typeof(GameTime), typeof(GameLocation)]
-            ),
-            postfix: new HarmonyMethod(GetType(), nameof(UpdateWhenCurrentLocationPostfix))
-        );
     }
 
-    private static bool DrawPrefix(Character __instance, SpriteBatch b)
+    private static void DrawPrefix(FarmAnimal __instance)
     {
-        if (
-            GetTextureForUse(
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME),
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION)
-            ) is
-            { } modelTexture
-        )
-        {
-            /// NOTE I don't think this is a problem, but who knows?
-            /// (The fact that I now don't explicitly set loadedTexture to an empty string)
-            // if (textureModel is null)
-            // {
-            //     __instance.Sprite.loadedTexture = String.Empty;
-            //     return true;
-            // }
+        var name = __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME);
+        var variation = __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION);
 
-            /// TODO I broke this with ITexture
-            // __instance.Sprite.spriteTexture = modelTexture.Texture.Texture;
-            __instance.Sprite.sourceRect.Y =
-                __instance.Sprite.currentFrame
-                * __instance.Sprite.SpriteWidth
-                / __instance.Sprite.Texture.Width
-                * __instance.Sprite.SpriteHeight;
-        }
+        /// The saved name is what the animal was when it got its texture. Babies, adults and sheared animals have
+        /// separate textures with differently shaped sheets, so use the pack's texture for what it is now.
+        var texture = name is null ? null : GetTextureForUse(name, variation, TextureType.Character.WithName(GetCharacterName(__instance)));
 
-        return true;
-    }
-
-    private static void UpdateWhenCurrentLocationPostfix(FarmAnimal __instance, GameTime time, GameLocation location)
-    {
-        if (
-            __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is not { } texturename
-            || __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is not { } variation
-            || __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_OWNER) is not { } owner
-        )
-            return;
-
-        if (TextureIdentifierWithoutSeason.TryFromString(texturename, variation) is not { } textureIdentifier)
-            return;
-
-        var season = Game1.GetSeasonForLocation(__instance.currentLocation);
-        var withSeason = textureIdentifier.WithSeason(season);
-
-        if (!string.Equals(texturename, withSeason.LegacyId, StringComparison.OrdinalIgnoreCase))
-        {
-            __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME] = withSeason.LegacyId;
-        }
+        CreatureSprite.Show(__instance.Sprite, texture);
     }
 }

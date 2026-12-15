@@ -128,6 +128,10 @@ internal class CharacterPatch(IModHelper modHelper) : PatchTemplate()
 
     private static bool DrawPrefix(Character __instance, SpriteBatch b)
     {
+        /// Walking monsters end up here too, but MonsterPatch takes care of all monsters
+        if (__instance is StardewValley.Monsters.Monster)
+            return true;
+
         if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
         {
             var textureModel = AlternativeTextures.textureManager.GetSpecificTextureModel(
