@@ -18,7 +18,7 @@ namespace AlternativeTextures.InGameTests;
 /// (see <c>just test-ingame</c>), and only does anything when <c>AT_TEST_SAVE</c> is set.
 ///
 /// Flow: title screen → load the save named in <c>AT_TEST_SAVE</c> → wait until the player is free
-/// → run every test (optionally filtered by <c>AT_TEST_FILTER</c>) → write JSON results to
+/// → run every test (optionally filtered by <c>AT_TEST_FILTER</c>: parts of names, separated by |) → write JSON results to
 /// <c>AT_TEST_RESULTS</c> → exit the game with code 0 (all passed) / 1 (failures) / 2 (harness problem).
 ///
 /// The game is never saved, so the save file on disk is not modified.
@@ -87,7 +87,7 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor)
             ?? Path.Combine(Constants.DataPath, "ErrorLogs", "AlternativeTextures-ingame-tests.json");
 
         var filter = Environment.GetEnvironmentVariable(FilterEnv);
-        tests = [.. AllTests.Get().Where(t => string.IsNullOrEmpty(filter) || t.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))];
+        tests = [.. AllTests.Get().Where(t => string.IsNullOrEmpty(filter) || filter.Split('|').Any(part => t.Name.Contains(part, StringComparison.OrdinalIgnoreCase)))];
 
         monitor.Log($"In-game tests: {tests.Count} test(s), save '{saveName}', results → {resultsPath}", LogLevel.Alert);
 
@@ -236,11 +236,12 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor)
             return;
         }
 
-        if (!IsWaitOver())
-            return;
-
         try
         {
+            /// In here, so a timeout only fails its own test
+            if (!IsWaitOver())
+                return;
+
             if (steps.MoveNext())
             {
                 currentWait = steps.Current;

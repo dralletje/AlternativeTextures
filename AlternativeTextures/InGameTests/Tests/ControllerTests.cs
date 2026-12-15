@@ -78,7 +78,12 @@ static class ControllerTests
         Game1.setMousePosition(pointer.X, pointer.Y, ui_scale: true);
         /// The game sees the move on its next update and restarts its fade timer: wait for that, then for the fade
         yield return Wait.Until(() => Game1.timerUntilMouseFade > 0, "the game to notice the pointer moved");
-        yield return Wait.Until(() => Game1.timerUntilMouseFade <= 0 && !Game1.wasMouseVisibleThisFrame, "the mouse pointer to fade out");
+        /// The fade counts drawn frames, and a busy machine draws far fewer frames than it updates: so this can take many more ticks
+        yield return Wait.Until(
+            () => Game1.timerUntilMouseFade <= 0 && !Game1.wasMouseVisibleThisFrame,
+            "the mouse pointer to fade out",
+            TimeoutTicks: 60 * 40
+        );
         ctx.True(
             toolbar.isWithinBounds(Game1.getMouseX(ui_scale: true), Game1.getMouseY(ui_scale: true)),
             $"The hidden pointer rests on the toolbar (put at {pointer}, is at {Game1.getMouseX(ui_scale: true)},{Game1.getMouseY(ui_scale: true)}; "
