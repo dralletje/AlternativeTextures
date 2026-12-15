@@ -12,4 +12,5 @@ Change what it does in `config.json`, which appears after you start the game onc
 | `NeverPick` | `[]` | Ids of packs or skins to leave out, for example `["Author.SomePack"]` |
 
 - It only picks skins that are for the current season. When that season is over, the thing has its normal look again.
+- Without this mod, everything it gave a skin looks normal again. What you painted stays.
 - In multiplayer, only the host needs this mod.

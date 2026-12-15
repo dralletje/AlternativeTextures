@@ -7,15 +7,11 @@ using StardewValley.Extensions;
 
 namespace AlternativeTexturesOutfits;
 
-/// Every morning, villagers put on a random skin. In the evening they take it off again, before the game saves: so a
-/// skin that's there in the morning is one that the player chose, and the save is clean when this mod is removed.
+/// Every morning, villagers put on a random skin. What the player chose for them goes before it, see SetSkin.
 public sealed class ModEntry : Mod
 {
     IAlternativeTexturesApi skins = null!;
     Config config = new();
-
-    /// What we gave them today
-    readonly Dictionary<NPC, string> wearing = new();
 
     public override void Entry(IModHelper helper)
     {
@@ -30,8 +26,6 @@ public sealed class ModEntry : Mod
             }
             skins = api;
             helper.Events.GameLoop.DayStarted += (_, _) => DressEveryone();
-            helper.Events.GameLoop.DayEnding += (_, _) => UndressEveryone();
-            helper.Events.GameLoop.ReturnedToTitle += (_, _) => wearing.Clear();
         };
     }
 
@@ -39,25 +33,15 @@ public sealed class ModEntry : Mod
     {
         if (!Context.IsMainPlayer)
             return;
-        wearing.Clear();
         Utility.ForEachVillager(villager =>
         {
-            if (!config.NeverChange.Contains(villager.Name) && skins.GetSkin(villager) is null && PickFor(villager) is { } skin && skins.SetSkin(villager, skin.Id))
-            {
-                wearing[villager] = skin.Id;
+            var skin = config.NeverChange.Contains(villager.Name) ? null : PickFor(villager);
+            /// Also when it's null: that takes off what they wore yesterday
+            skins.SetSkin(villager, skin?.Id);
+            if (skin is not null)
                 Monitor.Log($"{villager.Name} wears {skin.Name ?? skin.Id} today");
-            }
             return true;
         });
-    }
-
-    void UndressEveryone()
-    {
-        foreach (var (villager, skin) in wearing)
-            /// Unless the player chose something else during the day
-            if (skins.GetSkin(villager) == skin)
-                skins.SetSkin(villager, null);
-        wearing.Clear();
     }
 
     /// null for their normal look

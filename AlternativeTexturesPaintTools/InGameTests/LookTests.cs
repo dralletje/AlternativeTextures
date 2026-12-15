@@ -22,6 +22,7 @@ static class LookTests
             new("Looks: mailbox offers its normal look", Mailbox),
             new("Looks: cat takes a skin, and every breed", Cat),
             new("Looks: chicken takes a skin, and its normal look", Chicken),
+            new("Looks: menu has No choice once something is chosen, which takes it back", NoChoice),
             new("Scissors: find the creature that's pointed at, also next to another", FindCreature),
             new("Tools: the removed ones can be thrown away", RemovedTools),
             new("Brush: copies a look and paints it on the same kind of thing only", CopyAndPaint),
@@ -114,6 +115,37 @@ static class LookTests
     {
         TakesEachLook(ctx, new WorldObject.Creature(CreateAnimal("White Chicken")), 3);
         yield break;
+    }
+
+    static IEnumerable<Wait> NoChoice(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var chest = PlaceObject(ctx, "(BC)130");
+        var thing = new WorldObject.Object(chest);
+        ctx.Defer(() => Game1.activeClickableMenu = null);
+
+        UI.GridMenu Open()
+        {
+            UI.LookMenu.Open(thing, "chest", "Paint Bucket");
+            return (UI.GridMenu)Game1.activeClickableMenu;
+        }
+        ctx.False(Open().Items.OfType<UI.NoChoiceMenuItem>().Any(), "No choice is offered for a new chest");
+
+        /// Another mod's choice isn't the player's
+        Mod.Skins.SetSkin(chest, Mod.Skins.GetSkins(chest)[0].Id);
+        ctx.False(Open().Items.OfType<UI.NoChoiceMenuItem>().Any(), "No choice is offered when only a mod chose");
+
+        thing.Apply(Look.OfGame());
+        var menu = Open();
+        ctx.True(menu.Items.Last() is UI.NoChoiceMenuItem, "No choice is the last option");
+        menu.ScrollTo(menu.Items.Count - 1);
+        yield return Wait.Draws(60);
+        ctx.True(menu.FrameOf(menu.Items.Last()) is not null, "No choice is drawn");
+        var center = menu.FrameOf(menu.Items.Last())!.Value.Center;
+        menu.receiveLeftClick(center.X, center.Y);
+        yield return Wait.Draws(5);
+        ctx.Equal(Mod.Skins.GetSkins(chest)[0].Id, Mod.Skins.GetSkin(chest), "The choice of the mod is back");
     }
 
     static IEnumerable<Wait> FindCreature(TestContext ctx)

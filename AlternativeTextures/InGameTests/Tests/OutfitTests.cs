@@ -41,10 +41,12 @@ static class OutfitTests
         }
 
         /// Would never be picked on a dry day
-        api.SetSkin(Abigail(), raincoats[1]);
+        api.SetPlayerSkin(Abigail(), raincoats[1]);
         foreach (var wait in SleepUntil("Sun"))
             yield return wait;
         ctx.Equal(raincoats[1], api.GetSkin(Abigail()), "What the player chose, the next day");
+        api.SetPlayerSkin(Abigail(), null);
+        ctx.False(raincoats.Contains(api.GetSkin(Abigail()) ?? ""), "Wears what's for today again");
     }
 
     static IEnumerable<Wait> SleepUntil(string weather)

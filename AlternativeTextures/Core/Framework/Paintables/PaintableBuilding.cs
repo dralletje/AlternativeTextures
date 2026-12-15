@@ -2,11 +2,14 @@ using StardewValley.Buildings;
 
 namespace AlternativeTextures.Framework.Paintables;
 
-record PaintableBuilding(Building Building) : IPaintable
+record PaintableBuilding(Building Building) : IHasChoices
 {
     public required ModelIdentifier ModelIdentifier { get; init; }
 
     private PaintableFromModData modDataPaintable => new(Building.modData) { ModelIdentifier = ModelIdentifier };
+
+    public StardewValley.Mods.ModDataDictionary ModData => Building.modData;
+    public TextureIdentifierWithoutSeason? Shown => modDataPaintable.TextureIdentifier;
 
     /// The game's own skins can also be changed by others (Robin), so those are always read from the building itself
     public TextureIdentifierWithoutSeason? TextureIdentifier =>

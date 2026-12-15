@@ -19,6 +19,9 @@ public interface IOtherModsCopyOfTheApi
     IReadOnlyList<ISkin> GetSkins(object thing);
     string? GetSkin(object thing);
     bool SetSkin(object thing, string? skinId);
+    string? GetOwnSkin(object thing);
+    bool SetPlayerSkin(object thing, string? skinId);
+    string? GetPlayerSkin(object thing);
     ISkin? GetSkinById(string skinId);
     string? GetKind(object thing);
 
@@ -46,6 +49,10 @@ static class ApiTests
             new("Api: says which seasons a skin is for", Seasons),
             new("Api: wallpaper, floor and mailbox, as a WorldObject", NotObjects),
             new("Api: find a skin by its id, with its texture", ById),
+            new("Choices: what the player chose goes first, then the mod that chose last", WhoGoesFirst),
+            new("Choices: those of a removed mod don't count, until it's back", RemovedMod),
+            new("Choices: a skin from before them is the player's", FromBefore),
+            new("Choices: on dirt, they're about the crop that's there now", CropChoices),
         ];
 
     public static IOtherModsCopyOfTheApi Api(TestContext ctx) =>
@@ -102,11 +109,13 @@ static class ApiTests
             ctx.True(skins.Count > 0, $"{thing.GetType().Name} has skins");
             /// The example pack has one of those for the poppy
             ctx.False(skins.Any(skin => skin.Id.EndsWith("_-1")), $"{thing.GetType().Name} has the game's own look as a skin");
-            ctx.True(api.SetSkin(thing, skins[^1].Id), $"{thing.GetType().Name} takes a skin");
+            ctx.True(api.SetPlayerSkin(thing, skins[^1].Id), $"{thing.GetType().Name} takes a skin");
             ctx.Equal(skins[^1].Id, api.GetSkin(thing), $"Skin of {thing.GetType().Name}");
         }
         ctx.Equal(0, api.GetSkins(new HoeDirt()).Count, "Skins of dirt without a crop");
         ctx.False(api.SetSkin(new HoeDirt(), "Default"), "Dirt without a crop takes a skin");
+        var springOnion = new HoeDirt(0, Game1.getFarm()) { crop = new Crop(true, "1", 1, 1, Game1.getFarm()) };
+        ctx.Equal(0, api.GetSkins(springOnion).Count, "Skins of a spring onion, which has no seed");
         yield break;
     }
 
@@ -127,19 +136,19 @@ static class ApiTests
         RequirePack(ctx);
         var api = Api(ctx);
         var coop = FarmBuilding(ctx, "Coop");
-        api.SetSkin(coop, null);
+        api.SetPlayerSkin(coop, null);
         ctx.Null(api.GetSkin(coop), "Skin of a normal coop");
         var skin = api.GetSkins(coop)[0];
-        ctx.True(api.SetSkin(coop, skin.Id), "Setting a skin works");
+        ctx.True(api.SetPlayerSkin(coop, skin.Id), "Setting a skin works");
         ctx.Equal(skin.Id, api.GetSkin(coop), "Skin after setting it");
-        ctx.True(api.SetSkin(coop, "Default"), "Setting Default works");
+        ctx.True(api.SetPlayerSkin(coop, "Default"), "Setting Default works");
         ctx.Equal("Default", api.GetSkin(coop), "Skin after Default");
-        ctx.True(api.SetSkin(coop, null), "Forgetting works");
+        ctx.True(api.SetPlayerSkin(coop, null), "Forgetting works");
         ctx.Null(api.GetSkin(coop), "Skin after forgetting");
 
         /// A skin of the game itself, as Robin gives it
         var cabin = FarmBuilding(ctx, "Cabin");
-        api.SetSkin(cabin, null);
+        api.SetPlayerSkin(cabin, null);
         cabin.skinId.Value = "Log Cabin";
         ctx.Equal("Default", api.GetSkin(cabin), "Skin of a log cabin");
         yield break;
@@ -158,11 +167,11 @@ static class ApiTests
         foreach (var thing in things)
         {
             var original = api.GetSkin(thing);
-            ctx.Defer(() => api.SetSkin(thing, original));
+            ctx.Defer(() => api.SetPlayerSkin(thing, original));
             var skin = api.GetSkins(thing)[0];
-            ctx.True(api.SetSkin(thing, skin.Id), $"{thing} takes a skin");
+            ctx.True(api.SetPlayerSkin(thing, skin.Id), $"{thing} takes a skin");
             ctx.Equal(skin.Id, api.GetSkin(thing), $"Skin of {thing}");
-            ctx.True(api.SetSkin(thing, "Default"), $"{thing} takes Default");
+            ctx.True(api.SetPlayerSkin(thing, "Default"), $"{thing} takes Default");
             ctx.Equal("Default", api.GetSkin(thing), $"Skin of {thing} after Default");
         }
         ctx.Equal("Decoration_Wallpaper", api.GetKind(things[0]), "Kind of wallpaper");
@@ -189,6 +198,100 @@ static class ApiTests
         ctx.Null(found.GetPortrait(Season.Summer), "The portrait of a fence");
         var outfits = api.GetSkins(CreateVillager()).Where(x => x.PackId == VillagerPackId).ToList();
         ctx.Equal(3, outfits.Select(x => ctx.NotNull(x.GetPortrait(Season.Summer), $"Portrait of {x.Name}").Name).Distinct().Count(), "Different portraits");
+        yield break;
+    }
+
+    const string PaintTools = "dralletje.AlternativeTexturesPaintTools";
+
+    static IEnumerable<Wait> WhoGoesFirst(TestContext ctx)
+    {
+        var chest = new Chest(true, "130");
+        var (one, other) = (Api(ctx), new AlternativeTexturesApi(PaintTools));
+        var (first, second) = (one.GetSkins(chest)[0].Id, one.GetSkins(chest)[1].Id);
+
+        one.SetSkin(chest, first);
+        other.SetSkin(chest, second);
+        ctx.Equal(second, one.GetSkin(chest), "The mod that chose last");
+        ctx.Equal(first, one.GetOwnSkin(chest), "What the first mod chose");
+        ctx.Null(one.GetPlayerSkin(chest), "What the player chose");
+
+        /// The same one as it has already: that's a choice too
+        one.SetPlayerSkin(chest, second);
+        other.SetSkin(chest, first);
+        ctx.Equal(second, one.GetSkin(chest), "With a choice of the player");
+        one.SetPlayerSkin(chest, "Default");
+        ctx.Equal("Default", one.GetSkin(chest), "When the player chose the normal look");
+        ctx.Equal("Default", other.GetPlayerSkin(chest), "The player's choice, for another mod");
+
+        other.SetPlayerSkin(chest, null);
+        ctx.Equal(first, one.GetSkin(chest), "Without the choice of the player");
+        other.SetSkin(chest, null);
+        one.SetSkin(chest, null);
+        ctx.Null(one.GetSkin(chest), "Without any");
+        ctx.Equal(0, chest.modData.Count(), "Nothing is left on the chest");
+        yield break;
+    }
+
+    static IEnumerable<Wait> RemovedMod(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var removed = new AlternativeTexturesApi("Someone.Removed");
+        var api = Api(ctx);
+        var inside = new Chest(true, "130");
+        var location = Game1.currentLocation;
+        var tile = FindFreeTile(ctx, location, Game1.player.Tile + new Vector2(0, 3));
+        var chest = new Chest(true, tile);
+        location.objects.Add(tile, chest);
+        ctx.Defer(() => location.objects.Remove(tile));
+        chest.Items.Add(inside);
+        var chicken = PlaceCreature(ctx, CreateAnimal("White Chicken"));
+        var coop = FarmBuilding(ctx, "Coop");
+        ctx.Defer(() => removed.SetSkin(coop, null));
+        api.SetPlayerSkin(coop, null);
+
+        object[] things = [chest, inside, chicken, coop];
+        foreach (var thing in things)
+            removed.SetSkin(thing, api.GetSkins(thing)[0].Id);
+        var under = api.GetSkins(chest)[1].Id;
+        api.SetSkin(chest, under);
+        removed.SetSkin(chest, api.GetSkins(chest)[0].Id);
+
+        Choices.ShowWhatCountsEverywhere();
+        ctx.Equal(under, api.GetSkin(chest), "The chest, which another mod also chose for");
+        foreach (var thing in things[1..])
+            ctx.Null(api.GetSkin(thing), $"Skin of the {thing.GetType().Name}");
+
+        SetOption(ctx, () => Choices.IsModLoaded, value => Choices.IsModLoaded = value, _ => true);
+        Choices.ShowWhatCountsEverywhere();
+        foreach (var thing in things)
+            ctx.Equal(api.GetSkins(thing)[0].Id, api.GetSkin(thing), $"Skin of the {thing.GetType().Name} when it's back");
+    }
+
+    static IEnumerable<Wait> FromBefore(TestContext ctx)
+    {
+        var api = Api(ctx);
+        var chest = new Chest(true, "130");
+        var (first, second) = (api.GetSkins(chest)[0].Id, api.GetSkins(chest)[1].Id);
+        IPaintable.From(chest).ApplyTexture(ctx.NotNull(ExampleTexture(TextureType.Craftable.WithName("Chest"), 1), "Chest").UniqueIdentifierWithoutSeason);
+        var old = ctx.NotNull(api.GetSkin(chest), "Skin");
+        ctx.Equal(old, api.GetPlayerSkin(chest), "The player's choice");
+        api.SetSkin(chest, first == old ? second : first);
+        ctx.Equal(old, api.GetSkin(chest), "After a mod chose another");
+        api.SetPlayerSkin(chest, null);
+        ctx.Equal(first == old ? second : first, api.GetSkin(chest), "After the player takes it back");
+        yield break;
+    }
+
+    static IEnumerable<Wait> CropChoices(TestContext ctx)
+    {
+        var api = Api(ctx);
+        var dirt = new HoeDirt(0, Game1.getFarm()) { crop = new Crop("453", 1, 1, Game1.getFarm()) };
+        var skin = api.GetSkins(dirt)[0].Id;
+        api.SetPlayerSkin(dirt, skin);
+        dirt.crop = new Crop("472", 1, 1, Game1.getFarm());
+        ctx.Null(api.GetPlayerSkin(dirt), "The player's choice for the next crop");
+        ctx.Null(api.GetSkin(dirt), "Skin of the next crop");
         yield break;
     }
 

@@ -47,7 +47,7 @@ static class Looks
 
         public void Apply(Look look)
         {
-            if (!Mod.Skins.SetSkin(thing, look.SkinId) || !look.IsOfGame)
+            if (!Mod.Skins.SetPlayerSkin(thing, look.SkinId) || !look.IsOfGame)
                 return;
 
             switch (thing)
@@ -69,6 +69,11 @@ static class Looks
                     break;
             }
         }
+
+        public bool IsChosen => Mod.Skins.GetPlayerSkin(thing) is not null;
+
+        /// Back to what it would look like if the player had never chosen anything
+        public void Unchoose() => Mod.Skins.SetPlayerSkin(thing, null);
 
         /// The game's own looks first, then the skins for this season
         public IEnumerable<LookOption> LookOptions =>

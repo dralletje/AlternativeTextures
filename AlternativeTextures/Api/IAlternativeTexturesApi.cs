@@ -16,14 +16,28 @@ public interface IAlternativeTexturesApi
     /// or the mailbox. It's an ArgumentException for anything else.
     IReadOnlyList<ISkin> GetSkins(object thing);
 
-    /// The id of the skin it has, also when that isn't in GetSkins because its pack was removed.
+    /// The id of the skin it has, whoever chose it. Also when that isn't in GetSkins because its pack was removed.
     /// "Default" when someone chose one of the game's own looks, and null when nothing was ever chosen. Rooms don't
     /// remember whether their wallpaper and floor were chosen: they always have one, so it's "Default" for those.
     string? GetSkin(object thing);
 
-    /// Give it a skin from GetSkins, "Default" for the game's own look, or null to forget what was chosen.
+    /// Choose a skin from GetSkins, "Default" for the game's own look, or null to take back what your mod chose.
     /// False, and nothing changes, when it isn't a skin for this thing.
+    ///
+    /// Every mod has its own choice. You see the one of the mod that chose last, unless the player chose something: that
+    /// goes first. When your mod is removed, its choices don't count anymore.
     bool SetSkin(object thing, string? skinId);
+
+    /// What your mod chose with SetSkin, also when something else goes before it. null for nothing, and for wallpaper and
+    /// floors, where the last choice replaces the one before.
+    string? GetOwnSkin(object thing);
+
+    /// Like SetSkin, for when the player points at something and says what it should look like. There's one choice of the
+    /// player, whichever mod they make it with. With null, the choices of mods count again.
+    bool SetPlayerSkin(object thing, string? skinId);
+
+    /// What the player chose, like GetOwnSkin. Everything from before mods had their own choice counts as theirs.
+    string? GetPlayerSkin(object thing);
 
     /// null when there's no such skin (anymore). This looks through all skins, so keep what you get.
     ISkin? GetSkinById(string skinId);

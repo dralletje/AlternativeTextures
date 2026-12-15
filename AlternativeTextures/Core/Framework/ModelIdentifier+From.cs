@@ -120,7 +120,8 @@ public static class ModelIdentifier_From
 
                 /// This could be just a tenerary, but it got formatter very odd, so it's a switch now
                 HoeDirt hoeDirt when hoeDirt.crop is not null => (
-                    Game1.objectData.GetValueOrNull(hoeDirt.crop.netSeedIndex.Value)?.Name is { } name
+                    /// Forage crops, like spring onions, have no seed
+                    hoeDirt.crop.netSeedIndex.Value is { } seed && Game1.objectData.GetValueOrNull(seed)?.Name is { } name
                         ? TextureType.Crop.WithName(name)
                         : null
                 ),

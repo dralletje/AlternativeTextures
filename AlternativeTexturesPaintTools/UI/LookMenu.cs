@@ -22,13 +22,15 @@ static class LookMenu
 
         var current = options.FindIndex(option => option.Look == thing.CurrentLook);
         var gridMenu = new GridMenu(
-            [.. options.Select(option => (GridMenu.Item)new LookMenuItem(thing, option))],
+            [.. options.Select(option => (GridMenu.Item)new LookMenuItem(thing, option)), .. thing.IsChosen ? (GridMenu.Item[])[new NoChoiceMenuItem()] : []],
             GridSizeFor(thing, options[Math.Max(current, 0)]),
             uiTitle: title,
             onPress: item =>
             {
                 if (item is LookMenuItem chosen)
                     chosen.Thing.Apply(chosen.Option.Look);
+                else if (item is NoChoiceMenuItem)
+                    thing.Unchoose();
             }
         );
 

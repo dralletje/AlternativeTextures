@@ -3,13 +3,17 @@ using StardewValley;
 namespace AlternativeTextures.Framework.Paintables;
 
 /// TODO Validate TextureIdent against the ModelIdentifier ??
-record MailboxPaintable(GameLocation Location) : IPaintable
+record MailboxPaintable(GameLocation Location) : IHasChoices
 {
     const string TEXTURE_NAME_KEY = "AlternativeTextureName.Mailbox";
     const string TEXTURE_VARIATION_KEY = "AlternativeTextureVariation.Mailbox";
     const string TEXTURE_OWNER_KEY = "AlternativeTextureOwner.Mailbox";
 
     public ModelIdentifier ModelIdentifier { get; } = ModelIdentifier.Mailbox;
+
+    public StardewValley.Mods.ModDataDictionary ModData => Location.modData;
+    public string ChoicesKey => $"{ModDataKeys.CHOICES}.Mailbox";
+    public TextureIdentifierWithoutSeason? Shown => TextureIdentifier;
 
     public TextureIdentifierWithoutSeason? TextureIdentifier =>
         (

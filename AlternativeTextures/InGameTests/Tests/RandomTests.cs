@@ -21,7 +21,7 @@ static class RandomTests
         [
             new("Random: new trees, crops, animals, monsters and artifact spots get a skin", NewThings),
             new("Random: placed objects stay normal", OffByDefault),
-            new("Random: what has a skin, or Default, keeps it", AlreadyChosen),
+            new("Random: what the player chose, also Default, stays", AlreadyChosen),
             new("Random: what was there when the save was loaded stays normal", WasThere),
             new("Random: next crop on the same dirt gets its own skin", NextCrop),
         ];
@@ -106,9 +106,9 @@ static class RandomTests
         var painted = Enumerable.Range(0, 6).Select(_ => new Tree("1", 5)).ToList();
         var skin = api.GetSkins(painted[0])[0].Id;
         foreach (var tree in normal)
-            api.SetSkin(Plant(ctx, tree), "Default");
+            api.SetPlayerSkin(Plant(ctx, tree), "Default");
         foreach (var tree in painted)
-            api.SetSkin(Plant(ctx, tree), skin);
+            api.SetPlayerSkin(Plant(ctx, tree), skin);
         yield return ALook;
         ctx.True(normal.All(tree => api.GetSkin(tree) == "Default"), "Trees with Default keep it");
         ctx.True(painted.All(tree => api.GetSkin(tree) == skin), "Painted trees keep their skin");

@@ -92,7 +92,10 @@ public sealed class ModEntry : Mod
 
     void GiveRandomSkin(object thing, GameLocation location)
     {
-        if (!config.IsOnFor(thing) || skins.GetSkin(thing) is not null)
+        if (!config.IsOnFor(thing) || skins.GetOwnSkin(thing) is not null)
+            return;
+        /// Robin sells buildings with one of the game's own looks
+        if (thing is StardewValley.Buildings.Building && skins.GetSkin(thing) is not null)
             return;
 
         var season = location.GetSeason();

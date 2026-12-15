@@ -34,11 +34,24 @@ public class ModEntry : Mod
 
         Helper.Events.Content.AssetRequested += OnContentAssetRequested;
 
+        Choices.IsModLoaded = IsModLoaded;
+        Helper.Events.GameLoop.SaveLoaded += (_, _) =>
+        {
+            if (Context.IsMainPlayer)
+                Choices.ShowWhatCountsEverywhere();
+        };
+
         new ContentPackLoaderMod.ContentPackLoaderMod(helper, textureManager).Entry();
         new PatchDrawMod.PatchDrawMod(helper, Monitor, ModManifest).Entry();
     }
 
-    public override object GetApi() => new AlternativeTexturesApi();
+    public override object GetApi(IModInfo mod) => new AlternativeTexturesApi(mod.Manifest.UniqueID);
+
+    /// In multiplayer it's about the mods of the host, so everyone sees the same
+    bool IsModLoaded(string id) =>
+        !Context.IsWorldReady || Context.IsMainPlayer || Helper.Multiplayer.GetConnectedPlayer(Game1.MasterPlayer.UniqueMultiplayerID) is not { HasSmapi: true } host
+            ? Helper.ModRegistry.IsLoaded(id)
+            : host.GetMod(id) is not null;
 
     private void OnContentAssetRequested(object? sender, AssetRequestedEventArgs e)
     {

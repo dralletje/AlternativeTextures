@@ -3,7 +3,7 @@ using StardewValley.Mods;
 namespace AlternativeTextures.Framework.Paintables;
 
 /// TODO Validate TextureIdent against the ModelIdentifier ??
-record PaintableFromModData(ModDataDictionary modData) : IPaintable
+record PaintableFromModData(ModDataDictionary modData) : IHasChoices
 {
     public required ModelIdentifier ModelIdentifier { get; init; }
 
@@ -15,14 +15,16 @@ record PaintableFromModData(ModDataDictionary modData) : IPaintable
     /// for what they are now.
     public bool FollowsModel { get; init; } = false;
 
-    public TextureIdentifierWithoutSeason? TextureIdentifier =>
-        Stored switch
-        {
-            { } stored when stored.ForModel == ModelIdentifier => stored,
-            { } stored when FollowsModel => stored with { ForModel = ModelIdentifier },
-            { } when OnlyForThisModel => null,
-            var stored => stored,
-        };
+    public TextureIdentifierWithoutSeason? TextureIdentifier => Stored is { } stored ? ForNow(stored) : null;
+
+    public TextureIdentifierWithoutSeason? ForNow(TextureIdentifierWithoutSeason chosen) =>
+        chosen.ForModel == ModelIdentifier ? chosen
+        : FollowsModel ? chosen with { ForModel = ModelIdentifier }
+        : OnlyForThisModel ? null
+        : chosen;
+
+    public ModDataDictionary ModData => modData;
+    public TextureIdentifierWithoutSeason? Shown => TextureIdentifier;
 
     TextureIdentifierWithoutSeason? Stored =>
         (

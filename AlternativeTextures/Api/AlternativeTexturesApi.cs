@@ -10,8 +10,8 @@ using StardewValley.TerrainFeatures;
 
 namespace AlternativeTextures;
 
-/// SMAPI needs this to be public
-public class AlternativeTexturesApi : IAlternativeTexturesApi
+/// Every mod gets its own, so we know whose choices are whose. SMAPI needs this to be public.
+public class AlternativeTexturesApi(string modId) : IAlternativeTexturesApi
 {
     const string Default = "Default";
 
@@ -55,28 +55,41 @@ public class AlternativeTexturesApi : IAlternativeTexturesApi
     public string? GetKind(object thing) =>
         PaintableFor(thing)?.ModelIdentifier is { } model ? $"{model.Type}_{model.String}" : null;
 
-    public string? GetSkin(object thing) =>
-        PaintableFor(thing) is { TextureIdentifier: { } texture }
-            ? texture.IsDefault ? Default : texture.LegacyIdWithVariant
-            : null;
+    public string? GetSkin(object thing) => IdOf(PaintableFor(thing)?.TextureIdentifier);
 
-    public bool SetSkin(object thing, string? skinId)
+    public string? GetOwnSkin(object thing) => PaintableFor(thing) is IHasChoices paintable ? IdOf(Choices.OfMod(paintable, modId)) : null;
+
+    public string? GetPlayerSkin(object thing) => PaintableFor(thing) is IHasChoices paintable ? IdOf(Choices.OfPlayer(paintable)) : null;
+
+    public bool SetSkin(object thing, string? skinId) => Choose(thing, skinId, byPlayer: false);
+
+    public bool SetPlayerSkin(object thing, string? skinId) => Choose(thing, skinId, byPlayer: true);
+
+    bool Choose(object thing, string? skinId, bool byPlayer)
     {
         if (PaintableFor(thing) is not { } paintable)
             return false;
 
-        if (skinId is null or Default)
+        var texture = skinId switch
         {
-            paintable.ApplyTexture(skinId is null ? null : TextureIdentifierWithoutSeason.DefaultFor(paintable.ModelIdentifier));
-            return true;
-        }
-
-        var texture = TexturesFor(paintable).FirstOrDefault(x => x.UniqueIdentifierWithoutSeason.LegacyIdWithVariant == skinId);
-        if (texture is null)
+            null => null,
+            Default => TextureIdentifierWithoutSeason.DefaultFor(paintable.ModelIdentifier),
+            _ => TexturesFor(paintable).FirstOrDefault(x => x.UniqueIdentifierWithoutSeason.LegacyIdWithVariant == skinId)?.UniqueIdentifierWithoutSeason,
+        };
+        if (texture is null && skinId is not null)
             return false;
-        paintable.ApplyTexture(texture.UniqueIdentifierWithoutSeason);
+
+        if (paintable is IHasChoices hasChoices)
+            Choices.Choose(hasChoices, modId, byPlayer, texture);
+        else
+            paintable.ApplyTexture(texture);
         return true;
     }
+
+    static string? IdOf(TextureIdentifierWithoutSeason? texture) =>
+        texture is null ? null
+        : texture.IsDefault ? Default
+        : texture.LegacyIdWithVariant;
 
     /// Packs can also say something about the game's own look (variation -1): that's no skin
     static IEnumerable<AlternativeTextureModel> TexturesFor(IPaintable paintable) =>

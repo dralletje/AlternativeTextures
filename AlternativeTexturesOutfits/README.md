@@ -1,6 +1,6 @@
 # Alternative Textures Outfits
 
-Villagers wear something else every day, picked at random from your Alternative Textures packs. Some outfits are only for certain days, like a raincoat for when it rains. Who you gave a look yourself (with the scissors, for example) keeps it.
+Villagers wear something else every day, picked at random from your Alternative Textures packs. Some outfits are only for certain days, like a raincoat for when it rains. A look that you choose yourself (with the scissors, for example) goes first, until you pick "No choice" in the menu.
 
 Change what it does in `config.json`, which appears after you start the game once:
 
@@ -11,7 +11,7 @@ Change what it does in `config.json`, which appears after you start the game onc
 | `NeverPick` | `[]` | Ids of packs or skins to leave out, for example `["Author.SomePack"]` |
 
 - In multiplayer, only the host needs this mod.
-- Outfits aren't saved, so you can remove this mod at any time.
+- Without this mod, everyone has their normal look again.
 
 ## For pack makers: which days is it for?
 

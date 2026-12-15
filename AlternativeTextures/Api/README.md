@@ -18,7 +18,7 @@ public override void Entry(IModHelper helper)
         if (!Context.IsMainPlayer || skins is null)
             return;
         foreach (var (_, placed) in e.Added)
-            if (placed is Chest && skins.GetSkin(placed) is null && skins.GetSkins(placed).FirstOrDefault() is { } skin)
+            if (placed is Chest && skins.GetSkins(placed).FirstOrDefault() is { } skin)
                 skins.SetSkin(placed, skin.Id);
     };
 }
@@ -28,7 +28,9 @@ public override void Entry(IModHelper helper)
 - Packs can say what a skin is for with `Keywords`, which you get with `ISkin.Keywords`. Give yours a prefix, like `Daily:Rain`: players also search on keywords, so packs already have all sorts.
 - `GetSkins` gives the skins for every season. In a season that isn't in a skin's `Seasons`, the thing has its normal look.
 - Skins are stored on the thing itself, so they're saved and shared with other players. Trees and buildings may keep their old look for other players until those reload them.
-- `GetSkin` is null when nothing was chosen yet. It's `"Default"` when someone chose the game's own look, so you can leave that alone.
+- Every mod has its own choice, so you don't have to look out for other mods or for what the player painted. What the player chose goes first, then the mod that chose last. `"Default"` is a choice too: for the game's own look.
+- Use `SetPlayerSkin` instead when the player chooses the skin, with a tool or a menu of your mod.
+- When your mod is removed, its choices don't count anymore. They stay in the save, for when it's installed again. In multiplayer, this is about the mods of the host.
 
 ## Wallpaper, floors and the mailbox
 
