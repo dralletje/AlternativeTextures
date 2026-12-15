@@ -9,6 +9,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using StardewModdingAPI;
 using StardewValley;
+using StardewValley.Characters;
 using StardewValley.Locations;
 using StardewValley.Menus;
 using AlternativeTextures.InGameTests;
@@ -22,7 +23,63 @@ namespace AlternativeTexturesPaintTools.InGameTests;
 static class ControllerTests
 {
     public static IEnumerable<InGameTest> Get() =>
-        [new("Controller: walk to the Coop, pick the paint bucket, use it and choose swatch 1, controller only", PaintCoop)];
+        [
+            new("Controller: walk to the Coop, pick the paint bucket, use it and choose swatch 1, controller only", PaintCoop),
+            new("Controller: scissors on the horse in front of the player", ctx => CutInFront(ctx, new Horse(System.Guid.NewGuid(), 0, 0))),
+            new("Controller: scissors on the villager in front of the player", ctx => CutInFront(ctx, CreateVillager())),
+        ];
+
+    static IEnumerable<Wait> CutInFront(TestContext ctx, NPC npc)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var thing = new WorldObject.Creature(PlaceCreature(ctx, npc));
+        var player = Game1.player;
+        player.setTileLocation(npc.Tile - new Vector2(0, 1));
+
+        var slot = player.Items.IndexOf(null);
+        if (slot < 0)
+            throw ctx.Skip("No free inventory slot for the scissors");
+        var originalSlot = player.CurrentToolIndex;
+        player.Items[slot] = ScissorsTool.CreateItem();
+        player.CurrentToolIndex = slot;
+        ctx.Defer(() =>
+        {
+            player.Items[slot] = null;
+            player.CurrentToolIndex = originalSlot;
+        });
+
+        ScriptedGamepad.Connect(ctx);
+        foreach (var wait in ScriptedGamepad.HoldStick(new Vector2(0, -1), () => Game1.options.gamepadControls && player.FacingDirection == Game1.down, "face the creature"))
+            yield return wait;
+        yield return Wait.Until(() => !Game1.wasMouseVisibleThisFrame, "the mouse pointer to fade out", TimeoutTicks: 60 * 40);
+
+        foreach (var wait in ScriptedGamepad.Press(Buttons.X))
+            yield return wait;
+        yield return Wait.Until(() => Game1.activeClickableMenu is GridMenu, $"the scissors to open the menu for {npc.Name} at {npc.Tile} (player at {player.Tile})");
+        var menu = (GridMenu)Game1.activeClickableMenu;
+        yield return Wait.Draws(30);
+
+        var target = menu.Items.OfType<LookMenuItem>().First(item => item.Option.Skin?.PackId == ExamplePackId);
+        ctx.Equal<WorldObject>(thing, target.Thing, "What the menu is for");
+        for (var presses = 0; !ReferenceEquals(menu.FocusedItem, target); presses++)
+        {
+            if (presses > menu.Items.Count)
+                throw new TestFailedException($"Pressed right {presses} times without reaching the skin (focus: {menu.CurrentFocus})");
+            foreach (var wait in ScriptedGamepad.Press(Buttons.DPadRight, afterTicks: 20))
+                yield return wait;
+        }
+        foreach (var wait in ScriptedGamepad.Press(Buttons.A))
+            yield return wait;
+        yield return Wait.Until(() => Game1.activeClickableMenu is null, "the menu to close after choosing");
+        yield return Wait.Draws(30);
+
+        ctx.Equal(target.Option.Look, thing.CurrentLook, $"Look of {npc.Name} after choosing it with A");
+        ctx.True(npc.Sprite.Texture.Name.Contains(ExamplePackId), $"{npc.Name} is drawn with it, got {npc.Sprite.Texture.Name}");
+        ctx.Null(player.mount, "The horse the player is on");
+        foreach (var wait in ScriptedGamepad.Disconnect())
+            yield return wait;
+    }
 
     static bool IsPaintBucket(Item? item) => item?.QualifiedItemId == ToolIds.TOOL_ID_PAINT_BUCKET;
 

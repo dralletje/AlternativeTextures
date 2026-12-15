@@ -101,6 +101,10 @@ static partial class TestHelpers
         return creature;
     }
 
+    /// A villager. No pack here has skins for a real one, but it does for a skeleton, and packs only go by the name.
+    public static NPC CreateVillager() =>
+        new(new AnimatedSprite("Characters\\Abigail", 0, 16, 32), Vector2.Zero, Game1.down, "Abigail") { Name = "Skeleton", displayName = "Skeleton" };
+
     public static FarmAnimal CreateAnimal(string type) => new(type, Game1.Multiplayer.getNewID(), Game1.player.UniqueMultiplayerID);
 
     /// Temporarily change a game option; restored when the test ends.

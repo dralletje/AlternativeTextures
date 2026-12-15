@@ -48,6 +48,9 @@ static class ScriptedGamepad
     {
         Unplug();
         yield return Wait.Until(() => !Game1.options.gamepadControls, "the game to notice that the controller is gone");
+        /// It also pauses, in case you need to find your controller
+        if (Game1.activeClickableMenu is StardewValley.Menus.GameMenu)
+            Game1.exitActiveMenu();
     }
 
     public static bool Connected { get; private set; }
