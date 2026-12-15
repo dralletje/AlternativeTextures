@@ -13,84 +13,14 @@ using StardewValley;
 
 namespace AlternativeTextures.InGameTests;
 
-static class TestHelpers
+static partial class TestHelpers
 {
-    /// The example pack in `Mods/Examples/[AT] Example Pack`, which `just test-ingame` always installs.
-    public const string ExamplePackId = "ExampleAuthor.ExampleAlternativeTexturesPack";
-
     public static AlternativeTextureModel? ExampleTexture(ModelIdentifier model, int variation) =>
         AlternativeTextures.textureManager.GetTexture(new(ExamplePackId, model, variation, Game1.season));
 
     public static IContentPack ExamplePack(TestContext ctx) =>
         ctx.Helper.ContentPacks.GetOwned().FirstOrDefault(p => p.Manifest.UniqueID == ExamplePackId)
         ?? throw ctx.Skip($"Content pack {ExamplePackId} isn't installed");
-
-    ///////////////////////////////////////////////////////////////
-
-    /// Warp the player (if needed) and wait until they can move again.
-    public static IEnumerable<Wait> WarpTo(GameLocation location, Point tile)
-    {
-        if (Game1.currentLocation != location)
-        {
-            Game1.warpFarmer(location.NameOrUniqueName, tile.X, tile.Y, false);
-        }
-        else
-        {
-            Game1.player.setTileLocation(new Vector2(tile.X, tile.Y));
-        }
-        yield return Wait.Until(
-            () => Game1.currentLocation == location && !Game1.isWarping && !Game1.IsFading() && Context.IsPlayerFree,
-            $"warp to {location.NameOrUniqueName}"
-        );
-        yield return Wait.Ticks(10);
-    }
-
-    public static IEnumerable<Wait> WarpToFarm() => WarpTo(Game1.getFarm(), Game1.getFarm().GetMainFarmHouseEntry() + new Point(0, 2));
-
-    /// A tile near <paramref name="around"/> where an object could be placed.
-    public static Vector2 FindFreeTile(TestContext ctx, GameLocation location, Vector2 around)
-    {
-        for (var radius = 1; radius <= 8; radius++)
-        {
-            for (var dx = -radius; dx <= radius; dx++)
-            {
-                for (var dy = -radius; dy <= radius; dy++)
-                {
-                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius)
-                        continue;
-                    var tile = around + new Vector2(dx, dy);
-                    if (
-                        location.isTileOnMap(tile)
-                        && !location.objects.ContainsKey(tile)
-                        && !location.terrainFeatures.ContainsKey(tile)
-                        && location.CanItemBePlacedHere(tile)
-                    )
-                        return tile;
-                }
-            }
-        }
-        throw ctx.Skip($"No free tile near {around} in {location.NameOrUniqueName}");
-    }
-
-    /// Place an object near the player, removed again when the test ends.
-    public static StardewValley.Object PlaceObject(TestContext ctx, string qualifiedItemId)
-    {
-        var location = Game1.currentLocation;
-        var tile = FindFreeTile(ctx, location, Game1.player.Tile);
-        var obj = ItemRegistry.Create<StardewValley.Object>(qualifiedItemId);
-        obj.TileLocation = tile;
-        location.objects.Add(tile, obj);
-        ctx.Defer(() => location.objects.Remove(tile));
-        return obj;
-    }
-
-    /// Temporarily change a game option; restored when the test ends.
-    public static void SetOption<T>(TestContext ctx, Func<T> get, Action<T> set, T value)
-    {
-        var original = get();
-        set(value);
-        ctx.Defer(() => set(original));
-    }
 
     ///////////////////////////////////////////////////////////////
 

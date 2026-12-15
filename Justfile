@@ -2,11 +2,13 @@
 
 LOCAL_GAME_PATH := "stardew_install_symlink"
 
-build project="AlternativeTextures": _install-folder-exists
+build *projects="AlternativeTextures AlternativeTexturesPaintTools": _install-folder-exists
     #!/usr/bin/env bash
+    set -e
     echo Building…
-    cd "{{ project }}"
-    dotnet build
+    for project in {{ projects }}; do
+      (cd "$project" && dotnet build)
+    done
 
 run: build
     "{{ LOCAL_GAME_PATH }}"/StardewModdingAPI --mods-path {{ absolute_path("./Mods") }}
@@ -61,7 +63,9 @@ test-ingame save filter="": _install-folder-exists
     fi
 
     echo "Building with the in-game test runner…"
-    (cd AlternativeTextures && dotnet build -c InGameTests -v quiet -nologo) || exit 2
+    for mod in AlternativeTextures AlternativeTexturesPaintTools; do
+      (cd "$mod" && dotnet build -c InGameTests -v quiet -nologo) || exit 2
+    done
 
     # Only our mod, its CP pack, Content Patcher and the example packs: a predictable setup
     TEST_MODS="{{ absolute_path('.test-mods') }}"
@@ -85,11 +89,11 @@ test-ingame save filter="": _install-folder-exists
 
     echo
     echo "── Test results ──"
-    grep -E "Alternative Textures\] (PASSED|FAILED|ERROR|SKIPPED|NOT-RUN|In-game tests finished)|^    " "$RESULTS/smapi.log" 2>/dev/null | sed -E 's/^\[[^]]*\] //'
+    grep -E "Alternative Textures[^]]*\] (PASSED|FAILED|ERROR|SKIPPED|NOT-RUN|In-game tests finished)|^    " "$RESULTS/smapi.log" 2>/dev/null | sed -E 's/^\[[^]]*\] //'
     echo
     echo "── Other errors/warnings in the SMAPI log (worth a look) ──"
     grep -E "^\[[0-9:]+ (ERROR|WARN )" "$RESULTS/smapi.log" 2>/dev/null \
-      | grep -vE "Alternative Textures\] (FAILED|ERROR|SKIPPED|NOT-RUN|In-game tests finished)" | head -40
+      | grep -vE "Alternative Textures[^]]*\] (FAILED|ERROR|SKIPPED|NOT-RUN|In-game tests finished)" | head -40
     echo
     # The game sometimes aborts while shutting down audio (OpenAL "device not closed", exit 134),
     # after the results were written, so trust the exit code the test runner recorded

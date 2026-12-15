@@ -1,0 +1,21 @@
+{
+  "Name": "Alternative Textures Paint Tools",
+  "Author": "PeacefulEnd, dralletje",
+  "Version": "1.0.0",
+  "Description": "A paint bucket and paint brushes to choose what things look like, with the skins from your Alternative Textures packs.",
+  "UniqueID": "dralletje.AlternativeTexturesPaintTools",
+  "EntryDll": "AlternativeTexturesPaintTools.dll",
+  "MinimumApiVersion": "4.0.0",
+  "MinimumGameVersion": "1.6.9",
+  "Dependencies": [
+    {
+      "UniqueID": "PeacefulEnd.AlternativeTextures",
+      "MinimumVersion": "9.0.0",
+      "IsRequired": true
+    },
+    {
+      "UniqueID": "PeacefulEnd.AlternativeTexturesContentPatcher",
+      "IsRequired": true
+    }
+  ]
+}

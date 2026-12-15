@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="AlternativeTextures" />
+    <InternalsVisibleTo Include="AlternativeTexturesPaintTools" />
     <InternalsVisibleTo Include="Dral.Signals.Tests" />
   </ItemGroup>
 

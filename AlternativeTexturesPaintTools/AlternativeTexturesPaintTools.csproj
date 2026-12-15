@@ -1,0 +1,94 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The tools a player chooses skins with, and their menus. All it knows of Alternative Textures is its API, and
+    Dral.Stardew.dll (WorldObject), which it uses from there.
+  -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <EnableHarmony>true</EnableHarmony>
+    <Nullable>enable</Nullable>
+    <EnablePreviewFeatures>true</EnablePreviewFeatures>
+    <DebugType>portable</DebugType>
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+    <NoWarn>$(NoWarn);CA2252</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8618</WarningsAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <GamePath>../stardew_install_symlink</GamePath>
+    <EnableModZip>false</EnableModZip>
+    <EnableModDeploy>true</EnableModDeploy>
+    <GameModsPath>../Mods</GameModsPath>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <BundleExtraAssemblies>ThirdParty</BundleExtraAssemblies>
+    <!-- Everything else is merged into it (RepackMod below), except Dral.Stardew: a copy of that would be another type -->
+    <IgnoreModFilePatterns>^(?!AlternativeTexturesPaintTools\.(dll|pdb)$).*\.(dll|pdb)$</IgnoreModFilePatterns>
+  </PropertyGroup>
+
+  <!-- Like the main mod: with the in-game tests compiled in, and deployed to ../.test-mods -->
+  <PropertyGroup Condition="'$(Configuration)' == 'InGameTests'">
+    <DefineConstants>$(DefineConstants);DEBUG;TRACE;INGAME_TESTS</DefineConstants>
+    <GameModsPath>../.test-mods</GameModsPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'InGameTests'">
+    <Compile Include="../AlternativeTextures/InGameTests/Shared/*.cs" Link="InGameTests/Shared/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' != 'InGameTests'">
+    <Compile Remove="InGameTests/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../AlternativeTextures/Api/IAlternativeTexturesApi.cs" Link="IAlternativeTexturesApi.cs" />
+    <Compile Include="../Packages/Dral.Sprites/Source/Polyfills/*.cs" Link="Polyfills/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.1.1" />
+    <PackageReference Include="PolySharp" Version="1.16.0" />
+    <PackageReference Include="System.Collections.Immutable" Version="10.0.11" />
+    <PackageReference Include="System.Runtime.Experimental" Version="6.0.2" />
+    <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.*" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Packages/ConsoleLog/ConsoleLog.csproj" />
+    <ProjectReference Include="../Packages/DralGeometry/DralGeometry.csproj" />
+    <ProjectReference Include="../Packages/Dral.Extensions/Dral.Extensions.csproj" />
+    <ProjectReference Include="../Packages/Dral.Layout/Dral.Layout.csproj" />
+    <ProjectReference Include="../Packages/Dral.Optics/Dral.Optics.csproj" />
+    <ProjectReference Include="../Packages/Dral.Signals/Dral.Signals.csproj" />
+    <ProjectReference Include="../Packages/Dral.Sprites/Dral.Sprites.csproj" />
+    <ProjectReference Include="../Packages/Dral.Stardew/Dral.Stardew.csproj" />
+    <ProjectReference Include="../Packages/Dral.Stardew.Drawing/Dral.Stardew.Drawing.csproj" />
+    <ProjectReference Include="../Packages/Dral.Stardew.Sprites/Dral.Stardew.Sprites.csproj" />
+    <ProjectReference Include="../Packages/Prisms/Prisms.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- See RepackMod in AlternativeTextures.csproj -->
+  <Target Name="RepackMod" AfterTargets="CoreBuild" BeforeTargets="AfterBuild">
+    <ItemGroup>
+      <InputAssemblies Include="$(TargetPath)" />
+      <InputAssemblies Include="$(TargetDir)ConsoleLog.dll" />
+      <InputAssemblies Include="$(TargetDir)DralGeometry.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Extensions.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Layout.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Optics.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Signals.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Sprites.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Stardew.Drawing.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Stardew.Sprites.dll" />
+      <InputAssemblies Include="$(TargetDir)System.Collections.Immutable.dll" />
+    </ItemGroup>
+    <ILRepack
+      Parallel="true"
+      Internalize="true"
+      RenameInternalized="false"
+      DebugInfo="true"
+      InputAssemblies="@(InputAssemblies)"
+      OutputFile="$(TargetPath)"
+      LibraryPath="$(TargetDir);@(ReferencePath->'%(RootDir)%(Directory)'->Distinct())"
+    />
+  </Target>
+</Project>

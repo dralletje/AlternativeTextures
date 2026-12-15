@@ -3,4 +3,5 @@ Local/*
 
 # These are the mods deployed by `just build`
 AlternativeTextures
+AlternativeTexturesPaintTools
 AlternativeTexturesRandom

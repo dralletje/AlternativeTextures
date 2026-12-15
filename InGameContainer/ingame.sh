@@ -36,7 +36,9 @@ prepare_test_mods() {
   fi
   echo "Building with the in-game test runner…" >&2
   # From the repo root: a containerized dotnet only sees the folder it runs in
-  "$DOTNET" build AlternativeTextures/AlternativeTextures.csproj -c InGameTests -v quiet -nologo >&2 || exit 2
+  for mod in AlternativeTextures AlternativeTexturesPaintTools; do
+    "$DOTNET" build "$mod/$mod.csproj" -c InGameTests -v quiet -nologo >&2 || exit 2
+  done
 
   local test_mods="$ROOT/.test-mods"
   mkdir -p "$test_mods"
@@ -106,11 +108,11 @@ run_tests() {
 
   echo
   echo "── Test results ──"
-  grep -E "Alternative Textures\] (PASSED|FAILED|ERROR|SKIPPED|NOT-RUN|In-game tests finished)|^    " "$results/smapi.log" 2>/dev/null | sed -E 's/^\[[^]]*\] //'
+  grep -E "Alternative Textures[^]]*\] (PASSED|FAILED|ERROR|SKIPPED|NOT-RUN|In-game tests finished)|^    " "$results/smapi.log" 2>/dev/null | sed -E 's/^\[[^]]*\] //'
   echo
   echo "── Other errors/warnings in the SMAPI log (worth a look) ──"
   grep -E "^\[[0-9:]+ (ERROR|WARN )" "$results/smapi.log" 2>/dev/null \
-    | grep -vE "Alternative Textures\] (FAILED|ERROR|SKIPPED|NOT-RUN|In-game tests finished)" | head -40
+    | grep -vE "Alternative Textures[^]]*\] (FAILED|ERROR|SKIPPED|NOT-RUN|In-game tests finished)" | head -40
   echo
   if [[ -f "$results/results.json" ]]; then
     code=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["exitCode"])' "$results/results.json")

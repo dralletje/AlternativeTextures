@@ -16,17 +16,13 @@ static class AllTests
         new[]
         {
             ContentPackTests.Get(),
-            PatchTests.Get(),
+            new PatchTests(AlternativeTextures.MOD_ID, ["GameLocation.seasonUpdate", "Tree.ChooseTexture"]).Get(),
             ParsingTests.Get(),
             WorldTests.Get(),
             CreatureTests.Get(),
             ApiTests.Get(),
-            PreviewTests.Get(),
             SwatchTests.Get(),
-            PaintBucketClickTests.Get(),
-            ControllerTests.Get(),
             RenderTests.Get(),
-            GridMenuTests.Get(),
             DecorationTests.Get(),
         }.SelectMany(tests => tests);
 }

@@ -11,12 +11,11 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="AlternativeTextures.Rendering" />
-    <InternalsVisibleTo Include="AlternativeTextures.Tools" />
   </ItemGroup>
 
   <ItemGroup>
     <!--
-      Compiler polyfills live here only: Rendering and Tools use these through InternalsVisibleTo,
+      Compiler polyfills live here only: Rendering uses these through InternalsVisibleTo,
       so merging the parts into one assembly finds each type once
     -->
     <PackageReference Include="PolySharp" Version="1.16.0" />

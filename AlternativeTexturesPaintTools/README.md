@@ -1,0 +1,8 @@
+# Alternative Textures Paint Tools
+
+Choose what things look like, with the skins from your Alternative Textures packs. Robin sells the tools.
+
+- **Paint Bucket:** use it on something to pick a skin from a menu. The game's own looks are in there too.
+- **Paint Brush:** right-click something to copy its look, then use the brush to paint that on others of the same kind. Use it on nothing, or on a Paint Pail, to clean it.
+
+It needs Alternative Textures and [CP] Alternative Textures.

@@ -1,7 +1,6 @@
 #if INGAME_TESTS
 using System.Collections.Generic;
 using System.Linq;
-using AlternativeTextures.App.UI;
 using AlternativeTextures.Framework;
 using AlternativeTextures.PatchDrawMod.Patches;
 using Microsoft.Xna.Framework;
@@ -78,8 +77,8 @@ static class WorldTests
             "Model of the test chair is id-based"
         );
 
-        var available = PaintBucketMenuData.GetTexturesFor(paintable.ModelIdentifier).ToList();
-        ctx.True(available.Count > 1, $"Paint bucket offers the pack's textures (got {available.Count} entries)");
+        var available = AlternativeTextures.textureManager.GetTexturesForModel(paintable.ModelIdentifier, Game1.season);
+        ctx.True(available.Count > 1, $"The pack has textures for it (got {available.Count} entries)");
 
         var model = ExampleTexture(paintable.ModelIdentifier, 1) ?? throw ctx.Skip("Example pack has no ItemId texture variation 1");
         paintable.ApplyTexture(model.UniqueIdentifierWithoutSeason);
@@ -143,10 +142,8 @@ static class WorldTests
     {
         var farm = Game1.getFarm();
         var building =
-            farm.buildings.FirstOrDefault(b =>
-                PaintBucketMenuData.GetBuildingData(ModelIdentifier.From(b)) is { Skins.Count: > 0 }
-            ) ?? throw ctx.Skip("No building with vanilla skins on the farm");
-        var data = PaintBucketMenuData.GetBuildingData(ModelIdentifier.From(building))!;
+            farm.buildings.FirstOrDefault(b => b.GetData() is { Skins.Count: > 0 }) ?? throw ctx.Skip("No building with vanilla skins on the farm");
+        var data = building.GetData();
         ctx.Note($"Using {building.buildingType.Value} at {building.tileX.Value},{building.tileY.Value}");
 
         var originalSkin = building.skinId.Value;

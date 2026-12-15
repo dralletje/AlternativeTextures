@@ -15,8 +15,6 @@ namespace AlternativeTextures.InGameTests.Tests;
 /// puts on the farm. Each variation stays on screen for a moment, so a recording of the run shows them.
 static class SwatchTests
 {
-    const string SwatchPackId = "dralletje.AT.TestSwatches";
-
     public static IEnumerable<InGameTest> Get() =>
         [
             new("Swatches: paint the Coop with every variation (single texture.png)", ctx => PaintBuilding(ctx, "Coop", 3)),
@@ -28,40 +26,6 @@ static class SwatchTests
 
     internal static AlternativeTextureModel? Swatch(ModelIdentifier model, int variation, Season? season = null) =>
         AlternativeTextures.textureManager.GetTexture(new(SwatchPackId, model, variation, season ?? Game1.season));
-
-    internal static void RequirePack(TestContext ctx)
-    {
-        if (!ctx.Helper.ContentPacks.GetOwned().Any(pack => pack.Manifest.UniqueID == SwatchPackId))
-            throw ctx.Skip($"Content pack {SwatchPackId} isn't installed");
-    }
-
-    /// The farm's building of this type; its skin and texture are put back when the test ends
-    internal static Building FarmBuilding(TestContext ctx, string buildingType)
-    {
-        var building =
-            Game1.getFarm().buildings.FirstOrDefault(b => b.buildingType.Value == buildingType)
-            ?? throw ctx.Skip($"No {buildingType} on the farm (InGameContainer/ingame.sh make-save builds one)");
-        var keys = new[] { ModDataKeys.ALTERNATIVE_TEXTURE_OWNER, ModDataKeys.ALTERNATIVE_TEXTURE_NAME, ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION };
-        var originalSkin = building.skinId.Value;
-        var originalModData = keys.Select(key => (key, value: building.modData.TryGetValue(key, out var value) ? value : null)).ToList();
-        ctx.Defer(() =>
-        {
-            building.skinId.Value = originalSkin;
-            foreach (var (key, value) in originalModData)
-            {
-                if (value is null)
-                    building.modData.Remove(key);
-                else
-                    building.modData[key] = value;
-            }
-            building.resetTexture();
-        });
-        return building;
-    }
-
-    /// Where to stand to have the building in the middle of the screen: just below it
-    internal static Point Below(Building building) =>
-        new(building.tileX.Value + (building.tilesWide.Value / 2), building.tileY.Value + building.tilesHigh.Value + 1);
 
     static IEnumerable<Wait> PaintBuilding(TestContext ctx, string buildingType, int variations)
     {

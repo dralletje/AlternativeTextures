@@ -9,10 +9,6 @@
   "UpdateKeys": ["Nexus:9246"],
   "Dependencies": [
     {
-      "UniqueID": "PeacefulEnd.AlternativeTexturesContentPatcher",
-      "IsRequired": true
-    },
-    {
       "UniqueID": "Pathoschild.ContentPatcher",
       "IsRequired": false
     }

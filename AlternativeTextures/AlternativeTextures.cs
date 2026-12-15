@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using AlternativeTextures.App;
-using AlternativeTextures.CustomToolMod;
 using AlternativeTextures.Framework;
 using AlternativeTextures.Framework.Managers;
 using AlternativeTextures.PatchDrawMod;
@@ -14,7 +12,7 @@ using StardewValley.GameData;
 
 namespace AlternativeTextures;
 
-/// The mod. Its parts are separate projects (Core, Rendering, Tools), merged into this assembly when it's built.
+/// The mod. Its parts are separate projects (Core, Rendering), merged into this assembly when it's built.
 /// What they share (IDs, the texture registry) is in Core/Shared.cs. Each part gets what it needs from here.
 public class ModEntry : Mod
 {
@@ -31,34 +29,13 @@ public class ModEntry : Mod
         new DebugCommands(Helper, Monitor).Register();
 #endif
 #if INGAME_TESTS
-        new InGameTests.TestRunner(Helper, Monitor).Start();
+        new InGameTests.TestRunner(Helper, Monitor, InGameTests.AllTests.Get(Helper.ModRegistry), next: "dralletje.AlternativeTexturesPaintTools").Start();
 #endif
-
-        Helper.Events.GameLoop.UpdateTicking += (sender, input) =>
-        {
-            if (Game1.options is { } options && Game2.SnappyMenus.Value != options.SnappyMenus)
-            {
-                Game2.SnappyMenus.Value = options.SnappyMenus;
-            }
-        };
-
-        /// Menus replaced via `Game1.activeClickableMenu = ...` get no exit callback,
-        /// so release their signal subscriptions here.
-        Helper.Events.Display.MenuChanged += (sender, e) =>
-        {
-            if (e.OldMenu is App.UI.LayoutMenu oldMenu && !ReferenceEquals(e.OldMenu, e.NewMenu))
-            {
-                oldMenu.DisposeRenderWatcher();
-            }
-        };
 
         Helper.Events.Content.AssetRequested += OnContentAssetRequested;
 
-        var customTools = new CustomToolMod.CustomToolMod(helper, Monitor, ModManifest);
-        customTools.Entry();
         new ContentPackLoaderMod.ContentPackLoaderMod(helper, textureManager).Entry();
         new PatchDrawMod.PatchDrawMod(helper, Monitor, ModManifest).Entry();
-        new App.App(helper, Monitor, ModManifest, customTools).Entry();
     }
 
     public override object GetApi() => new AlternativeTexturesApi();

@@ -1,8 +1,8 @@
 <Project>
   <!--
-    Shared settings of the mod's parts (Core, Rendering, Tools). Each is its own assembly, so the compiler keeps
+    Shared settings of the mod's parts (Core, Rendering). Each is its own assembly, so the compiler keeps
     them apart; the mod project merges them into the one AlternativeTextures.dll that is shipped (ILRepack).
-    Core sees nothing of the others, Rendering and Tools see Core but not each other.
+    Core sees nothing of Rendering.
   -->
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
@@ -42,14 +42,8 @@
 
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/ConsoleLog/ConsoleLog.csproj" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/DralGeometry/DralGeometry.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Sprites/Dral.Sprites.csproj" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Optics/Dral.Optics.csproj" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Signals/Dral.Signals.csproj" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Layout/Dral.Layout.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Stardew/Dral.Stardew.csproj" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Stardew.Drawing/Dral.Stardew.Drawing.csproj" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Stardew.Sprites/Dral.Stardew.Sprites.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Packages/Dral.Extensions/Dral.Extensions.csproj" />
   </ItemGroup>
 

@@ -121,9 +121,9 @@ static class ApiTests
 
     static IEnumerable<Wait> Building(TestContext ctx)
     {
-        SwatchTests.RequirePack(ctx);
+        RequirePack(ctx);
         var api = Api(ctx);
-        var coop = SwatchTests.FarmBuilding(ctx, "Coop");
+        var coop = FarmBuilding(ctx, "Coop");
         api.SetSkin(coop, null);
         ctx.Null(api.GetSkin(coop), "Skin of a normal coop");
         var skin = api.GetSkins(coop)[0];
@@ -135,7 +135,7 @@ static class ApiTests
         ctx.Null(api.GetSkin(coop), "Skin after forgetting");
 
         /// A skin of the game itself, as Robin gives it
-        var cabin = SwatchTests.FarmBuilding(ctx, "Cabin");
+        var cabin = FarmBuilding(ctx, "Cabin");
         api.SetSkin(cabin, null);
         cabin.skinId.Value = "Log Cabin";
         ctx.Equal("Default", api.GetSkin(cabin), "Skin of a log cabin");
