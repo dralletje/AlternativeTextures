@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AlternativeTextures.Framework;
 using AlternativeTextures.Framework.Paintable;
+using AlternativeTextures.PatchDrawMod.Patches;
 using Dral.Sprites;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -33,6 +34,7 @@ static class PreviewTests
             new("Preview: chest shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new Chest(true, "130"))),
             new("Preview: stone fence shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new Fence(default, "323", false))),
             new("Preview: auto-petter shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new StardewValley.Object(default, "272"))),
+            new("Preview: artifact spot shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new StardewValley.Object("590", 1))),
             new("Preview: gate shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new Fence(default, "325", true))),
             new("Preview: chair shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, Furniture.GetFurnitureInstance("0"))),
             new("Preview: dresser shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, CreateFurniture("Oak Dresser"))),
@@ -150,6 +152,7 @@ static class PreviewTests
 
         Check("before painting");
         paintable.ApplyTexture(skin.UniqueIdentifierWithoutSeason);
+        ctx.Equal(skin, PatchTemplate.GetTextureForUse(paintable), "What the draw patches use");
         yield return Wait.Draws(5);
         Check("after painting");
     }

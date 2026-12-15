@@ -68,7 +68,7 @@ public static class ModelIdentifier_From
                     ?? obj.name
                 ),
                 { } anything => ByIdOrName(
-                    TextureType.Craftable,
+                    anything.QualifiedItemId is "(O)590" ? TextureType.ArtifactSpot : TextureType.Craftable,
                     obj,
                     Game1.objectData.GetValueOrNull(anything.ItemId)?.Name ?? obj.name
                 ),

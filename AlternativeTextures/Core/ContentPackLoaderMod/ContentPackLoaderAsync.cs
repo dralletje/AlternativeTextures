@@ -193,7 +193,8 @@ static class ContentPackLoaderAsync
                 {
                     /// Backwards compatible renaming
                     TextureType.Craftable
-                        when names.Any(n => n.Equals("Artifact Spot", StringComparison.OrdinalIgnoreCase)) =>
+                        when names.Any(n => n.Equals("Artifact Spot", StringComparison.OrdinalIgnoreCase))
+                            || ids.Any(id => id is "590" or "(O)590") =>
                         TextureType.ArtifactSpot,
 
                     _ => file.Type,

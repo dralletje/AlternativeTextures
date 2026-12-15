@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using AlternativeTextures.ContentPackLoaderMod;
 using AlternativeTextures.Framework;
 using SkiaSharp;
 using static AlternativeTextures.InGameTests.TestHelpers;
@@ -18,6 +19,7 @@ static class ContentPackTests
             new("ContentPacks: split-file textures match their PNGs (no red/blue swap)", SplitFilePixels),
             new("ContentPacks: wallpaper/floor variants are one cell, cut from the right spot", DecorationCells),
             new("ContentPacks: two files for one item are both loaded, the last one first", TwoFilesForOneItem),
+            new("ContentPacks: craftables for the artifact spot become artifact spots, by name and by id", ArtifactSpots),
         ];
 
     static IEnumerable<Wait> EveryPackContributed(TestContext ctx)
@@ -73,6 +75,26 @@ static class ContentPackTests
             ctx.Null(ComparePixels(png, rect, PixelsOf(model.TextureRaw)), $"CPU pixels of variation {variation}");
             ctx.Null(ComparePixels(png, rect, PixelsOf(model.Texture)), $"GPU pixels of variation {variation}");
         }
+        yield break;
+    }
+
+    static IEnumerable<Wait> ArtifactSpots(TestContext ctx)
+    {
+        var pack = ExamplePack(ctx);
+        var root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        ctx.Defer(() => Directory.Delete(root, recursive: true));
+        foreach (var (folder, target) in new[] { ("Name", "\"ItemName\": \"Artifact Spot\""), ("Id", "\"ItemId\": \"590\"") })
+        {
+            var directory = Directory.CreateDirectory(Path.Combine(root, "Textures", folder)).FullName;
+            File.Copy(Path.Combine(pack.DirectoryPath, "Textures", "Outliers", "ArtifactSpot", "texture.png"), Path.Combine(directory, "texture.png"));
+            File.WriteAllText(
+                Path.Combine(directory, "texture.json"),
+                $$"""{ {{target}}, "Type": "Craftable", "TextureWidth": 16, "TextureHeight": 16, "Variations": 1 }"""
+            );
+        }
+        var models = ContentPackLoaderAsync.LoadPackContents(root, pack.Manifest).Select(x => x.ForModel).Distinct().ToList();
+        ctx.Equal(2, models.Count, "Models");
+        ctx.True(models.All(x => x.Type is TextureType.ArtifactSpot), $"All are artifact spots: {string.Join(", ", models)}");
         yield break;
     }
 
