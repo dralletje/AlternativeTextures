@@ -17,6 +17,7 @@ static class ContentPackTests
             new("ContentPacks: single-file texture matches its PNG", SingleFilePixels),
             new("ContentPacks: split-file textures match their PNGs (no red/blue swap)", SplitFilePixels),
             new("ContentPacks: wallpaper/floor variants are one cell, cut from the right spot", DecorationCells),
+            new("ContentPacks: two files for one item are both loaded, the last one first", TwoFilesForOneItem),
         ];
 
     static IEnumerable<Wait> EveryPackContributed(TestContext ctx)
@@ -72,6 +73,30 @@ static class ContentPackTests
             ctx.Null(ComparePixels(png, rect, PixelsOf(model.TextureRaw)), $"CPU pixels of variation {variation}");
             ctx.Null(ComparePixels(png, rect, PixelsOf(model.Texture)), $"GPU pixels of variation {variation}");
         }
+        yield break;
+    }
+
+    /// `Gate1` and `Gate2` both have two variations of 48 x 224
+    static IEnumerable<Wait> TwoFilesForOneItem(TestContext ctx)
+    {
+        var folder = Path.Combine(ExamplePack(ctx).DirectoryPath, "Textures", "Craftables", "Gate Examples");
+        var gate = TextureType.Craftable.WithName("Gate");
+        foreach (var (file, firstVariation) in new[] { ("Gate2", 0), ("Gate1", 2) })
+        {
+            using var png = LoadPng(Path.Combine(folder, file, "texture.png"));
+            for (var index = 0; index < 2; index++)
+            {
+                var model = ctx.NotNull(ExampleTexture(gate, firstVariation + index), $"Gate variation {firstVariation + index}");
+                var rect = new SKRectI(0, index * 224, png.Width, (index + 1) * 224);
+                ctx.Null(ComparePixels(png, rect, PixelsOf(model.TextureRaw)), $"Pixels of {file} {index}");
+            }
+        }
+        ctx.Null(ExampleTexture(gate, 4), "A fifth gate");
+
+        /// For all seasons, but the pack also has one just for spring
+        var fences = AlternativeTextures.textureManager.GetAllTextures().Where(x => x.Owner == ExamplePackId && x.ForModel == TextureType.Craftable.WithName("Wood Fence")).ToList();
+        ctx.Equal(2, fences.Count(x => x.Season is StardewValley.Season.Spring), "Wood fences in spring");
+        ctx.Equal(3, fences.Count(x => x.Season is StardewValley.Season.Summer), "Wood fences in summer");
         yield break;
     }
 

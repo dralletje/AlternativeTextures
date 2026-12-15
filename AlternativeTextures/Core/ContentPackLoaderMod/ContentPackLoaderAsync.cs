@@ -122,7 +122,12 @@ static class ContentPackLoaderAsync
     )
     {
         var texturesRootFolder = Path.Combine(contentPackRootFolder, "Textures");
-        var textureFolders = new DirectoryInfo(texturesRootFolder).GetDirectories("*", SearchOption.AllDirectories);
+        /// In the order Windows gives them, also on Linux: the numbers of variations depend on it
+        var textureFolders = new DirectoryInfo(texturesRootFolder)
+            .GetDirectories("*", SearchOption.AllDirectories)
+            .OrderBy(folder => folder.FullName.Count(character => character == Path.DirectorySeparatorChar))
+            .ThenBy(folder => folder.FullName, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
         if (textureFolders.Length == 0)
             throw new ContentPackException("No folders found inside content pack");
@@ -231,9 +236,10 @@ static class ContentPackLoaderAsync
                 var seasons =
                     file.Seasons.Count == 0 ? [Season.Spring, Season.Summer, Season.Fall, Season.Winter] : file.Seasons;
 
-                foreach (var modelIdentifier in models)
+                /// Different names can be for the same thing, like the old names of cabins
+                foreach (var modelIdentifier in models.Distinct())
                 {
-                    foreach (var season in seasons)
+                    foreach (var season in seasons.Distinct())
                     {
                         var mutable_TextureModels = new List<AlternativeTextureModel>();
                         foreach (var (variation, texture) in variationCombination)
@@ -295,55 +301,25 @@ static class ContentPackLoaderAsync
             }
         }
 
-        /// We should really only have one file per model+season pair,
-        /// but implicit seasons do take a backseat to explicit ones
         foreach (var group in mutable_files.GroupBy(x => x.Id))
         {
-            /// So we allow groups with 2 files, one implicit one explicit.
-            /// That is the only case where we allow a group bigger than one.
-            switch (group.ToList())
+            /// Files that name this season go before those for all seasons
+            var files = group.Where(x => !x.IsImplicitSeason).ToList();
+            if (files.Count == 0)
+                files = [.. group];
+
+            /// Several files for the same thing are one long list of variations. The game saves their numbers, so the last
+            /// file keeps its own: the original mod only used that one.
+            var firstFree = 0;
+            foreach (var file in files.AsEnumerable().Reverse())
             {
-                case []:
-                    /// Huh
-                    break;
-
-                case [var file]:
-                    foreach (var texture in file.Models)
-                    {
-                        yield return texture;
-                    }
-                    break;
-
-                case [var file1, var file2]:
-                    var fileToUse = (file1, file2) switch
-                    {
-                        ({ IsImplicitSeason: false } explicitFile, { IsImplicitSeason: false }) => explicitFile,
-                        ({ IsImplicitSeason: true }, { IsImplicitSeason: false } explicitFile) => explicitFile,
-                        _ => null,
-                    };
-                    if (fileToUse is not null)
-                    {
-                        foreach (var texture in fileToUse.Models)
-                        {
-                            yield return texture;
-                        }
-                    }
-                    else
-                    {
-                        Monitor.Log(
-                            $"{TAG} provided colliding textures for {group.Key.ToString().Green()}.".BrightBlack(),
-                            LogLevel.Warn
-                        );
-                    }
-
-                    break;
-                default:
-                    /// OOofff
-                    Monitor.Log(
-                        $"{TAG} provided colliding textures for {group.Key.ToString().Green()}.".BrightBlack(),
-                        LogLevel.Warn
-                    );
-                    break;
+                var offset = firstFree;
+                foreach (var texture in file.Models)
+                {
+                    var variation = texture.Variation + offset;
+                    firstFree = Math.Max(firstFree, variation + 1);
+                    yield return texture with { Variation = variation };
+                }
             }
         }
     }
