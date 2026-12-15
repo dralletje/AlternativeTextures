@@ -13,9 +13,6 @@ internal class CharacterPatch(IModHelper modHelper) : PatchTemplate()
 {
     private readonly Type _entity = typeof(Character);
 
-    internal const string BABY_NAME_PREFIX = "Baby";
-    internal const string TODDLER_NAME_PREFIX = "Toddler";
-
     internal void Apply(Harmony harmony)
     {
         harmony.Patch(
@@ -143,10 +140,7 @@ internal class CharacterPatch(IModHelper modHelper) : PatchTemplate()
             }
 
             var textureVariation = Int32.Parse(__instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
-            if (
-                textureVariation == -1
-                || AlternativeTextures.modConfig.IsTextureVariationDisabled(textureModel.LegacyId, textureVariation)
-            )
+            if (textureVariation == -1)
             {
                 return true;
             }

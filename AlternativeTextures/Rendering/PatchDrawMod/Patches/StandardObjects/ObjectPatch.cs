@@ -407,10 +407,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
             }
 
             var textureVariation = Int32.Parse(__instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
-            if (
-                textureVariation == -1
-                || AlternativeTextures.modConfig.IsTextureVariationDisabled(textureModel.LegacyId, textureVariation)
-            )
+            if (textureVariation == -1)
             {
                 return;
             }

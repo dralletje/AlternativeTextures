@@ -1,4 +1,5 @@
 using AlternativeTextures.Framework.Paintables;
+using StardewValley;
 using StardewValley.Buildings;
 using StardewValley.TerrainFeatures;
 
@@ -22,6 +23,9 @@ public static class IPaintable_From
 
         public static IPaintable From(Building building) =>
             new PaintableBuilding(building) { ModelIdentifier = ModelIdentifier.From(building) };
+
+        public static IPaintable From(Character character) =>
+            new PaintableFromModData(character.modData) { ModelIdentifier = ModelIdentifier.From(character) };
 
         public static IPaintable? From(WorldObject worldObject) =>
             worldObject switch

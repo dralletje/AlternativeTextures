@@ -16,6 +16,7 @@ static class AllTests
             ParsingTests.Get(),
             WorldTests.Get(),
             CreatureTests.Get(),
+            ApiTests.Get(),
             PreviewTests.Get(),
             SwatchTests.Get(),
             PaintBucketClickTests.Get(),

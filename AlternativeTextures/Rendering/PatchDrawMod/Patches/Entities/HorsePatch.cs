@@ -85,9 +85,7 @@ internal class HorsePatch(IModHelper modHelper) : PatchTemplate()
         }
 
         var textureVariation = Int32.Parse(horse.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
-        return
-            textureVariation == -1
-            || AlternativeTextures.modConfig.IsTextureVariationDisabled(textureModel.LegacyId, textureVariation)
+        return textureVariation == -1
             ? yOffset
             : yOffset + textureModel.GetTextureOffset(textureVariation);
     }
@@ -108,10 +106,7 @@ internal class HorsePatch(IModHelper modHelper) : PatchTemplate()
         }
 
         var textureVariation = Int32.Parse(horse.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
-        if (
-            textureVariation == -1
-            || AlternativeTextures.modConfig.IsTextureVariationDisabled(textureModel.LegacyId, textureVariation)
-        )
+        if (textureVariation == -1)
         {
             return;
         }
@@ -142,10 +137,7 @@ internal class HorsePatch(IModHelper modHelper) : PatchTemplate()
             }
 
             var textureVariation = Int32.Parse(__instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION]);
-            if (
-                textureVariation == -1
-                || AlternativeTextures.modConfig.IsTextureVariationDisabled(textureModel.LegacyId, textureVariation)
-            )
+            if (textureVariation == -1)
             {
                 return;
             }

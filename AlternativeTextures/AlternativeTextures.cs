@@ -61,6 +61,8 @@ public class ModEntry : Mod
         new App.App(helper, Monitor, ModManifest, customTools).Entry();
     }
 
+    public override object GetApi() => new AlternativeTexturesApi();
+
     private void OnContentAssetRequested(object? sender, AssetRequestedEventArgs e)
     {
         if (e.DataType == typeof(Texture2D))

@@ -16,41 +16,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches;
 
 internal class PatchTemplate()
 {
-    internal static string GetCharacterName(Character character)
-    {
-        if (character is Child child)
-        {
-            return child.Age >= 3
-                ? $"{CharacterPatch.TODDLER_NAME_PREFIX}_{(child.Gender == 0 ? "Male" : "Female")}_{(child.darkSkinned.Value ? "Dark" : "Light")}"
-                : $"{CharacterPatch.BABY_NAME_PREFIX}_{(child.darkSkinned.Value ? "Dark" : "Light")}";
-        }
-
-        if (character is FarmAnimal animal)
-        {
-            var animalName = animal.type.Value;
-            if (animal.isBaby())
-            {
-                animalName = "Baby" + (animal.type.Value.Equals("Duck") ? "White Chicken" : animal.type.Value);
-            }
-            else if (
-                animal.GetAnimalData() is not null
-                && string.IsNullOrEmpty(animal.GetAnimalData().HarvestedTexture) is false
-                && string.IsNullOrEmpty(animal.currentProduce.Value) is true
-            )
-            {
-                animalName = "Sheared" + animalName;
-            }
-            return animalName;
-        }
-
-        if (character is Horse horse)
-        {
-            // Tractor mod compatibility: -794739 is the ID used by Tractor Mod for determining if a Stable is really a garage
-            return horse.modData.ContainsKey("Pathoschild.TractorMod") ? "Tractor" : "Horse";
-        }
-
-        return character is Pet pet ? pet.petType.Value : character.Name;
-    }
+    internal static string GetCharacterName(Character character) => ModelIdentifier.From(character).String;
 
     internal static string GetBuildingName(Building building)
     {

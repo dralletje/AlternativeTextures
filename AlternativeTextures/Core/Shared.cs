@@ -29,8 +29,6 @@ static class AlternativeTextures
     // Mod ID const
     internal const string MOD_ID = "PeacefulEnd.AlternativeTextures";
 
-    internal static readonly ModConfigStub modConfig = new();
-
     /// The registry of every texture the content packs provide
     internal static TextureManager textureManager = null!;
 }
@@ -72,9 +70,4 @@ static class ModHelper
 public static class Game2
 {
     public static readonly State<bool> SnappyMenus = new(Game1.options?.SnappyMenus ?? false);
-}
-
-class ModConfigStub
-{
-    public bool IsTextureVariationDisabled(string identifier, int variant) => false;
 }

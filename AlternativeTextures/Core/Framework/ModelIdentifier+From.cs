@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using StardewValley;
 using StardewValley.Buildings;
+using StardewValley.Characters;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 
@@ -73,6 +74,29 @@ public static class ModelIdentifier_From
                     Game1.objectData.GetValueOrNull(anything.ItemId)?.Name ?? obj.name
                 ),
             };
+
+        /// For what it is now: babies, adults and sheared animals have their own textures
+        public static ModelIdentifier From(Character character) =>
+            TextureType.Character.WithName(
+                character switch
+                {
+                    Child { Age: >= 3 } child =>
+                        $"Toddler_{(child.Gender == 0 ? "Male" : "Female")}_{(child.darkSkinned.Value ? "Dark" : "Light")}",
+                    Child child => $"Baby_{(child.darkSkinned.Value ? "Dark" : "Light")}",
+
+                    /// Ducklings look like white chicks
+                    FarmAnimal animal when animal.isBaby() => $"Baby{(animal.type.Value is "Duck" ? "White Chicken" : animal.type.Value)}",
+                    FarmAnimal animal
+                        when !string.IsNullOrEmpty(animal.GetAnimalData()?.HarvestedTexture) && string.IsNullOrEmpty(animal.currentProduce.Value) =>
+                        $"Sheared{animal.type.Value}",
+                    FarmAnimal animal => animal.type.Value,
+
+                    /// The tractor of the Tractor Mod is a horse
+                    Horse horse => horse.modData.ContainsKey("Pathoschild.TractorMod") ? "Tractor" : "Horse",
+                    Pet pet => pet.petType.Value,
+                    _ => character.Name,
+                }
+            );
 
         public static ModelIdentifier? From(TerrainFeature terrainFeature) =>
             terrainFeature switch
