@@ -17,6 +17,9 @@ static partial class TestHelpers
     /// `Mods/Examples/[AT] Test Swatches`, see SwatchTests
     public const string SwatchPackId = "dralletje.AT.TestSwatches";
 
+    /// `Mods/Examples/[AT] Example Villager`: raincoats for Abigail
+    public const string VillagerPackId = "dralletje.AT.ExampleVillager";
+
     internal static void RequirePack(TestContext ctx)
     {
         if (!ctx.Helper.ModRegistry.IsLoaded(SwatchPackId))
@@ -101,9 +104,9 @@ static partial class TestHelpers
         return creature;
     }
 
-    /// A villager. No pack here has skins for a real one, but it does for a skeleton, and packs only go by the name.
+    /// Not the one that walks around in this save, so it stays where it's put
     public static NPC CreateVillager() =>
-        new(new AnimatedSprite("Characters\\Abigail", 0, 16, 32), Vector2.Zero, Game1.down, "Abigail") { Name = "Skeleton", displayName = "Skeleton" };
+        new(new AnimatedSprite("Characters\\Abigail", 0, 16, 32), Vector2.Zero, Game1.down, "Abigail");
 
     public static FarmAnimal CreateAnimal(string type) => new(type, Game1.Multiplayer.getNewID(), Game1.player.UniqueMultiplayerID);
 

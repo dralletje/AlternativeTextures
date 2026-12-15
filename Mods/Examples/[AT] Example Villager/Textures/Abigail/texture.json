@@ -1,0 +1,22 @@
+{
+  "ItemName": "Abigail",
+  "Type": "Character",
+  "TextureWidth": 64,
+  "TextureHeight": 448,
+  "ManualVariations": [
+    {
+      "Id": 0,
+      "Name": "Green raincoat",
+      "Keywords": [
+        "Raincoat"
+      ]
+    },
+    {
+      "Id": 1,
+      "Name": "Yellow raincoat",
+      "Keywords": [
+        "Raincoat"
+      ]
+    }
+  ]
+}

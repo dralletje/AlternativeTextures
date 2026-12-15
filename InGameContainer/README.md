@@ -108,3 +108,5 @@ One request at a time. To use it as an MCP server in another agent: `python3 InG
 ## Test textures
 
 `make-swatch-pack.py` generates `Mods/Examples/[AT] Test Swatches`: striped textures with the variation number painted on, for the Coop, Shed and Cabin of that save and for the Keg. The `Swatches:` tests paint them on, slowly enough to see in the recording.
+
+`make-villager-pack.py` generates `Mods/Examples/[AT] Example Villager`: two raincoats for Abigail.

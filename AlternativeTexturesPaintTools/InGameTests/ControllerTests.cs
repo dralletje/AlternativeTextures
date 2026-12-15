@@ -60,7 +60,7 @@ static class ControllerTests
         var menu = (GridMenu)Game1.activeClickableMenu;
         yield return Wait.Draws(30);
 
-        var target = menu.Items.OfType<LookMenuItem>().First(item => item.Option.Skin?.PackId == ExamplePackId);
+        var target = menu.Items.OfType<LookMenuItem>().First(item => item.Option.Skin?.PackId is ExamplePackId or VillagerPackId);
         ctx.Equal<WorldObject>(thing, target.Thing, "What the menu is for");
         for (var presses = 0; !ReferenceEquals(menu.FocusedItem, target); presses++)
         {
@@ -75,7 +75,7 @@ static class ControllerTests
         yield return Wait.Draws(30);
 
         ctx.Equal(target.Option.Look, thing.CurrentLook, $"Look of {npc.Name} after choosing it with A");
-        ctx.True(npc.Sprite.Texture.Name.Contains(ExamplePackId), $"{npc.Name} is drawn with it, got {npc.Sprite.Texture.Name}");
+        ctx.True(npc.Sprite.Texture.Name.Contains(target.Option.Skin!.PackId), $"{npc.Name} is drawn with it, got {npc.Sprite.Texture.Name}");
         ctx.Null(player.mount, "The horse the player is on");
         foreach (var wait in ScriptedGamepad.Disconnect())
             yield return wait;

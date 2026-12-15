@@ -26,7 +26,7 @@ static class CreatureTests
             NpcTest("Cat", tile => new Pet((int)tile.X, (int)tile.Y, "0", "Cat")),
             NpcTest("Dog", tile => new Pet((int)tile.X, (int)tile.Y, "0", "Dog")),
             NpcTest("Horse", tile => new Horse(Guid.NewGuid(), (int)tile.X, (int)tile.Y)),
-            new("Creatures: villager shows its texture, and its normal look again once cleared", ctx => NpcBody(ctx, "Skeleton", tile => CreateVillager())),
+            new("Creatures: villager shows its texture, and its normal look again once cleared", ctx => NpcBody(ctx, "Abigail", tile => CreateVillager())),
             NpcTest("Toddler_Male_Light", tile => CreateChild(age: 3)),
             new("Creatures: child texture follows it from baby to toddler", ChildGrowingUp),
             new("Creatures: farm animal texture follows it from baby to adult", GrowingUp),
@@ -169,6 +169,8 @@ static class CreatureTests
         Paint(character, texture);
         yield return Wait.Draws(3);
         ctx.Equal(texture.Texture.Name, character.Sprite.Texture.Name, "Texture after painting");
+        if (model.String is "Abigail")
+            ctx.Equal(normal.Bounds, texture.Texture.Bounds, "Size of the sheet, which has to have all of the game's animations");
         var source = character.Sprite.SourceRect;
         ctx.True(
             texture.Texture.Bounds.Contains(source) && source is { Width: > 0, Height: > 0 },
@@ -186,7 +188,9 @@ static class CreatureTests
         );
 
     static AlternativeTextureModel Texture(string name) =>
-        ExampleTexture(TextureType.Character.WithName(name), 0) ?? throw new TestFailedException($"Example pack has no texture for {name}");
+        AlternativeTextures.textureManager.GetTexture(
+            new(name is "Abigail" ? VillagerPackId : ExamplePackId, TextureType.Character.WithName(name), 0, Game1.season)
+        ) ?? throw new TestFailedException($"The example packs have no texture for {name}");
 
     static FarmAnimal AddAnimal(TestContext ctx, string type, bool adult)
     {
