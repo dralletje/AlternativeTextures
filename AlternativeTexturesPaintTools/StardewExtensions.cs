@@ -6,12 +6,6 @@ namespace AlternativeTexturesPaintTools;
 
 public static class MyExtensions
 {
-    extension(GameLocation location)
-    {
-        // public int WordCount() =>
-        //     str.Split([' ', '.', '?'], StringSplitOptions.RemoveEmptyEntries).Length;
-    }
-
     extension(Farmer player)
     {
         internal WorldTile ActiveTargetTile
@@ -29,19 +23,6 @@ public static class MyExtensions
                 }
             }
         }
-    }
-
-    extension(Season season)
-    {
-        // public static IEnumerable<Season> All()
-        // {
-        //     yield return Season.Spring;
-        //     yield return Season.Summer;
-        //     yield return Season.Fall;
-        //     yield return Season.Winter;
-        // }
-
-        // public static List<Season> All => [Season.Spring, Season.Summer, Season.Fall, Season.Winter];
     }
 
     extension(ButtonPressedEventArgs e)

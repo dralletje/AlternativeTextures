@@ -32,8 +32,6 @@ public static class ILayoutExtensions
     extension(ILayout component)
     {
         public ILayout Frame(Rectangle frame) => new FramedLayout(component, frame);
-
-        // public ILayout ID()
     }
 }
 
@@ -47,16 +45,6 @@ public record FramedLayout(ILayout Layout, Rectangle Frame) : ILayout
         }
     }
 }
-
-// interface ILayoutBuilder
-// {
-//     public Rectangle RootFrame { get; }
-//     public Rectangle Frame { get; }
-
-//     public void operator +=(IDraw drawable);
-
-//     public ActionDisposableStruct Group(Rectangle newFrame);
-// }
 
 public record Collector<T>
 {

@@ -7,7 +7,6 @@ namespace ConsoleLog;
 
 static class Util
 {
-    // extension(Type type)
     public static string FullName(this Type type)
     {
         if (type.IsGenericType)
@@ -81,7 +80,6 @@ public ref struct InspectString(int literalLength, int formattedCount)
         {
             var textBuilder = new TextBuilder(_builder);
             textBuilder += new InspectComponent(value);
-            // _builder.Append(PrettyPrint.Inspect(value));
         }
     }
 
@@ -97,17 +95,6 @@ public static class PrettyPrint
             Console.WriteLine(message.ToString());
         }
     }
-
-    /// <summary>
-    /// I'd love it to be an extension method on Console, but then it complains about
-    /// null reference something something
-    /// </summary>
-    /// <param name="message"></param>
-    /// <param name="args"></param>
-    // public static void Log(InspectString message)
-    // {
-    //     Console.WriteLine(message.ToString());
-    // }
 
     public static void Log<T>(T message, params object?[] args)
     {
@@ -126,349 +113,131 @@ public static class PrettyPrint
         return text.AsSpan(0, Math.Min(text.Length, maxScanLength)).IndexOfAny('\n', '\r') >= 0;
     }
 
-    public static string Inspect(object? value, int maxdepth = 3, int depth = 0)
-    {
-        // Handle null case
-        if (value is null)
-        {
-            return "null".Green();
-        }
-        else if (value is string s)
-        {
-            var renderAsMultiline = ContainsNewline(s, 256) || s.Length > 256;
-            if (renderAsMultiline)
-            {
-                return $""""
-                    {"\"\"\"".Bold()}
-                    {s}
-                    {"\"\"\"".Bold()}
-                    """".Green();
-            }
-            else
-            {
-                return $"\"{s}\"".Green();
-            }
-        }
-        else if (value is bool b)
-        {
-            return b ? "true".Cyan() : "false".Cyan();
-        }
-        else if (value is char c)
-        {
-            return $"'{c}'".Green();
-        }
-        else if (value is decimal or float or double)
-        {
-            return value.ToString()!.Cyan();
-        }
-        else if (value.GetType().IsPrimitive)
-        {
-            return value.ToString()!.Cyan();
-        }
-        else if (value is Enum)
-        {
-            return value.ToString()!.Cyan();
-        }
-        else if (value is Exception exception)
-        {
-            return TextBuilder.Render(new ErrorPrinter(exception, maxdepth, depth));
-        }
-        else if (value is IFormattable && maxdepth == depth)
-        {
-            return $"{value.GetType().TechnicolorFullName()} {Inspect(value.ToString())}";
-        }
-        else if (value is ICollection nongenericList)
-        {
-            var type = nongenericList.GetType();
-            var list = nongenericList.Cast<object>();
-
-            if (!list.Any())
-                return $"{type.TechnicolorFullName()}{"[]".BrightBlack()}";
-            /// Hahahaha 1 items (Ask LLM later idc)
-            if (depth >= maxdepth)
-                return $"{type.TechnicolorFullName()}{"[".BrightBlack()} {$"{list.Count()} items...".BrightBlack()} {"]".BrightBlack()}";
-            return Indented.Create(
-                $"""
-                {type.TechnicolorFullName()}[
-                    {list.Select(x => Inspect(x, maxdepth: maxdepth, depth: depth + 1))}
-                ]
-                """
-            );
-        }
-        else
-        {
-            /// Get the type of the object
-            var type = value.GetType();
-            var typePrefix = type.IsAnonymousType() ? "" : $"{type.TechnicolorFullName()} ";
-
-            if (depth >= maxdepth)
-                return $"{typePrefix}{"{ ... }".BrightBlack()}";
-
-            /// Get the public properties of the object
-            var properties = value
-                .GetType()
-                // .GetProperties(System.Reflection.BindingFlags.Instance)
-                .GetProperties()
-                .Where(p => p.GetIndexParameters().Length == 0)
-                .Where(p => p.GetMethod is { } getMethod && !getMethod.IsStatic)
-                .Where(p => p.GetMethod is { } getMethod && getMethod.IsPublic)
-                .ToList();
-
-            /// Get the name and value of each property
-            var propValues = properties
-                .Select(p =>
-                {
-                    try
-                    {
-                        return new { Name = p.Name, Value = p.GetValue(value) };
-                    }
-                    catch (Exception)
-                    {
-                        return null;
-                    }
-                })
-                .Where(x => x is not null)
-                .Select(x => x!)
-                .ToList();
-
-            var fields = value
-                .GetType()
-                // .GetProperties(System.Reflection.BindingFlags.Instance)
-                .GetFields()
-                .Where(p => p.IsPublic && !p.IsStatic)
-                .ToList();
-
-            var fieldValues = fields
-                .Select(p =>
-                {
-                    try
-                    {
-                        return new { Name = p.Name, Value = p.GetValue(value) };
-                    }
-                    catch (Exception)
-                    {
-                        return null;
-                    }
-                })
-                .Where(x => x is not null)
-                .Select(x => x!)
-                .ToList();
-
-            if (properties.Count == 0 && fieldValues.Count == 0)
-                return $"{typePrefix}{"{}".BrightBlack()}";
-
-            var propStrings = propValues.Select(pv =>
-                $"{pv.Name.Magenta()}{":".BrightBlack()} {Inspect(pv.Value, maxdepth: maxdepth, depth: depth + 1)}"
-            );
-            var fieldStrings = fieldValues.Select(pv =>
-                $"{pv.Name.Yellow()}{":".BrightBlack()} {Inspect(pv.Value, maxdepth: maxdepth, depth: depth + 1)}"
-            );
-
-            IEnumerable<string> extra = value switch
-            {
-                IFormattable formattable => [Inspect(formattable.ToString()), ""],
-                _ => [],
-            };
-
-            return Indented.Create(
-                $$"""
-                {{typePrefix}}{{"{".BrightBlack()}}
-                    {{[.. extra, .. fieldStrings, .. propStrings]}}
-                {{"}".BrightBlack()}}
-                """
-            );
-        }
-    }
+    public static string Inspect(object? value, int maxdepth = 3, int depth = 0) =>
+        TextBuilder.Render(new InspectComponent(value, maxdepth, depth));
 }
 
 public record InspectComponent(object? value, int maxdepth = 3, int depth = 0) : ITextComponent
 {
     public void RenderText(ref TextBuilder Text)
     {
-        // Handle null case
-        if (value is null)
+        switch (value)
         {
-            Text += "null".Green();
-        }
-        else if (value is string s)
-        {
-            var renderAsMultiline = PrettyPrint.ContainsNewline(s, 256) || s.Length > 256;
-            if (renderAsMultiline)
-            {
-                // Text += $""""
-                //     {"\"\"\"".Bold()}
-                //     {s}
-                //     {"\"\"\"".Bold()}
-                //     """".Green();
+            case null:
+                Text += "null".Green();
+                break;
+            case string text when text.Length > 256 || PrettyPrint.ContainsNewline(text):
                 Text += "\"\"\"".Green().Bold();
-                Text += $"{s}".Green().Bold();
+                Text += text.Green().Bold();
                 Text += "\"\"\"".Green().Bold();
-            }
-            else
+                break;
+            case string text:
+                Text += $"\"{text}\"".Green();
+                break;
+            case bool isTrue:
+                Text += isTrue ? "true".Cyan() : "false".Cyan();
+                break;
+            case char character:
+                Text += $"'{character}'".Green();
+                break;
+            case decimal or Enum:
+            case not null when value.GetType().IsPrimitive:
+                Text += value.ToString()!.Cyan();
+                break;
+            case Exception exception:
+                Text += new ErrorPrinter(exception, maxdepth, depth);
+                break;
+            case IFormattable when maxdepth == depth:
+                Text += $"{value.GetType().TechnicolorFullName()} {new InspectComponent(value.ToString())}";
+                break;
+            case ICollection collection:
+                RenderCollection(ref Text, collection);
+                break;
+            default:
+                RenderMembers(ref Text, value);
+                break;
+        }
+    }
+
+    InspectComponent Deeper(object? inner) => new(inner, maxdepth, depth + 1);
+
+    void RenderCollection(ref TextBuilder Text, ICollection collection)
+    {
+        var type = collection.GetType().TechnicolorFullName();
+        if (collection.Count == 0)
+        {
+            Text += $"{type}{"[]".BrightBlack()}";
+            return;
+        }
+        if (depth >= maxdepth)
+        {
+            Text += $"{type}{"[".BrightBlack()} {$"{collection.Count} item{(collection.Count == 1 ? "" : "s")}...".BrightBlack()} {"]".BrightBlack()}";
+            return;
+        }
+
+        Text += $"{type}[";
+        using (Text.Indent())
+        {
+            foreach (var item in collection)
+                Text += Deeper(item);
+        }
+        Text += "]";
+    }
+
+    void RenderMembers(ref TextBuilder Text, object value)
+    {
+        var type = value.GetType();
+        var typePrefix = type.IsAnonymousType() ? "" : $"{type.TechnicolorFullName()} ";
+        if (depth >= maxdepth)
+        {
+            Text += $"{typePrefix}{"{ ... }".BrightBlack()}";
+            return;
+        }
+
+        var members = Members.PropertiesOf(value).Concat(Members.FieldsOf(value)).ToList();
+        if (members.Count == 0)
+        {
+            Text += $"{typePrefix}{"{}".BrightBlack()}";
+            return;
+        }
+
+        Text += $"{typePrefix}{"{".BrightBlack()}";
+        using (Text.Indent())
+        {
+            if (value is IFormattable)
             {
-                Text += $"\"{s}\"".Green();
+                Text += new InspectComponent(value.ToString());
+                Text += "";
             }
+            foreach (var (name, member) in members)
+                Text += $"{name.Magenta()}{":".BrightBlack()} {Deeper(member)}";
         }
-        else if (value is bool b)
+        Text += "}".BrightBlack();
+    }
+}
+
+/// What's public on an object. A getter that throws gives its exception as the value.
+static class Members
+{
+    public static IEnumerable<(string Name, object? Value)> PropertiesOf(object value) =>
+        value
+            .GetType()
+            .GetProperties()
+            .Where(property => property.GetIndexParameters().Length == 0 && property.GetMethod is { IsStatic: false, IsPublic: true })
+            .Select(property => (property.Name, Read(() => property.GetValue(value))));
+
+    public static IEnumerable<(string Name, object? Value)> FieldsOf(object value) =>
+        value.GetType().GetFields().Where(field => !field.IsStatic).Select(field => (field.Name, Read(() => field.GetValue(value))));
+
+    static object? Read(Func<object?> read)
+    {
+        try
         {
-            Text += b ? "true".Cyan() : "false".Cyan();
+            return read();
         }
-        else if (value is char c)
+        catch (Exception error)
         {
-            Text += $"'{c}'".Green();
-        }
-        else if (value is decimal or float or double)
-        {
-            Text += value.ToString()!.Cyan();
-        }
-        else if (value.GetType().IsPrimitive)
-        {
-            Text += value.ToString()!.Cyan();
-        }
-        else if (value is Enum)
-        {
-            Text += value.ToString()!.Cyan();
-        }
-        else if (value is Exception exception)
-        {
-            Text += new ErrorPrinter(exception, maxdepth, depth);
-        }
-        else if (value is IFormattable && maxdepth == depth)
-        {
-            Text +=
-                $"{value.GetType().TechnicolorFullName()} {new InspectComponent(value.ToString())}";
-        }
-        else if (value is ICollection nongenericList)
-        {
-            var type = nongenericList.GetType();
-            var list = nongenericList.Cast<object>();
-
-            if (!list.Any())
-            {
-                Text += $"{type.TechnicolorFullName()}{"[]".BrightBlack()}";
-            }
-            else if (depth >= maxdepth)
-            {
-                /// Hahahaha "1 items" (Ask LLM later idc)
-                Text +=
-                    $"{type.TechnicolorFullName()}{"[".BrightBlack()} {$"{list.Count()} items...".BrightBlack()} {"]".BrightBlack()}";
-            }
-            else
-            {
-                // Text += Indented.Create(
-                //     $"""
-                //     {type.TechnicolorFullName()}[
-                //         {list.Select(x => Inspect(x, maxdepth: maxdepth, depth: depth + 1))}
-                //     ]
-                //     """
-                // );
-                Text += $"{type.TechnicolorFullName()}[";
-                using (Text.Indent())
-                {
-                    foreach (var item in list)
-                    {
-                        Text += new InspectComponent(item, maxdepth: maxdepth, depth: depth + 1);
-                    }
-                }
-                Text += $"]";
-            }
-        }
-        else
-        {
-            /// Get the type of the object
-            var type = value.GetType();
-            var typePrefix = type.IsAnonymousType() ? "" : $"{type.TechnicolorFullName()} ";
-
-            if (depth >= maxdepth)
-            {
-                Text += $"{typePrefix}{"{ ... }".BrightBlack()}";
-                return;
-            }
-
-            /// Get the public properties of the object
-            var properties = value
-                .GetType()
-                // .GetProperties(System.Reflection.BindingFlags.Instance)
-                .GetProperties()
-                .Where(p => p.GetIndexParameters().Length == 0)
-                .Where(p => p.GetMethod is { } getMethod && !getMethod.IsStatic)
-                .Where(p => p.GetMethod is { } getMethod && getMethod.IsPublic)
-                .ToList();
-
-            /// Get the name and value of each property
-            var propValues = properties
-                .Select(p =>
-                {
-                    try
-                    {
-                        return new { Name = p.Name, Value = p.GetValue(value) };
-                    }
-                    catch (Exception)
-                    {
-                        return null;
-                    }
-                })
-                .Where(x => x is not null)
-                .Select(x => x!)
-                .ToList();
-
-            var fields = value
-                .GetType()
-                // .GetProperties(System.Reflection.BindingFlags.Instance)
-                .GetFields()
-                .Where(p => p.IsPublic && !p.IsStatic)
-                .ToList();
-
-            var fieldValues = fields
-                .Select(p =>
-                {
-                    try
-                    {
-                        return new { Name = p.Name, Value = p.GetValue(value) };
-                    }
-                    catch (Exception)
-                    {
-                        return null;
-                    }
-                })
-                .Where(x => x is not null)
-                .Select(x => x!)
-                .ToList();
-
-            if (properties.Count == 0 && fieldValues.Count == 0)
-            {
-                Text += $"{typePrefix}{"{}".BrightBlack()}";
-                return;
-            }
-
-            Text += $"{typePrefix}{"{".BrightBlack()}";
-            using (Text.Indent())
-            {
-                InspectComponent? extra = value switch
-                {
-                    IFormattable formattable => new InspectComponent(formattable.ToString()),
-                    _ => null,
-                };
-
-                if (extra is not null)
-                {
-                    Text += extra;
-                    Text += "";
-                }
-
-                foreach (var prop in propValues)
-                {
-                    Text +=
-                        $"{prop.Name.Magenta()}{":".BrightBlack()} {new InspectComponent(prop.Value, maxdepth: maxdepth, depth: depth + 1)}";
-                }
-
-                foreach (var field in fieldValues)
-                {
-                    Text +=
-                        $"{field.Name.Magenta()}{":".BrightBlack()} {new InspectComponent(field.Value, maxdepth: maxdepth, depth: depth + 1)}";
-                }
-            }
-            Text += "}".BrightBlack();
+            return error.InnerException ?? error;
         }
     }
 }

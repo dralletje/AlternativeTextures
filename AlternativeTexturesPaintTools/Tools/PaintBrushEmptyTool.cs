@@ -9,8 +9,6 @@ namespace AlternativeTexturesPaintTools.Tools;
 
 class PaintBrushEmptyTool : ICustomTool
 {
-    internal const string PAINT_BRUSH_FLAG = "AlternativeTextures.PaintBrushFlag";
-
     public IDisposable? Start()
     {
         return null;

@@ -74,9 +74,6 @@ static class UniqueTextureIdentifierExtensions
             return null;
         }
 
-        public static (string owner, TextureType type, string objectName, Season? season) ParseOldId(string name) =>
-            TryParseOldId(name) ?? throw new ArgumentException($"Not a valid name '{name}'");
-
         /// Falls back to the current season when the id has no season suffix.
         /// `Game1.season` is used because `Game1.currentLocation` is null on the title screen/while loading.
         public static UniqueTextureIdentifier? TryFromString(string name, int variation) =>
@@ -92,12 +89,6 @@ static class UniqueTextureIdentifierExtensions
 
         public static UniqueTextureIdentifier? TryFromString(string name, string variationString) =>
             int.TryParse(variationString, out var variation) ? TryFromString(name, variation) : null;
-
-        public static UniqueTextureIdentifier FromString(string name, int variation) =>
-            TryFromString(name, variation) ?? throw new ArgumentException($"Not a valid name '{name}'");
-
-        public static UniqueTextureIdentifier FromString(string name, string variationString) =>
-            FromString(name, int.Parse(variationString));
 
         public bool IsDefault => identifier.Owner is AlternativeTextures.DEFAULT_OWNER || identifier.Variation is -1;
 
@@ -137,21 +128,9 @@ static class TextureIdentifierWithoutSeasonExtensions
         public static TextureIdentifierWithoutSeason? TryFromString(string name, string variationString) =>
             int.TryParse(variationString, out var variation) ? TryFromString(name, variation) : null;
 
-        public static TextureIdentifierWithoutSeason FromString(string name, int variation) =>
-            TryFromString(name, variation) ?? throw new ArgumentException($"Not a valid name '{name}'");
-
-        public static TextureIdentifierWithoutSeason FromString(string name, string variationString) =>
-            FromString(name, int.Parse(variationString));
-
         public static TextureIdentifierWithoutSeason DefaultFor(ModelIdentifier modelIdentifier) =>
             new(AlternativeTextures.DEFAULT_OWNER, modelIdentifier, -1);
     }
-}
-
-public record TextureQuery
-{
-    public required ModelIdentifier ModelIdentifier;
-    public required Season Season;
 }
 
 public record ImageBytes

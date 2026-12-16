@@ -25,10 +25,6 @@ file static class Helpers
 [HarmonyPatch(typeof(Game1), nameof(Game1.drawMouseCursor))]
 public static class DrawMouseCursorPatch
 {
-    // [HarmonyReversePatch(HarmonyReversePatchType.Original)]
-    // [MethodImpl(MethodImplOptions.NoInlining)]
-    // public static void Original(SpriteBatch b) => throw new NotImplementedException();
-
     public static bool Prefix(Game1 __instance)
     {
         if (!Helpers.IsLevelCursor())

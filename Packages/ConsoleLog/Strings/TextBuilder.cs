@@ -73,18 +73,7 @@ public ref struct TextBuilder(StringBuilder stringBuilder, string indentUnit = "
     public record Result
     {
         public required List<string> Strings { get; init; }
-        // public required List<Func<Point, bool>> LeftClickHandlers { get; init; }
-        // public required List<Action<bool>> UpdateHandlers { get; init; }
-        // public required List<Action<GameTime>> TickHandlers { get; init; }
-        // public required List<Action<Direction>> MovementKeyHandlers { get; init; }
-        // public required List<Func<Point, bool>> HoverHandlers { get; init; }
     }
-
-    // Collector<Func<Point, bool>> OnLeftClick = new();
-    // Collector<Func<Point, bool>> OnHover = new();
-    // Collector<Action<bool>> OnUpdate = new();
-    // Collector<Action<GameTime>> OnTick = new();
-    // Collector<Action<Direction>> OnMovementKey = new();
 
     /// Until I have everything "ref-ed up", I'm going to save some stuff in a reference type
     record Layer()
@@ -100,47 +89,33 @@ public ref struct TextBuilder(StringBuilder stringBuilder, string indentUnit = "
 
     bool OnNewLine = false;
 
+    void StartLine()
+    {
+        if (!OnNewLine)
+            return;
+        OnNewLine = false;
+        stringBuilder.Append("\n");
+        for (var i = 0; i < Indentation; i++)
+            stringBuilder.Append(indentUnit);
+    }
+
     public void operator +=(ITextComponent component)
     {
-        if (OnNewLine is true)
-        {
-            OnNewLine = false;
-            stringBuilder.Append("\n");
-            for (var i = 0; i < Indentation; i++)
-            {
-                stringBuilder.Append(indentUnit);
-            }
-        }
+        StartLine();
         component.RenderText(ref this);
         OnNewLine = true;
     }
 
     public void operator +=(string str)
     {
-        if (OnNewLine is true)
-        {
-            OnNewLine = false;
-            stringBuilder.Append("\n");
-            for (var i = 0; i < Indentation; i++)
-            {
-                stringBuilder.Append(indentUnit);
-            }
-        }
+        StartLine();
         stringBuilder.Append(str);
         OnNewLine = true;
     }
 
     public void operator +=(StringComponentInterpolatedStringHandler inteprolation)
     {
-        if (OnNewLine is true)
-        {
-            OnNewLine = false;
-            stringBuilder.Append("\n");
-            for (var i = 0; i < Indentation; i++)
-            {
-                stringBuilder.Append(indentUnit);
-            }
-        }
+        StartLine();
 
         foreach (var part in inteprolation.Parts)
         {

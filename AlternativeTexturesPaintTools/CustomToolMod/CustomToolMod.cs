@@ -8,11 +8,6 @@ using StardewValley.Tools;
 
 namespace AlternativeTexturesPaintTools.CustomToolMod;
 
-interface ICustomToolMod
-{
-    public void Register(string toolId, Func<GenericTool, ICustomTool> factory);
-}
-
 record CustomToolCache
 {
     public Item? Item { get; init; }
@@ -32,7 +27,7 @@ static class CustomToolGlobal
 }
 
 /// Lets tool items (GenericTool with a registered id) handle their own button presses, see ICustomTool
-public class CustomToolMod(IModHelper Helper, IManifest ModManifest) : ICustomToolMod
+public class CustomToolMod(IModHelper Helper, IManifest ModManifest)
 {
     private Dictionary<string, Func<GenericTool, ICustomTool>> registeredTools = [];
 
@@ -132,8 +127,6 @@ public class CustomToolMod(IModHelper Helper, IManifest ModManifest) : ICustomTo
         {
             if (tool.OnButton(e) is { } routine && routine.MoveNext())
             {
-                // Helper.Input.Suppress(e.Button);
-
                 if (routine.Current)
                 {
                     /// Wants to continue receiving events

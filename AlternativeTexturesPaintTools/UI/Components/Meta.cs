@@ -14,32 +14,6 @@ static class MouseHelper
     }
 }
 
-public static class Component_Id
-{
-    extension(ILayout layout)
-    {
-        /// <typeparam name="T">
-        /// The focus type including its "nothing focused" value, see <see cref="FocusHandlerLayout{T}"/>.
-        /// </typeparam>
-        public ILayout Focus<T>(IState<T>? focusState, T me, MoveHandlers<T> moveHandlers) =>
-            new CombineLayout(
-                layout,
-                new FocusHandlerLayout<T>(FocusState: focusState, Me: me)
-                {
-                    UpNeighbour = moveHandlers.UpNeighbour,
-                    LeftNeighbour = moveHandlers.LeftNeighbour,
-                    DownNeighbour = moveHandlers.DownNeighbour,
-                    RightNeighbour = moveHandlers.RightNeighbour,
-
-                    OnUnhandledMove = moveHandlers.OnUnhandledMove,
-                }
-            );
-
-        public ILayout On(Func<bool>? onLeftClick) =>
-            new CombineLayout(layout, new OnEventsLayout() { OnLeftClick = onLeftClick });
-    }
-}
-
 public record OnEventsLayout() : ILayout
 {
     /// Returns whether the click was handled. When `false`, the click falls through to elements below.
@@ -52,25 +26,6 @@ public record OnEventsLayout() : ILayout
         {
             UI.OnLeftClick += (point) => currentFrame.Contains(point) && onLeftClick();
         }
-    }
-}
-
-public record MoveHandlers<T>()
-{
-    public T? UpNeighbour;
-    public T? LeftNeighbour;
-    public T? DownNeighbour;
-    public T? RightNeighbour;
-
-    public Action<Direction>? OnUnhandledMove;
-}
-
-public record CombineLayout(ILayout a, ILayout b) : ILayout
-{
-    public void Render(ref DrawableBuilder UI)
-    {
-        UI += a;
-        UI += b;
     }
 }
 

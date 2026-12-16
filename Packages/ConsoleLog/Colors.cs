@@ -8,12 +8,6 @@ public interface TerminalColor
     string StartString { get; }
     string EndString { get; }
 
-    // public struct NORMAL : TerminalColor
-    // {
-    //     public readonly string StartString => Colors.NORMAL;
-    //     public readonly string ColorEnd => Colors.NORMAL;
-    // }
-
     public struct RED : TerminalColor
     {
         public readonly string StartString => Colors.RED;
@@ -81,11 +75,7 @@ public interface TerminalColor
     }
 }
 
-// Must be a struct to avoid allocations and allow default(T) usage
-
-/// <summary>
-///  TODO Maybe just look at the nodejs colors?
-/// </summary>
+/// TODO Maybe just look at the nodejs colors?
 static class Colors
 {
     public static string NORMAL = Console.IsOutputRedirected ? "" : "\x1b[39m";
@@ -104,7 +94,6 @@ static class Colors
     public static string NOREVERSE = Console.IsOutputRedirected ? "" : "\x1b[27m";
     public static string BRIGHT_BLACK = Console.IsOutputRedirected ? "" : "\x1b[90m";
 
-    ///
     public static string Red(ColorInterpolator<TerminalColor.RED> text) => text.ToString();
 
     public static string Green(ColorInterpolator<TerminalColor.GREEN> text) => text.ToString();

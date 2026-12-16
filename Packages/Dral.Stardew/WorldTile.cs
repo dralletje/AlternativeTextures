@@ -15,9 +15,6 @@ public record WorldTile(GameLocation Location, int X, int Y) : Tile(X, Y)
         return new Vector2(this.X, this.Y);
     }
 
-    /// TODO Change this to return `Point`, as it doesn't really make sense to multiple a tile
-    // public static Tile operator *(Tile p, int factor) => new(p.X * factor, p.Y * factor);
-
     public static WorldTile operator +(WorldTile a, Tile b) => new(a.Location, a.X + b.X, a.Y + b.Y);
 
     public static WorldTile operator -(WorldTile a, Tile b) => new(a.Location, a.X - b.X, a.Y - b.Y);

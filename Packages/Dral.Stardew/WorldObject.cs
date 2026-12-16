@@ -8,7 +8,6 @@ namespace Dral.Stardew;
 
 closed public record WorldObject
 {
-    // 3. Define the union variants as inner records.
     public record Object(StardewValley.Object @object) : WorldObject;
 
     public record TerrainFeature(StardewValley.TerrainFeatures.TerrainFeature terrainFeature) : WorldObject;
