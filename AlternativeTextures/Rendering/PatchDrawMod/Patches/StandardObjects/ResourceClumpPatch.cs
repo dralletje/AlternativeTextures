@@ -1,106 +1,17 @@
-﻿using System;
 using AlternativeTextures.Framework;
 using HarmonyLib;
-using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using StardewModdingAPI;
-using StardewValley;
 using StardewValley.TerrainFeatures;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
-internal class ResourceClumpPatch(IModHelper modHelper) : PatchTemplate()
+internal class ResourceClumpPatch : PatchTemplate
 {
-    private readonly Type _object = typeof(ResourceClump);
-
-    internal void Apply(Harmony harmony)
-    {
-        harmony.Patch(
-            AccessTools.Method(_object, nameof(ResourceClump.draw), [typeof(SpriteBatch)]),
-            prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
+    internal void Apply(Harmony harmony) =>
+        SpriteSwap.In<ResourceClump>(
+            harmony,
+            nameof(ResourceClump.draw),
+            [typeof(SpriteBatch)],
+            (clump, _, area) => SkinOf(clump) is { } skin ? new(skin.TextureFor(clump), area with { X = 0, Y = 0 }) : null
         );
-        harmony.Patch(
-            AccessTools.Method(typeof(TerrainFeature), nameof(TerrainFeature.seasonUpdate), [typeof(bool)]),
-            postfix: new HarmonyMethod(GetType(), nameof(SeasonUpdatePostfix))
-        );
-    }
-
-    private static bool DrawPrefix(ResourceClump __instance, float ___shakeTimer, SpriteBatch spriteBatch)
-    {
-        if (__instance.modData.HasShownSkin())
-        {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
-                return true;
-            }
-
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-
-            var position = __instance.Tile * 64f;
-            if (___shakeTimer > 0f)
-            {
-                position.X += (float)Math.Sin(Math.PI * 2.0 / (double)___shakeTimer) * 4f;
-            }
-
-            var textureOffset = textureModel.GetTextureOffset(textureVariation);
-            Rectangle sourceRect = new Rectangle(0, textureOffset, 32, 32);
-
-            spriteBatch.Draw(
-                textureModel.GetTexture(textureVariation),
-                Game1.GlobalToLocal(Game1.viewport, position),
-                sourceRect,
-                Color.White,
-                0f,
-                Vector2.Zero,
-                4f,
-                SpriteEffects.None,
-                ((__instance.Tile.Y + 1f) * 64f / 10000f) + (__instance.Tile.X / 100000f)
-            );
-
-            return false;
-        }
-
-        return true;
-    }
-
-    private static void SeasonUpdatePostfix(TerrainFeature __instance, bool onLoad)
-    {
-        if (__instance is ResourceClump resourceClump)
-        {
-            if (
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } textureName
-                && __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation
-                && UniqueTextureIdentifier.TryFromString(textureName, variation) is { } textureIdentifier
-            )
-            {
-                var season = Game1.GetSeasonForLocation(__instance.Location);
-                if (textureIdentifier.Season != season)
-                {
-                    __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME] = textureIdentifier
-                        .WithoutSeason.WithSeason(season)
-                        .LegacyId;
-                }
-            }
-        }
-    }
-
-    public static string GetResourceClumpName(ResourceClump clump)
-    {
-        return clump.parentSheetIndex.Value switch
-        {
-            600 => "Stump",
-            602 => "Log",
-            622 => "Meteor",
-            672 => "Boulder",
-            _ => String.Empty,
-        };
-    }
 }

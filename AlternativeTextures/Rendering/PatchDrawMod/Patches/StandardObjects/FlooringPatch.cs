@@ -1,17 +1,15 @@
 ﻿using System;
 using AlternativeTextures.Framework;
-using Force.DeepCloner;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.GameData.FloorsAndPaths;
 using StardewValley.TerrainFeatures;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
-internal class FlooringPatch(IModHelper modHelper) : PatchTemplate()
+internal class FlooringPatch : PatchTemplate
 {
     private readonly Type _object = typeof(Flooring);
 
@@ -25,23 +23,18 @@ internal class FlooringPatch(IModHelper modHelper) : PatchTemplate()
 
     private static void GetDataPostfix(Flooring __instance, ref FloorPathData __result)
     {
-        if (
-            GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            ) is
-            { } textureModel
-        )
+        if (SkinOf(__instance) is { } skin)
         {
-            // var data = __result.ShallowClone()!;
+            /// All at the same moment: each tile is a part of one floor
+            var path = skin.TexturePathFor(null);
             var data = new FloorPathData
             {
                 Id = __result.Id,
                 ItemId = __result.ItemId,
 
-                Texture = textureModel.TexturePath,
+                Texture = path,
                 Corner = new Point(0, 0),
-                WinterTexture = textureModel.TexturePath,
+                WinterTexture = path,
                 WinterCorner = new Point(0, 0),
 
                 PlacementSound = __result.PlacementSound,

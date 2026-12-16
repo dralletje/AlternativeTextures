@@ -1,288 +1,69 @@
-﻿using System;
 using AlternativeTextures.Framework;
+using AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using StardewModdingAPI;
 using StardewValley;
+using StardewValley.Menus;
 using StardewValley.Objects;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.SpecialObjects;
 
-internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
+internal class ChestPatch : PatchTemplate
 {
-    private readonly Type _object = typeof(Chest);
-
     internal void Apply(Harmony harmony)
     {
-        harmony.Patch(
-            AccessTools.Method(
-                _object,
-                nameof(Chest.draw),
-                [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float)]
-            ),
-            prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
-        );
-        harmony.Patch(
-            AccessTools.Method(
-                _object,
-                nameof(Chest.draw),
-                [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float), typeof(bool)]
-            ),
-            prefix: new HarmonyMethod(GetType(), nameof(DrawRecolorPrefix))
-        );
+        SpriteSwap.In<Chest>(harmony, nameof(Chest.draw), [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float)], SpriteOf);
+        /// In a menu
+        SpriteSwap.In<Chest>(harmony, nameof(Chest.draw), [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float), typeof(bool)], SpriteOf);
     }
 
-    private static bool DrawPrefix(
-        Chest __instance,
-        int ___currentLidFrame,
-        int ____shippingBinFrameCounter,
-        SpriteBatch spriteBatch,
-        int x,
-        int y,
-        float alpha = 1f
-    )
+    private static Sprite? SpriteOf(Chest chest, Texture2D sheet, Rectangle area)
     {
-        if (__instance.modData.HasShownSkin())
+        /// The others are gifts, and treasure in the mines
+        if (!chest.playerChest.Value)
+            return null;
+
+        /// The one next to the color picker is a new chest, that only has the color
+        var painted =
+            Game1.activeClickableMenu is ItemGrabMenu { sourceItem: Chest opened, chestColorPicker: { } picker } && picker.itemToDrawColored == chest
+                ? opened
+                : chest;
+        if (SkinOf(painted) is not { } skin || sheet != ItemRegistry.GetDataOrErrorItem(chest.QualifiedItemId).GetTexture())
+            return null;
+
+        /// The body, and then the lid from closed to open
+        var sprite = ObjectPatch.IndexOf(chest, sheet, area) - chest.ParentSheetIndex;
+        if (FirstColored(chest) is not { } first)
         {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
-                return true;
-            }
-
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-            var textureOffset = textureModel.GetTextureOffset(textureVariation);
-
-            float draw_x = x;
-            float draw_y = y;
-            if (__instance.localKickStartTile.HasValue)
-            {
-                draw_x = Utility.Lerp(__instance.localKickStartTile.Value.X, draw_x, __instance.kickProgress);
-                draw_y = Utility.Lerp(__instance.localKickStartTile.Value.Y, draw_y, __instance.kickProgress);
-            }
-            var base_sort_order = Math.Max(0f, (((draw_y + 1f) * 64f) - 24f) / 10000f) + (draw_x * 1E-05f);
-            if (__instance.localKickStartTile.HasValue)
-            {
-                spriteBatch.Draw(
-                    Game1.shadowTexture,
-                    Game1.GlobalToLocal(Game1.viewport, new Vector2((draw_x + 0.5f) * 64f, (draw_y + 0.5f) * 64f)),
-                    Game1.shadowTexture.Bounds,
-                    Color.Black * 0.5f,
-                    0f,
-                    new Vector2(Game1.shadowTexture.Bounds.Center.X, Game1.shadowTexture.Bounds.Center.Y),
-                    4f,
-                    SpriteEffects.None,
-                    0.0001f
-                );
-                draw_y -= (float)Math.Sin((double)__instance.kickProgress * Math.PI) * 0.5f;
-            }
-
-            // Set xTileOffset if AlternativeTextureModel has an animation
-            var xTileOffset = 0;
-            if (textureModel.HasAnimation(textureVariation))
-            {
-                if (
-                    !__instance.modData.ContainsKey("AlternativeTextureCurrentFrame")
-                    || !__instance.modData.ContainsKey("AlternativeTextureFrameIndex")
-                    || !__instance.modData.ContainsKey("AlternativeTextureFrameDuration")
-                    || !__instance.modData.ContainsKey("AlternativeTextureElapsedDuration")
-                )
-                {
-                    __instance.modData["AlternativeTextureCurrentFrame"] = "0";
-                    __instance.modData["AlternativeTextureFrameIndex"] = "0";
-                    __instance.modData["AlternativeTextureFrameDuration"] = textureModel
-                        .GetAnimationDataAtIndex(textureVariation, 0)
-                        .Duration.ToString(); // Animation.ElementAt(0).Duration.ToString();
-                    __instance.modData["AlternativeTextureElapsedDuration"] = "0";
-                }
-
-                var currentFrame = Int32.Parse(__instance.modData["AlternativeTextureCurrentFrame"]);
-                var frameIndex = Int32.Parse(__instance.modData["AlternativeTextureFrameIndex"]);
-                var frameDuration = Int32.Parse(__instance.modData["AlternativeTextureFrameDuration"]);
-                var elapsedDuration = Int32.Parse(__instance.modData["AlternativeTextureElapsedDuration"]);
-
-                if (elapsedDuration >= frameDuration)
-                {
-                    frameIndex =
-                        frameIndex + 1 >= textureModel.GetAnimationData(textureVariation).Count ? 0 : frameIndex + 1;
-
-                    var animationData = textureModel.GetAnimationDataAtIndex(textureVariation, frameIndex);
-                    currentFrame = animationData.Frame;
-
-                    __instance.modData["AlternativeTextureCurrentFrame"] = currentFrame.ToString();
-                    __instance.modData["AlternativeTextureFrameIndex"] = frameIndex.ToString();
-                    __instance.modData["AlternativeTextureFrameDuration"] = animationData.Duration.ToString();
-                    __instance.modData["AlternativeTextureElapsedDuration"] = "0";
-                }
-                else
-                {
-                    __instance.modData["AlternativeTextureElapsedDuration"] = (
-                        elapsedDuration + Game1.currentGameTime.ElapsedGameTime.Milliseconds
-                    ).ToString();
-                }
-
-                xTileOffset = currentFrame;
-            }
-            xTileOffset *= textureModel.TextureWidth * 6;
-
-            if (
-                __instance.playerChest.Value
-                && (__instance.ParentSheetIndex == 130 || __instance.ParentSheetIndex == 232)
-            )
-            {
-                spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
-                    Game1.GlobalToLocal(
-                        Game1.viewport,
-                        new Vector2(
-                            (draw_x * 64f) + (float)((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                            (draw_y - 1f) * 64f
-                        )
-                    ),
-                    new Rectangle(0, textureOffset, 16, 32),
-                    __instance.Tint * alpha,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    base_sort_order
-                );
-                spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
-                    Game1.GlobalToLocal(
-                        Game1.viewport,
-                        new Vector2(
-                            (draw_x * 64f) + (float)((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                            (draw_y - 1f) * 64f
-                        )
-                    ),
-                    new Rectangle(
-                        ((___currentLidFrame - __instance.ParentSheetIndex) * textureModel.TextureWidth) + xTileOffset,
-                        textureOffset,
-                        16,
-                        32
-                    ),
-                    __instance.Tint * alpha * alpha,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    base_sort_order + 1E-05f
-                );
-                return false;
-            }
-            if (__instance.playerChest.Value)
-            {
-                spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
-                    Game1.GlobalToLocal(
-                        Game1.viewport,
-                        new Vector2(
-                            (draw_x * 64f) + (float)((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                            (draw_y - 1f) * 64f
-                        )
-                    ),
-                    new Rectangle(0, textureOffset, 16, 32),
-                    __instance.Tint * alpha,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    base_sort_order
-                );
-                spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
-                    Game1.GlobalToLocal(
-                        Game1.viewport,
-                        new Vector2(
-                            (draw_x * 64f) + (float)((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                            (draw_y - 1f) * 64f
-                        )
-                    ),
-                    new Rectangle(
-                        ((___currentLidFrame - __instance.ParentSheetIndex) * textureModel.TextureWidth) + xTileOffset,
-                        textureOffset,
-                        16,
-                        32
-                    ),
-                    __instance.Tint * alpha * alpha,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    base_sort_order + 1E-05f
-                );
-                return false;
-            }
-            if (__instance.giftbox.Value)
-            {
-                return true;
-            }
+            /// Only the lid moves, so packs can leave the body out of the other frames of an animation
+            return new(sprite == 0 ? skin.UsableTexture() : skin.TextureFor(painted), SpriteAt(sprite));
         }
-        return true;
+
+        /// A chest with a color has another sheet: a row that gets the color, and below that what goes over it
+        sprite -= first - chest.ParentSheetIndex;
+        var (isOver, column) = (sprite >= 8, sprite % 8);
+        if (skin.ColoredTexture is { } colored)
+        {
+            var frame = skin.CurrentFrame(painted) * skin.TextureWidth * 6;
+            var start = frame + (skin.TextureWidth * 6) <= colored.Width ? frame : 0;
+            return new(colored, area with { X = start + (column * skin.TextureWidth), Y = (isOver ? 32 : 0) + (area.Y % 32) });
+        }
+
+        return new(column == 0 ? skin.UsableTexture() : skin.TextureFor(painted), isOver ? Rectangle.Empty : SpriteAt(column)) { WithoutColor = true };
+
+        Rectangle SpriteAt(int index) => new(index * skin.TextureWidth, 0, 16, 32);
     }
 
-    private static bool DrawRecolorPrefix(
-        Chest __instance,
-        int ___currentLidFrame,
-        SpriteBatch spriteBatch,
-        int x,
-        int y,
-        float alpha = 1f,
-        bool local = false
-    )
-    {
-        if (__instance.modData.HasShownSkin())
-        {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
+    /// The number of the first sprite that the game uses for a chest with a color. Null when it has none: black means that.
+    private static int? FirstColored(Chest chest) =>
+        chest.playerChoiceColor.Value == Color.Black
+            ? null
+            : chest.QualifiedItemId switch
             {
-                return true;
-            }
-
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-
-            if (__instance.playerChest.Value)
-            {
-                var textureOffset = textureModel.GetTextureOffset(textureVariation);
-                spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
-                    local
-                        ? new Vector2(x, y - 64)
-                        : Game1.GlobalToLocal(
-                            Game1.viewport,
-                            new Vector2(
-                                x * 64,
-                                ((y - 1) * 64) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0)
-                            )
-                        ),
-                    new Rectangle(0, textureOffset, 16, 32),
-                    __instance.playerChoiceColor.Value * alpha,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    local ? 0.9f : ((float)((y * 64) + 4) / 10000f)
-                );
-            }
-
-            return false;
-        }
-        return true;
-    }
+                "(BC)130" => 168,
+                "(BC)BigChest" => 312,
+                "(BC)232" or "(BC)BigStoneChest" => chest.ParentSheetIndex,
+                _ => null,
+            };
 }

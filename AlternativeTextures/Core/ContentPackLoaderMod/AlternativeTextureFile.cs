@@ -19,13 +19,6 @@ record VariationFromFile
     public IDictionary<string, JToken>? Extra;
 }
 
-record AnimationModel
-{
-    public required int Frame { get; set; }
-    public int Duration { get; set; } = 1000;
-    public FrameType Type { get; set; } = FrameType.Default;
-}
-
 record AlternativeTextureFile
 {
     public required TextureType Type;
@@ -44,7 +37,12 @@ record AlternativeTextureFile
     // public int? DefaultVariation;
     public List<VariationFromFile> ManualVariations = [];
 
-    // public List<AnimationModel> Animation = [];
+    /// For the variations without their own
+    public List<AnimationModel> Animation = [];
+
+    /// Normally not everything with the same skin moves at the same moment. With this it does, like for a row of lights.
+    public bool AnimateInSync;
+
     public bool IgnoreBuildingColorMask; // Only usable by Type == "Building"
 
     [Obsolete("No longer used due SMAPI 3.14.0 allowing for passive invalidation checks.")]

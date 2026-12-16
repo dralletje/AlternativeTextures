@@ -5,8 +5,10 @@ applied, e.g. in a recording. All the art is drawn here; nothing comes from the 
 
 It covers what the other example packs don't: the Coop, Shed and Cabin (all on the save that
 `InGameContainer/ingame.sh make-save` creates), split texture files for a building, Seasons on a
-building, and ManualVariations with names and keywords. And the garage and
-tractor of the Tractor Mod.
+building, ManualVariations with names and keywords, all resource clumps but the stump, and animations
+of things that old packs couldn't animate. Those have the number of the frame on them. The chest has gray
+layers for the colors that players give it, with a band that keeps its own color.
+Also has the garage and tractor of the Tractor Mod.
 
 Run it again after changing it: python3 -I InGameContainer/make-swatch-pack.py
 """
@@ -78,9 +80,47 @@ def swatch(width, height, variation):
     return pixels
 
 
+def chest(folder, model):
+    """A chest for the player's colors. Returns its folder, the sprites of a variation, and its layers."""
+    texture(folder, {**model, "TextureWidth": 16, "TextureHeight": 32, "Variations": 2, "Keywords": ["Swatch"]}, 2, split=True)
+
+    def skin(variation):
+        sprites = [swatch(16, 32, variation + number) for number in range(6)]
+        return [[p for s in sprites for p in s[y]] for y in range(32)]
+
+    def gray(y):
+        return (0, 0, 0, 0) if y < 8 else (230, 230, 230) if y % 4 < 2 else (190, 190, 190)
+
+    def over(sprite, y, color):
+        # The game only takes the last 11 rows of the first one
+        return color if (y >= 28 if sprite == 0 else 14 <= y < 17) else (0, 0, 0, 0)
+
+    def layers(variation):
+        color = COLORS[variation][1]
+        return [[gray(y)] * 16 * 6 for y in range(32)] + [[over(x // 16, y, color) for x in range(16 * 6)] for y in range(32)]
+
+    return os.path.join(PACK, "Textures", folder), skin, layers
+
+
+def split_chest():
+    """Only the first variation has layers."""
+    path, skin, layers = chest("Craftables/Chest", {"ItemName": "Chest", "Type": "Craftable"})
+    for variation in range(2):
+        write_png(os.path.join(path, f"texture_{variation}.png"), skin(variation))
+    write_png(os.path.join(path, "texture_0_Colored.png"), layers(0))
+
+
+def stacked_chest():
+    path, skin, layers = chest("Craftables/Big Stone Chest", {"ItemName": "Big Stone Chest", "Type": "Craftable"})
+    for variation in range(2):
+        os.remove(os.path.join(path, f"texture_{variation}.png"))
+    write_png(os.path.join(path, "texture.png"), skin(0) + skin(1))
+    write_png(os.path.join(path, "texture_Colored.png"), layers(0) + layers(1))
+
+
 def write_png(path, pixels):
     height, width = len(pixels), len(pixels[0])
-    raw = b"".join(b"\x00" + b"".join(bytes((*p, 255)) for p in row) for row in pixels)
+    raw = b"".join(b"\x00" + b"".join(bytes(p if len(p) == 4 else (*p, 255)) for p in row) for row in pixels)
 
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
@@ -107,6 +147,21 @@ def texture(folder, model, variations, split=False):
     else:
         stacked = [row for variation in range(variations) for row in swatch(width, height, variation)]
         write_png(os.path.join(path, "texture.png"), stacked)
+
+
+def animation(folder, model, frames, duration, paint_mask=False):
+    """One variation that moves: its frames next to each other, each with a color and number."""
+    width, height = model["TextureWidth"], model["TextureHeight"]
+    steps = [{"Frame": frame, "Duration": duration} for frame in range(frames)]
+    texture(folder, {**model, "Variations": 1, "Keywords": ["Swatch"], "Animation": steps}, 1)
+    images = []
+    for frame in range(frames):
+        images.append(swatch(width, height, frame))
+        if paint_mask:
+            # Red is what the first color of the painting menu goes over: here the bottom half
+            images.append([[(255, 0, 0) if y >= height // 2 else (0, 0, 0)] * width for y in range(height)])
+    pixels = [[pixel for image in images for pixel in image[y]] for y in range(height)]
+    write_png(os.path.join(PACK, "Textures", folder, "texture.png"), pixels)
 
 
 def main():
@@ -180,6 +235,38 @@ def main():
         "Characters/Tractor",
         {"ItemName": "Tractor", "Type": "Character", "TextureWidth": 224, "TextureHeight": 128, "Variations": 2, "Keywords": ["Swatch"]},
         2,
+    )
+
+    # The last one is how a clump that isn't one of the game's is called: its spritesheet and the number in there
+    for name in [
+        "Mine Rock 1", "Mine Rock 2", "Mine Rock 3", "Mine Rock 4", "Quarry Boulder",
+        "Green Rain Bush 1", "Green Rain Bush 2", "TileSheets/Objects_2_20",
+    ]:
+        texture(
+            f"Resource Clumps/{name.replace('/', ' ')}",
+            {"ItemName": name, "Type": "ResourceClump", "TextureWidth": 32, "TextureHeight": 32, "Variations": 2, "Keywords": ["Swatch"]},
+            2,
+        )
+
+    split_chest()
+    stacked_chest()
+
+    animation("Animated/Preserves Jar", {"ItemName": "Preserves Jar", "Type": "Craftable", "TextureWidth": 16, "TextureHeight": 32}, 4, 300)
+    animation(
+        "Animated/Bee House",
+        {"ItemName": "Bee House", "Type": "Craftable", "TextureWidth": 16, "TextureHeight": 32, "AnimateInSync": True},
+        4,
+        300,
+    )
+    animation("Animated/Mahogany", {"ItemName": "Mahogany", "Type": "Tree", "TextureWidth": 48, "TextureHeight": 160}, 3, 300)
+    animation("Animated/Crystal Floor", {"ItemName": "Crystal Floor", "Type": "Flooring", "TextureWidth": 64, "TextureHeight": 64}, 3, 300)
+    animation("Animated/Goat", {"ItemName": "Goat", "Type": "Character", "TextureWidth": 128, "TextureHeight": 160}, 3, 300)
+    animation(
+        "Animated/Big Shed",
+        {"ItemName": "Big Shed", "Type": "Building", "TextureWidth": 112, "TextureHeight": 128},
+        3,
+        300,
+        paint_mask=True,
     )
     print(f"Wrote {os.path.relpath(PACK, ROOT)}", file=sys.stderr)
 

@@ -36,6 +36,22 @@ public class AlternativeTexturesApi(string modId) : IAlternativeTexturesApi
 
         public Texture2D? GetTexture(Season season) => textures.GetValueOrNull(season)?.Texture;
 
+        public Texture2D? GetCurrentTexture(WorldObject thing, Season season) =>
+            textures
+                .GetValueOrNull(season)
+                ?.TextureFor(
+                    thing switch
+                    {
+                        WorldObject.Object(var placed) => placed,
+                        WorldObject.TerrainFeature(var feature) => feature,
+                        WorldObject.Building(var building) => building,
+                        WorldObject.Creature(var creature) => creature,
+                        _ => null,
+                    }
+                );
+
+        public bool IsAnimated => textures.Values.Any(texture => texture.Animation is not null);
+
         public Texture2D? GetPortrait(Season season) => textures.GetValueOrNull(season)?.Portrait;
     }
 

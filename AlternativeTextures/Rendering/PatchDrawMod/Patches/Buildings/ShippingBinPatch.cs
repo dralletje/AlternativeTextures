@@ -2,13 +2,12 @@
 using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.Buildings;
 
-internal class ShippingBinPatch(IModHelper modHelper) : PatchTemplate()
+internal class ShippingBinPatch : PatchTemplate
 {
     private readonly Type _entity = typeof(ShippingBin);
 
@@ -24,7 +23,7 @@ internal class ShippingBinPatch(IModHelper modHelper) : PatchTemplate()
         );
     }
 
-    internal static bool UpdatePrefix(
+    internal static void UpdatePrefix(
         ShippingBin __instance,
         TemporaryAnimatedSprite ___shippingBinLid,
         Rectangle ___shippingBinLidOpenArea,
@@ -32,36 +31,12 @@ internal class ShippingBinPatch(IModHelper modHelper) : PatchTemplate()
         GameTime time
     )
     {
-        if (___shippingBinLid != null && __instance.modData.HasShownSkin())
-        {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
-                return true;
-            }
-
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-            var textureOffset = textureModel.GetTextureOffset(textureVariation);
-
-            if (
-                textureModel.GetTexture(textureVariation) != ___shippingBinLid.texture
-                || ___shippingBinLid.sourceRectStartingPos != new Vector2(32, textureOffset)
-            )
-            {
-                InitLidPostfix(__instance, ___shippingBinLid, ___shippingBinLidOpenArea, ____lidGenerationPosition);
-            }
-
-            return true;
-        }
-
-        return true;
+        if (
+            ___shippingBinLid != null
+            && SkinOf(__instance) is { } skin
+            && (skin.TextureFor(__instance) != ___shippingBinLid.texture || ___shippingBinLid.sourceRectStartingPos != new Vector2(32, 0))
+        )
+            InitLidPostfix(__instance, ___shippingBinLid, ___shippingBinLidOpenArea, ____lidGenerationPosition);
     }
 
     internal static void InitLidPostfix(
@@ -71,30 +46,12 @@ internal class ShippingBinPatch(IModHelper modHelper) : PatchTemplate()
         Vector2 ____lidGenerationPosition
     )
     {
-        if (___shippingBinLid != null && __instance.modData.HasShownSkin())
-        {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
-                return;
-            }
+        if (___shippingBinLid == null || SkinOf(__instance) is not { } skin)
+            return;
 
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return;
-            }
-            var textureOffset = textureModel.GetTextureOffset(textureVariation);
-
-            ___shippingBinLid.texture = textureModel.GetTexture(textureVariation);
-            ___shippingBinLid.currentParentTileIndex = 0;
-            ___shippingBinLid.sourceRect = new Rectangle(32, textureOffset, 30, 25);
-            ___shippingBinLid.sourceRectStartingPos = new Vector2(32, textureOffset);
-        }
-
-        return;
+        ___shippingBinLid.texture = skin.TextureFor(__instance);
+        ___shippingBinLid.currentParentTileIndex = 0;
+        ___shippingBinLid.sourceRect = new Rectangle(32, 0, 30, 25);
+        ___shippingBinLid.sourceRectStartingPos = new Vector2(32, 0);
     }
 }

@@ -31,12 +31,13 @@ public override void Entry(IModHelper helper)
 - [AlternativeTexturesRandom](../../AlternativeTexturesRandom) and [AlternativeTexturesOutfits](../../AlternativeTexturesOutfits) are small mods made with it.
 - Packs can say what a skin is for with `Keywords`, which you get with `ISkin.Keywords`. Give yours a prefix, like `Daily:Rain`: players also search on keywords, so packs already have all sorts.
 - `GetSkins` gives the skins for every season. In a season that isn't in a skin's `Seasons`, the thing has its normal look.
-- Skins are stored on the thing itself, so they're saved and shared with other players. Trees and buildings may keep their old look for other players until those reload them.
+- Some skins move (`IsAnimated`). To draw one yourself, ask `GetCurrentTexture` for it each time: `GetTexture` has all the frames.
+- Skins are stored on the thing itself, so they're saved and shared with other players.
 - Every mod has its own choice, so you don't have to look out for other mods or for what the player painted. The highest priority goes first, then the mod that chose last. `"Default"` is a choice too: for the game's own look.
 - Use `SkinPriority.Player` when the player chooses the skin, with a tool or a menu of your mod. That goes before everything that mods choose by themselves.
 - `SetLocalSkin` is for skins that only this player should see. They aren't saved, so set them again when a save is loaded, and when the player enters a location.
 - `GetSkin` is what something looks like now, and doesn't say who chose that. If you need to know what you did before, remember it in your mod: on the thing itself (`modData`), for example.
-- When your mod is removed, its choices don't count anymore. They stay in the save, for when it's installed again. In multiplayer, this is about the mods of the host.
+- When your mod is removed, its choices don't count anymore. They stay in the save, for when it's installed again. In multiplayer, they count when any of the players has your mod.
 
 ## Wallpaper, floors and the mailbox
 

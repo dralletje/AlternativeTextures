@@ -91,6 +91,11 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<InGameT
             );
             return;
         }
+        if (TwoPlayers.IsGuest)
+        {
+            StartCapturing();
+            return;
+        }
 
         resultsPath =
             Environment.GetEnvironmentVariable(ResultsEnv)
@@ -172,6 +177,9 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<InGameT
             return;
         }
 
+        /// Same as CoopMenu.HostFileSlot.Activate
+        if (TwoPlayers.Enabled)
+            Game1.multiplayerMode = 2;
         /// Same as LoadGameMenu.SaveFileSlot.Activate
         SaveGame.Load(saveName);
         Game1.exitActiveMenu();
@@ -378,6 +386,21 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<InGameT
 
     ///////////////////////////////////////////////////////////////
 
+    /// For the guest, which runs no tests itself
+    void StartCapturing()
+    {
+        capturing = true;
+        AppDomain.CurrentDomain.FirstChanceException += OnFirstChanceException;
+    }
+
+    /// Exceptions in mod code since the last time
+    public static List<string> TakeModExceptions()
+    {
+        var exceptions = modExceptions.Distinct().Take(10).ToList();
+        modExceptions.Clear();
+        return exceptions;
+    }
+
     static readonly string[] ModNamespaces = ["AlternativeTextures", "AlternativeTexturesPaintTools", "Dral", "DralGeometry"];
 
     static void OnFirstChanceException(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e)
@@ -469,6 +492,13 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<InGameT
             $"In-game tests finished: {summary} ({report.Passed} passed, {report.Failed} failed, {report.Skipped} skipped). Exiting with {exitCode}.",
             exitCode == 0 ? LogLevel.Alert : LogLevel.Error
         );
+
+        /// So the other game knows, and leaves too
+        if (TwoPlayers.Enabled && Game1.server is not null)
+        {
+            Game1.server.stopServer();
+            System.Threading.Thread.Sleep(1000);
+        }
 
         /// Never let the game save: just leave.
         Environment.Exit(exitCode);

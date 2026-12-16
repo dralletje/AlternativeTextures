@@ -19,7 +19,7 @@ static class Preview
             if (Describe(option.Look, thing) is not { } drawable)
                 return null;
 
-            if (option.Skin is { } skin && skin.GetTexture(Game1.currentLocation.GetSeason()) is { } texture)
+            if (option.Skin is { } skin && skin.GetCurrentTexture(thing, Game1.currentLocation.GetSeason()) is { } texture)
                 return WithSheetOf(drawable, skin).Sprite(new Sheet(texture));
 
             /// Also when the skin has no texture now: the game draws its own then too
@@ -74,6 +74,9 @@ static class Preview
     static DrawableWorldObject WithSheetOf(DrawableWorldObject drawable, IAlternativeTexturesApi.ISkin skin) =>
         drawable switch
         {
+            /// An animation is instead of the game's own sprites for a machine or lamp that's on
+            DrawableWorldObject.PlacedObject placed when skin.IsAnimated => placed with { SpriteSize = skin.SpriteSize, SpriteOffset = 0 },
+            DrawableWorldObject.Furniture furniture when skin.IsAnimated => furniture with { Source = furniture.Source with { X = 0 } },
             DrawableWorldObject.PlacedObject placed => placed with { SpriteSize = skin.SpriteSize },
             DrawableWorldObject.Building building => building with { Variant = Point.Zero },
             _ => drawable,

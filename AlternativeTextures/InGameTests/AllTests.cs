@@ -10,7 +10,8 @@ static class AllTests
 {
     /// Order matters a bit: farm tests first, the farmhouse (decorations) last, so we warp as little as possible.
     public static IEnumerable<InGameTest> Get(IModRegistry mods) =>
-        mods.IsLoaded(RandomTests.ModId) ? RandomTests.Get()
+        TwoPlayers.Enabled ? MultiplayerTests.Get()
+        : mods.IsLoaded(RandomTests.ModId) ? RandomTests.Get()
         : mods.IsLoaded(OutfitTests.ModId) ? OutfitTests.Get()
         : mods.IsLoaded(TractorTests.ModId) ? [.. TractorTests.Get(), .. WithoutOtherMods()]
         : WithoutOtherMods();
@@ -19,12 +20,14 @@ static class AllTests
         new[]
         {
             ContentPackTests.Get(),
-            new PatchTests(AlternativeTextures.MOD_ID, ["GameLocation.seasonUpdate", "Tree.ChooseTexture"]).Get(),
+            new PatchTests(AlternativeTextures.MOD_ID, ["Furniture.draw", "Tree.ChooseTexture"]).Get(),
             ParsingTests.Get(),
             WorldTests.Get(),
             CreatureTests.Get(),
             ApiTests.Get(),
             SwatchTests.Get(),
+            DrawTests.Get(),
+            AnimationTests.Get(),
             RenderTests.Get(),
             DecorationTests.Get(),
         }.SelectMany(tests => tests);

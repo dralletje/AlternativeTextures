@@ -62,7 +62,14 @@ public interface IAlternativeTexturesApi
         Point SpriteSize { get; }
 
         /// null in seasons it isn't for. It's the one that everything with this skin is drawn with, so don't change it.
+        /// For an animated skin this is the whole image, which starts with the first frame.
         Texture2D? GetTexture(Season season);
+
+        /// The same as GetTexture, but of an animated skin only the frame that this thing shows right now. Ask again each time
+        /// you draw it. Sprites are in the same place as in GetTexture.
+        Texture2D? GetCurrentTexture(WorldObject thing, Season season);
+
+        bool IsAnimated { get; }
 
         /// For villagers: their expressions in conversations, 64x64 each. null when the skin doesn't have them, and then they
         /// have their normal ones.

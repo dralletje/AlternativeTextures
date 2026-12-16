@@ -1,82 +1,17 @@
-﻿using System;
 using AlternativeTextures.Framework;
 using HarmonyLib;
-using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using StardewModdingAPI;
-using StardewValley;
-using StardewValley.GameData.GiantCrops;
 using StardewValley.TerrainFeatures;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
-internal class GiantCropPatch(IModHelper modHelper) : PatchTemplate()
+internal class GiantCropPatch : PatchTemplate
 {
-    private readonly Type _object = typeof(GiantCrop);
-
-    internal void Apply(Harmony harmony)
-    {
-        harmony.Patch(
-            AccessTools.Method(_object, nameof(GiantCrop.draw), [typeof(SpriteBatch)]),
-            prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
+    internal void Apply(Harmony harmony) =>
+        SpriteSwap.In<GiantCrop>(
+            harmony,
+            nameof(GiantCrop.draw),
+            [typeof(SpriteBatch)],
+            (crop, _, area) => SkinOf(crop) is { } skin ? new(skin.TextureFor(crop), area with { X = 0, Y = 0 }) : null
         );
-    }
-
-    [HarmonyBefore(["spacechase0.JsonAssets", "spacechase0.MoreGiantCrops"])]
-    private static bool DrawPrefix(GiantCrop __instance, float ___shakeTimer, SpriteBatch spriteBatch)
-    {
-        if (__instance.modData.HasShownSkin())
-        {
-            var tileLocation = __instance.Tile;
-
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
-                return true;
-            }
-
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-
-            var textureOffset = textureModel.GetTextureOffset(textureVariation);
-            spriteBatch.Draw(
-                textureModel.GetTexture(textureVariation),
-                Game1.GlobalToLocal(
-                    Game1.viewport,
-                    (tileLocation * 64f)
-                        - new Vector2(
-                            (___shakeTimer > 0f) ? ((float)Math.Sin(Math.PI * 2.0 / (double)___shakeTimer) * 2f) : 0f,
-                            64f
-                        )
-                ),
-                new Rectangle(0, textureOffset, 48, 63),
-                Color.White,
-                0f,
-                Vector2.Zero,
-                4f,
-                SpriteEffects.None,
-                (tileLocation.Y + 2f) * 64f / 10000f
-            );
-
-            return false;
-        }
-
-        return true;
-    }
-
-    internal static bool TryGetGiantCropName(GiantCrop giantCrop, out string instanceName)
-    {
-        instanceName = String.Empty;
-        if (giantCrop.GetData() is not GiantCropData giantCropData)
-            return false;
-        instanceName = ItemRegistry.GetData(giantCropData.FromItemId)?.InternalName ?? String.Empty;
-        instanceName = $"{TextureType.GiantCrop}_{instanceName}";
-        return true;
-    }
 }

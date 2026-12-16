@@ -1,6 +1,7 @@
 #if INGAME_TESTS
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AlternativeTextures.Framework;
 using AlternativeTextures.Framework.Paintables;
 using Microsoft.Xna.Framework;
@@ -30,6 +31,7 @@ static class CreatureTests
             new("Creatures: villager shows its texture, and its normal look again once cleared", ctx => NpcBody(ctx, "Abigail", tile => CreateVillager())),
             new("Creatures: villager has the portrait of its texture, and its normal one again once cleared", Portrait),
             new("Creatures: villager has its texture and portrait in a cutscene too", Cutscene),
+            new("Creatures: pet has its texture in a cutscene too", PetCutscene),
             new("Creatures: villager has the beach clothes of its texture, and its texture in other clothes", Clothes),
             NpcTest("Toddler_Male_Light", tile => CreateChild(age: 3)),
             new("Creatures: child texture follows it from baby to toddler", ChildGrowingUp),
@@ -146,6 +148,39 @@ static class CreatureTests
         yield return Wait.Draws(5);
         ctx.Equal(texture.Texture.Name, villager.Sprite.Texture.Name, "In winter");
         ctx.Equal(texture.Portrait!.Name, villager.Portrait.Name, "Portrait in winter");
+    }
+
+    static IEnumerable<Wait> PetCutscene(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var kind = Game1.player.whichPetType;
+        var texture = Texture(kind);
+        var other = AddNpc(ctx, tile => new Pet((int)tile.X, (int)tile.Y, "1", kind));
+        var pet = AddNpc(ctx, tile => new Pet((int)tile.X, (int)tile.Y, Game1.player.whichPetBreed, kind));
+        pet.Name = "Whiskers";
+        ctx.False(Game1.player.whichPetBreed == "1", "The other pet has another breed");
+        ctx.Defer(() => Game1.CurrentEvent?.skipEvent());
+
+        Paint(pet, texture);
+        var tile = Game1.player.TilePoint;
+        Game1.currentLocation.startEvent(
+            new Event($"none/{tile.X} {tile.Y}/farmer {tile.X} {tile.Y} 1 pet {tile.X + 2} {tile.Y} 3/skippable/pause 60000/end")
+        );
+        yield return Wait.Until(() => Game1.CurrentEvent?.actors.OfType<Pet>().Any() is true, "the pet to be in the cutscene");
+        yield return Wait.Draws(60);
+        var actor = Game1.CurrentEvent!.actors.OfType<Pet>().First();
+        ctx.False(ReferenceEquals(pet, actor), "It's a copy");
+        ctx.Equal(texture.Texture.Name, actor.Sprite.Texture.Name, "Its texture in the cutscene");
+
+        /// Looks at the pet for every draw, so this is the normal look as well
+        Paint(pet, null);
+        yield return Wait.Draws(5);
+        ctx.False(actor.Sprite.Texture.Name == texture.Texture.Name, "It still has the texture when the pet doesn't");
+
+        /// The next test can't go anywhere while this is going on
+        Game1.CurrentEvent?.skipEvent();
+        yield return Wait.Until(() => Game1.CurrentEvent is null && StardewModdingAPI.Context.IsPlayerFree, "the cutscene to end");
     }
 
     static IEnumerable<Wait> Cutscene(TestContext ctx)

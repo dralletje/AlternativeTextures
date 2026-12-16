@@ -7,7 +7,7 @@ using StardewValley.TerrainFeatures;
 
 namespace AlternativeTexturesRandom;
 
-/// config.json. What's on by default is what Alternative Textures itself used to do.
+/// config.json. What's on by default is what the world makes, not what the player places.
 public sealed class Config
 {
     public bool Trees { get; set; } = true;
@@ -15,6 +15,9 @@ public sealed class Config
     public bool Crops { get; set; } = true;
     public bool Grass { get; set; } = true;
     public bool ArtifactSpots { get; set; } = true;
+
+    /// Large stumps, logs and boulders, and the large rocks in the mines
+    public bool ResourceClumps { get; set; } = true;
     public bool FarmAnimals { get; set; } = true;
     public bool Monsters { get; set; } = true;
 
@@ -36,7 +39,9 @@ public sealed class Config
             {
                 Tree => Trees,
                 FruitTree => FruitTrees,
-                HoeDirt => Crops,
+                /// Giant crops are clumps for the game, but not for who grew them
+                HoeDirt or GiantCrop => Crops,
+                ResourceClump => ResourceClumps,
                 StardewValley.TerrainFeatures.Grass => Grass,
                 StardewValley.TerrainFeatures.Flooring => Flooring,
                 _ => false,

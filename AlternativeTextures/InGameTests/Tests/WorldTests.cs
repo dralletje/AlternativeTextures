@@ -25,6 +25,7 @@ static class WorldTests
             new("World: next crop on the same dirt doesn't get the texture of the previous one", NextCrop),
             new("World: painted things don't create textures every frame", NoPerFrameTextures),
             new("World: textures that target an item by ItemId apply, survive a reload, and draw", ItemIdTextures),
+            new("World: painted furniture shows its skin in hand, before it's placed", FurnitureInHand),
         ];
 
     static IEnumerable<Wait> OtherSeason(TestContext ctx)
@@ -36,9 +37,10 @@ static class WorldTests
         IPaintable.From(fence).ApplyTexture(new(ExamplePackId, TextureType.Craftable.WithName("Wood Fence"), 2));
         SetOption(ctx, () => Game1.season, value => Game1.season = value, Season.Spring);
 
-        /// True: the game draws it itself. In the other seasons it would need the batch that isn't here.
-        var draw = HarmonyLib.AccessTools.Method(typeof(PatchDrawMod.Patches.StandardObjects.FencePatch), "DrawPrefix");
-        ctx.Equal(true, (bool)draw.Invoke(null, [fence, null, 0, 0, 1f])!, "The game draws the fence in spring");
+        ctx.Equal(fence.fenceTexture.Value, DrawRecorder.Record(batch => fence.draw(batch, 0, 0)).Single().Texture, "Texture of the fence in spring");
+        Game1.season = Season.Fall;
+        var fall = ctx.NotNull(PatchTemplate.GetTextureForUse(IPaintable.From(fence)), "Texture of the fence for fall");
+        ctx.Equal(fall.Texture, DrawRecorder.Record(batch => fence.draw(batch, 0, 0)).Single().Texture, "Texture of the fence in fall");
     }
 
     static IEnumerable<Wait> NextCrop(TestContext ctx)
@@ -87,6 +89,26 @@ static class WorldTests
         ctx.Equal(model.UniqueIdentifierWithoutSeason, paintable.TextureIdentifier, "Texture read back from modData");
         ctx.Equal(model, PatchTemplate.GetTextureForUse(paintable), "Texture the draw patches will use");
         yield return Wait.Draws(5);
+    }
+
+    /// The preview of where it goes. It's the furniture itself, so it has its skin when it was picked up.
+    static IEnumerable<Wait> FurnitureInHand(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+
+        var api = new AlternativeTexturesApi(AlternativeTextures.MOD_ID);
+        foreach (var name in (string[])["Strawberry Double Bed", "Tree of the Winter Star"])
+        {
+            var id = Game1.content.Load<Dictionary<string, string>>("Data\\Furniture").First(pair => pair.Value.StartsWith($"{name}/")).Key;
+            var furniture = StardewValley.Objects.Furniture.GetFurnitureInstance(id);
+            api.SetSkin(furniture, api.GetSkins(furniture).First(skin => skin.PackId == ExamplePackId).Id);
+
+            var drawn = DrawRecorder.Record(batch => furniture.draw(batch, 5, 5, 0.5f));
+            ctx.Equal(1, drawn.Count, $"Sprites of {name}");
+            ctx.Equal(PatchTemplate.GetTextureForUse(IPaintable.From(furniture))!.TextureFor(furniture), drawn[0].Texture, $"Texture of {name}");
+            ctx.Equal(furniture.sourceRect.Value with { X = 0, Y = 0 }, drawn[0].Source, $"Part of the texture of {name}");
+        }
     }
 
     static IEnumerable<Wait> PaintPlacedObject(TestContext ctx)

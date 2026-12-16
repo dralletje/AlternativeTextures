@@ -1,0 +1,10 @@
+{
+  "ItemName": "TileSheets/Objects_2_20",
+  "Type": "ResourceClump",
+  "TextureWidth": 32,
+  "TextureHeight": 32,
+  "Variations": 2,
+  "Keywords": [
+    "Swatch"
+  ]
+}

@@ -14,6 +14,8 @@ namespace AlternativeTextures.Framework;
 public interface IHasChoices : IPaintable
 {
     ModDataDictionary ModData { get; }
+
+    /// Followed by a slash and the id of the mod
     string ChoicesKey => ModDataKeys.CHOICES;
 
     /// The texture in modData: what gets drawn, unless this player has a local skin for it
@@ -31,15 +33,18 @@ public interface IHasChoices : IPaintable
 /// Every mod has one choice. The one with the highest priority is shown, and of those the last one. Choices of mods that
 /// aren't there anymore don't count, but stay in the save for when they return.
 ///
-/// This is stored on the thing, and not left to the mods: in multiplayer, they're in the games of different players.
+/// This is stored on the thing, and not left to the mods: in multiplayer, they're in the games of different players. Every
+/// mod has its own key, so when two players change something at the same time, both choices arrive.
 ///
 /// Drawing doesn't know about this. What has to be shown is written to the modData that always had the texture, so
 /// everything that only wants to know what something looks like, can look there.
 public static class Choices
 {
     sealed record Choice(
-        [property: JsonProperty("mod")] string Mod,
+        [property: JsonIgnore] string Mod,
         [property: JsonProperty("priority")] int Priority,
+        /// Higher is later
+        [property: JsonProperty("order")] int Order,
         [property: JsonProperty("name")] string Name,
         [property: JsonProperty("variation")] int Variation
     );
@@ -48,7 +53,7 @@ public static class Choices
     /// chooses something else.
     const string Unknown = "";
 
-    /// Whether the mod is there, for the host of the game
+    /// Whether the mod is there, for anyone in the game
     public static Func<string, bool> IsModLoaded { get; set; } = _ => true;
 
     /// The priority of what a player chose. Same as in the API.
@@ -57,28 +62,53 @@ public static class Choices
     /// null takes back the choice
     public static void Choose(IHasChoices thing, string mod, int priority, TextureIdentifierWithoutSeason? texture)
     {
-        var choices = Read(thing)
+        var before = Read(thing);
+        var choices = before
             .Where(choice => choice.Mod != mod && !(choice.Mod == Unknown && priority >= Player))
             /// Of the crop that was here before
             .Where(choice => TextureOf(thing, choice) is not null)
             .ToList();
-        var chosen = texture is null ? null : new Choice(mod, priority, texture.LegacyId, texture.Variation);
+        var order = choices.Count == 0 ? 0 : choices.Max(choice => choice.Order) + 1;
+        var chosen = texture is null ? null : new Choice(mod, priority, order, texture.LegacyId, texture.Variation);
         if (chosen is not null)
             choices.Add(chosen);
 
-        if (choices.Count > 0)
-            thing.ModData[thing.ChoicesKey] = JsonConvert.SerializeObject(choices);
-        else
-            thing.ModData.Remove(thing.ChoicesKey);
+        foreach (var gone in before.Where(choice => choices.All(left => left.Mod != choice.Mod)))
+            thing.ModData.Remove(KeyOf(thing, gone.Mod));
+        /// Only what changed: another player can be changing the others
+        foreach (var choice in choices.Except(before))
+            thing.ModData[KeyOf(thing, choice.Mod)] = JsonConvert.SerializeObject(choice);
+        /// What was there before choices were stored isn't stored as one yet
+        if (choices.FirstOrDefault(choice => choice.Mod == Unknown) is { } unknown)
+            thing.ModData[KeyOf(thing, Unknown)] = JsonConvert.SerializeObject(unknown);
 
         /// Also when it's shown already: Default takes away the game's own skin of a building
         Show(thing, choices, always: chosen is not null && First(choices, mod) == chosen, mod);
+        if (Context.IsMultiplayer)
+            justChosen.Add((thing, mod, Game1.ticks));
+    }
+
+    /// What was chosen here in the last seconds. Another player can have chosen at the same time, and what each of them
+    /// shows is from before they knew of the other. So look again when both choices are here: all games pick the same one.
+    static readonly List<(IHasChoices Thing, string Mod, int Ticks)> justChosen = [];
+
+    const int LookAgainTicks = 60 * 5;
+
+    /// For every tick
+    public static void LookAgain()
+    {
+        if (justChosen.Count == 0 || Game1.ticks % 10 != 0)
+            return;
+        justChosen.RemoveAll(recent => !Context.IsWorldReady || Game1.ticks - recent.Ticks > LookAgainTicks);
+        foreach (var (thing, mod, _) in justChosen)
+            if (HasChoices(thing.ModData, thing.ChoicesKey))
+                Show(thing, Read(thing), always: false, mod);
     }
 
     /// Mods can have been removed or added since this was saved
     public static void ShowWhatCounts(IHasChoices thing)
     {
-        if (thing.ModData.ContainsKey(thing.ChoicesKey))
+        if (HasChoices(thing.ModData, thing.ChoicesKey))
             Show(thing, Read(thing), always: false);
     }
 
@@ -127,7 +157,19 @@ public static class Choices
     }
 
     /// Most things don't, so this is quick for a whole save
-    static bool HasChoices(ModDataDictionary modData) => modData.ContainsKey(ModDataKeys.CHOICES);
+    static bool HasChoices(ModDataDictionary modData, string key = ModDataKeys.CHOICES) => KeysOf(modData, key).Any();
+
+    static IEnumerable<string> KeysOf(ModDataDictionary modData, string key) =>
+        modData.Keys.Where(x => x.StartsWith(key, StringComparison.Ordinal) && x.Length > key.Length && x[key.Length] == '/');
+
+    static string KeyOf(IHasChoices thing, string mod) => $"{thing.ChoicesKey}/{mod}";
+
+    /// For something that becomes something else
+    public static void Forget(ModDataDictionary modData)
+    {
+        foreach (var key in KeysOf(modData, ModDataKeys.CHOICES).ToList())
+            modData.Remove(key);
+    }
 
     ///////////////////////////////////////////////////////////////
 
@@ -138,9 +180,14 @@ public static class Choices
             thing.ApplyTexture(texture);
     }
 
-    /// The mod that's choosing is there, also when only this player in a multiplayer game has it
+    /// The mod that's choosing is there, whatever SMAPI knows of it
     static Choice? First(List<Choice> choices, string? chosenJustNow) =>
-        choices.Where(choice => Counts(choice) || choice.Mod == chosenJustNow).OrderBy(choice => choice.Priority).LastOrDefault();
+        choices.Where(choice => Counts(choice) || choice.Mod == chosenJustNow)
+            .OrderBy(choice => choice.Priority)
+            .ThenBy(choice => choice.Order)
+            /// Two players chose at the same time
+            .ThenBy(choice => choice.Mod, StringComparer.Ordinal)
+            .LastOrDefault();
 
     static bool Counts(Choice choice) => choice.Mod == Unknown || IsModLoaded(choice.Mod);
 
@@ -149,16 +196,24 @@ public static class Choices
 
     static List<Choice> Read(IHasChoices thing)
     {
-        if (thing.ModData.GetValueOrNull(thing.ChoicesKey) is not { } json)
-            return thing.Shown is { } shown ? [new(Unknown, Player, shown.LegacyId, shown.Variation)] : [];
-        try
+        var keys = KeysOf(thing.ModData, thing.ChoicesKey).ToList();
+        if (keys.Count == 0)
+            return thing.Shown is { } shown ? [new(Unknown, Player, 0, shown.LegacyId, shown.Variation)] : [];
+
+        var choices = new List<Choice>();
+        foreach (var key in keys)
         {
-            return JsonConvert.DeserializeObject<List<Choice>>(json) ?? [];
+            var json = thing.ModData[key];
+            try
+            {
+                if (JsonConvert.DeserializeObject<Choice>(json) is { } choice)
+                    choices.Add(choice with { Mod = key[(thing.ChoicesKey.Length + 1)..] });
+            }
+            catch (JsonException error)
+            {
+                Monitor.LogOnce($"Can't read which skin was chosen from {json}: {error.Message}", LogLevel.Warn);
+            }
         }
-        catch (JsonException error)
-        {
-            Monitor.LogOnce($"Can't read which skins were chosen from {json}: {error.Message}", LogLevel.Warn);
-            return [];
-        }
+        return choices;
     }
 }

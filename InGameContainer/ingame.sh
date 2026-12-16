@@ -9,6 +9,7 @@
 # <save> is a name in .ingame/saves or a path to a save folder. serve and play use PLAY_MODS (folders separated
 # by ':') instead of Alternative Textures and its test packs when it's set.
 # test and make-save add the mods in EXTRA_MODS (folders in this repo or in Mods/Local, separated by spaces).
+# test with PLAYERS=2 runs the multiplayer tests, with a second game that joins the first.
 # Everything is recorded: .ingame/savemaker-run/savemaker.mp4, .test-results/test.mp4, .ingame/play-*/play.mp4.
 # Needs container-run-docker, and dotnet (or set DOTNET, e.g. DOTNET=stardew-dotnet).
 set -euo pipefail
@@ -97,8 +98,10 @@ run_tests() {
   rm -rf "$results" && mkdir -p "$results"
 
   echo "Starting the game; it loads '$save', runs the tests and quits by itself…" >&2
+  local players=()
+  if [[ "${PLAYERS:-1}" == 2 ]]; then players=(-e GUEST=1 -e AT_TEST_PLAYERS=2); fi
   set +e
-  run_game \
+  run_game "${players[@]}" \
     -e MODS_DIR=.test-mods \
     -e SAVES_DIR=.ingame/test-saves \
     -e OUT_DIR="$results" \

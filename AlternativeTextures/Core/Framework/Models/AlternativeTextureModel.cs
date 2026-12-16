@@ -177,13 +177,14 @@ public partial record AlternativeTextureModel
     /// What they look like in conversations. Only for villagers, and optional.
     public ImageBytes? PortraitRaw;
 
-    /// Only for villagers: what they look like when the game gives them other clothes
+    /// Only for villagers: what they look like when the game gives them other clothes. And for chests with a color, see ColoredTexture.
     public SpecialSheets? SpecialTextures;
     public SpecialSheets? SpecialPortraits;
 
     public bool IgnoreBuildingColorMask; // Only usable by Type == "Building"
     public List<string> Keywords = [];
-    public List<AnimationModel> Animation = [];
+    /// null when it doesn't move, like most
+    public SkinAnimation? Animation;
 }
 
 partial record AlternativeTextureModel
@@ -192,7 +193,34 @@ partial record AlternativeTextureModel
     public UniqueTextureIdentifier UniqueIdentifier => field ??= new(Owner, ForModel, Variation, Season);
     public TextureIdentifierWithoutSeason UniqueIdentifierWithoutSeason => field ??= new(Owner, ForModel, Variation);
     public Texture2D Texture => field ??= this.CreateTexture(TextureRaw);
+    /// What a chest is drawn with when the player gave it a color: a row of sprites (the body and the lid) that gets the color,
+    /// and a row with what goes over it. Null when the pack doesn't have it, then the color doesn't show.
+    public Texture2D? ColoredTexture => SpecialTextures?.Get(ColoredSuffix);
+    internal const string ColoredSuffix = "Colored";
+
     public Texture2D? Portrait => field ??= PortraitRaw is { } portrait ? this.CreateTexture(portrait, "/Portrait") : null;
+
+    public string TexturePath => field ??= $"{AlternativeTextures.TEXTURE_TOKEN_HEADER}{Owner}/{ForModel.Type}/{ForModel.String}/{Variation}/{Season}";
+
+    /// Only made for the frames that are drawn
+    private Dictionary<Rectangle, Texture2D>? frames;
+    private Dictionary<int, string>? framePaths;
+
+    public Texture2D GetFrame(Rectangle area)
+    {
+        frames ??= [];
+        if (!frames.TryGetValue(area, out var frame) || frame.IsDisposed)
+            frames[area] = frame = this.CreateFrame(area);
+        return frame;
+    }
+
+    public string GetFramePath(int frame)
+    {
+        framePaths ??= [];
+        if (!framePaths.TryGetValue(frame, out var path))
+            framePaths[frame] = path = $"{TexturePath}/{frame}";
+        return path;
+    }
 }
 
 static class AlternativeTextureModelExtensions
@@ -215,6 +243,26 @@ static class AlternativeTextureModelExtensions
             return texture;
         }
 
+        public Texture2D CreateFrame(Rectangle area)
+        {
+            var source = textureModel.TextureRaw;
+            var bytes = new byte[area.Width * area.Height * 4];
+            for (var y = 0; y < area.Height; y++)
+                Buffer.BlockCopy(source.Bytes, (((area.Y + y) * source.Width) + area.X) * 4, bytes, y * area.Width * 4, area.Width * 4);
+            return textureModel.CreateTexture(new() { Width = area.Width, Height = area.Height, Bytes = bytes }, $"/Frame at {area.X}");
+        }
+
+        public Texture2D UsableTexture()
+        {
+            var texture = textureModel.Texture;
+            if (!texture.IsDisposed)
+                return texture;
+
+            Monitor.LogOnce($"Error drawing the texture {textureModel.LegacyId}: It was incorrectly disposed!", LogLevel.Warn);
+            Monitor.LogOnce(textureModel.ToString(), LogLevel.Trace);
+            return AlternativeTextures.textureManager.ErrorTexture;
+        }
+
         /////////////////////////////
 
         /// <summary>
@@ -227,85 +275,6 @@ static class AlternativeTextureModelExtensions
         internal string LegacyIdWithVariant =>
             $"{textureModel.Owner}.{textureModel.ForModel.Type}_{textureModel.ForModel.String}_{textureModel.Variation}";
 
-        [Obsolete("Use `.LegacyId`")]
-        internal string TextureId => textureModel.LegacyId;
-
         public static int MAX_TEXTURE_HEIGHT => 16384;
-
-        [Obsolete("Variations are separate entities now")]
-        public int GetVariations()
-        {
-            return 1;
-        }
-
-        [Obsolete("Use version without variation")]
-        public List<AnimationModel> GetAnimationData(int variation) => [];
-
-        public List<AnimationModel> GetAnimationData() => [];
-
-        [Obsolete("Use version without variation")]
-        public AnimationModel? GetAnimationDataAtIndex(int variation, int index) => null;
-
-        public AnimationModel? GetAnimationDataAtIndex(int index) => null;
-
-        [Obsolete("Should get `.Texture` directly")]
-        public Texture2D GetTexture(int variation)
-        {
-            var identifier = textureModel.UniqueIdentifier with { Variation = variation };
-            var texture =
-                AlternativeTextures.textureManager.GetTexture(identifier)
-                ?? throw new ArgumentException($"Can't found texture for {identifier}");
-
-            if (texture.Texture.IsDisposed)
-            {
-                Monitor.LogOnce(
-                    $"Error drawing the texture {textureModel.TextureId}: It was incorrectly disposed!",
-                    StardewModdingAPI.LogLevel.Warn
-                );
-                Monitor.LogOnce(textureModel.ToString(), LogLevel.Trace);
-                return AlternativeTextures.textureManager.ErrorTexture;
-            }
-
-            return texture.Texture;
-        }
-
-        [Obsolete("Smakes Smo Smense!!!!")]
-        public int GetTextureOffset(int _) => 0;
-
-        [Obsolete("Just compare the `.ForModel.Type`")]
-        public string? ItemName => textureModel.ForModel.IsName ? textureModel.ForModel.String : null;
-
-        [Obsolete("Use version without variation")]
-        public int GetNextValidFrameFromIndex(int variation, int index, bool isMachineActive) => 0;
-
-        [Obsolete("Use version without variation")]
-        public Color GetRandomTint(int? variation) => Color.White;
-
-        [Obsolete("Use version without variation")]
-        public bool HasAnimation(int variation) => false;
-
-        [Obsolete("Use version without variation")]
-        public bool HasTint(int variation) => false;
-
-        [Obsolete("Use version without variation")]
-        internal bool IsFrameValid(int variation, int currentFrame, bool isMachineActive) => false;
-
-        [Obsolete("Use `.ForModel.Type")]
-        internal string GetTextureType() => textureModel.ForModel.Type.ToString();
-
-        ///////////////////////////////////////////////////
-
-        public int GetNextValidFrameFromIndex(int index, bool isMachineActive) => 0;
-
-        public Color GetRandomTint() => Color.White;
-
-        public bool HasAnimation() => false;
-
-        public bool HasTint() => false;
-
-        public string TexturePath =>
-            $"{AlternativeTextures.TEXTURE_TOKEN_HEADER}{textureModel.Owner}/{textureModel.ForModel.Type}/{textureModel.ForModel.String}/{textureModel.Variation}/{textureModel.Season}";
-
-        internal bool IsFrameValid(int currentFrame, bool isMachineActive) => false;
     }
 }

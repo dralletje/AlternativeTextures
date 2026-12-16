@@ -11,7 +11,7 @@ record PaintableFromModData(ModDataDictionary modData) : IHasChoices
     /// previous crop then doesn't count.
     public bool OnlyForThisModel { get; init; } = false;
 
-    /// For creatures that grow up: they keep the name of what they were when they got their texture, but show the one
+    /// For creatures that grow up, and buildings that get upgraded: they keep the name of what they were when they got their texture, but show the one
     /// for what they are now.
     public bool FollowsModel { get; init; } = false;
 

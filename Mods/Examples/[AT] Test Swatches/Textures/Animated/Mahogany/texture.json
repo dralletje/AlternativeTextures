@@ -1,0 +1,24 @@
+{
+  "ItemName": "Mahogany",
+  "Type": "Tree",
+  "TextureWidth": 48,
+  "TextureHeight": 160,
+  "Variations": 1,
+  "Keywords": [
+    "Swatch"
+  ],
+  "Animation": [
+    {
+      "Frame": 0,
+      "Duration": 300
+    },
+    {
+      "Frame": 1,
+      "Duration": 300
+    },
+    {
+      "Frame": 2,
+      "Duration": 300
+    }
+  ]
+}

@@ -32,6 +32,8 @@ public interface IOtherModsCopyOfTheApi
         IReadOnlyList<Season> Seasons { get; }
         Point SpriteSize { get; }
         Microsoft.Xna.Framework.Graphics.Texture2D? GetTexture(Season season);
+        Microsoft.Xna.Framework.Graphics.Texture2D? GetCurrentTexture(WorldObject thing, Season season);
+        bool IsAnimated { get; }
         Microsoft.Xna.Framework.Graphics.Texture2D? GetPortrait(Season season);
     }
 }
@@ -48,6 +50,7 @@ static class ApiTests
         [
             new("Api: list, set, reset and forget the skin of a chest", Chest),
             new("Api: every kind of thing has skins", EveryKind),
+            new("Api: every resource clump takes a skin, also one from another mod", Clumps),
             new("Api: skin of an animal follows it as it grows up", GrowingUp),
             new("Api: building gets a skin, and its normal look with Default", Building),
             new("Api: says which seasons a skin is for", Seasons),
@@ -125,6 +128,46 @@ static class ApiTests
         yield break;
     }
 
+    static IEnumerable<Wait> Clumps(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var api = Api(ctx);
+        var location = Game1.currentLocation;
+        (int Index, string? Sheet)[] kinds =
+        [
+            (ResourceClump.stumpIndex, null),
+            (ResourceClump.mineRock1Index, null),
+            (ResourceClump.mineRock2Index, null),
+            (ResourceClump.mineRock3Index, null),
+            (ResourceClump.mineRock4Index, null),
+            (ResourceClump.quarryBoulderIndex, "TileSheets\\Objects_2"),
+            (ResourceClump.greenRainBush1Index, "TileSheets\\Objects_2"),
+            (ResourceClump.greenRainBush2Index, "TileSheets\\Objects_2"),
+            (20, "TileSheets\\Objects_2"),
+        ];
+        /// In rows of three around the player, to see in the recording
+        var clumps = kinds
+            .Select((kind, i) => new ResourceClump(kind.Index, 2, 2, Game1.player.Tile + new Vector2((i % 3 * 3) - 4, (i / 3 * 3) + 1), textureName: kind.Sheet))
+            .ToList();
+        foreach (var clump in clumps)
+        {
+            location.resourceClumps.Add(clump);
+            ctx.Defer(() => location.resourceClumps.Remove(clump));
+        }
+        yield return Wait.Draws(90);
+
+        foreach (var clump in clumps)
+        {
+            var skins = api.GetSkins(clump);
+            ctx.Equal(2, skins.Count, $"Skins for {api.GetKind(clump)}");
+            ctx.True(api.SetSkin(clump, skins[1].Id), $"{api.GetKind(clump)} takes a skin");
+            ctx.Equal(skins[1].Id, api.GetSkin(clump), $"Skin of {api.GetKind(clump)}");
+        }
+        ctx.Equal(kinds.Length, clumps.Select(clump => api.GetKind(clump)).Distinct().Count(), "Kinds");
+        yield return Wait.Draws(90);
+    }
+
     static IEnumerable<Wait> GrowingUp(TestContext ctx)
     {
         var api = Api(ctx);
@@ -199,6 +242,13 @@ static class ApiTests
         ctx.True(ReferenceEquals(texture, fence.GetTexture(Season.Summer)), "It's the same texture each time");
         ctx.True(found.SpriteSize.X > 0 && found.SpriteSize.X <= texture.Width && found.SpriteSize.Y <= texture.Height, $"Sprite size {found.SpriteSize} fits the texture");
         ctx.Null(found.GetTexture(Season.Spring), "Its texture in spring");
+        ctx.False(found.IsAnimated, "It doesn't move");
+        ctx.True(ReferenceEquals(texture, found.GetCurrentTexture(new Fence(default, "322", false), Season.Summer)), "Then its current texture is the same one");
+
+        var cask = new Cask(default);
+        var moving = ctx.NotNull(api.GetSkins(cask).FirstOrDefault(skin => skin.IsAnimated), "Animated skin of a cask");
+        ctx.Equal(new Point(96, 32), ctx.NotNull(moving.GetTexture(Game1.season), "Its image").Bounds.Size, "Size of its image");
+        ctx.Equal(new Point(16, 32), ctx.NotNull(moving.GetCurrentTexture(cask, Game1.season), "Its frame").Bounds.Size, "Size of its frame");
         ctx.Null(api.GetSkinById("Someone.Craftable_Chest_0"), "A skin that doesn't exist");
 
         ctx.Null(found.GetPortrait(Season.Summer), "The portrait of a fence");

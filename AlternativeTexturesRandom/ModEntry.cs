@@ -94,6 +94,8 @@ public sealed class ModEntry : Mod
             else if (dirt.crop is { } crop)
                 yield return (crop, dirt);
         }
+        foreach (var clump in location.resourceClumps)
+            yield return (clump, clump);
         foreach (var placed in location.objects.Values.Concat(location.furniture.AsEnumerable()))
             yield return (placed, placed);
         foreach (var animal in location.animals.Values)
