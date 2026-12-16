@@ -1,136 +1,27 @@
-﻿using System;
 using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Netcode;
-using StardewValley;
 using StardewValley.TerrainFeatures;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
 internal class BushPatch : PatchTemplate
 {
-    private readonly Type _object = typeof(Bush);
+    internal void Apply(Harmony harmony) => SpriteSwap.In<Bush>(harmony, nameof(Bush.draw), [typeof(SpriteBatch)], SpriteOf);
 
-    internal void Apply(Harmony harmony)
+    private static Sprite? SpriteOf(Bush bush, Texture2D sheet, Rectangle area)
     {
-        harmony.Patch(
-            AccessTools.Method(_object, nameof(Bush.draw), [typeof(SpriteBatch)]),
-            prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
-        );
-    }
+        /// Its shadow is from another sheet
+        if (sheet != Bush.texture.Value || SkinOf(bush) is not { } skin)
+            return null;
 
-    private static bool DrawPrefix(
-        Bush __instance,
-        float ___yDrawOffset,
-        float ___shakeRotation,
-        NetRectangle ___sourceRect,
-        SpriteBatch spriteBatch
-    )
-    {
-        if (SkinOf(__instance) is not { } skin)
-            return true;
-
-        var tileLocation = __instance.Tile;
-
-        var effectiveSize = getEffectiveSize(__instance.size.Value);
-        if (__instance.drawShadow.Value)
-        {
-            if (effectiveSize > 0)
-            {
-                spriteBatch.Draw(
-                    Game1.mouseCursors,
-                    Game1.GlobalToLocal(
-                        Game1.viewport,
-                        new Vector2(
-                            ((tileLocation.X + ((effectiveSize == 1) ? 0.5f : 1f)) * 64f) - 51f,
-                            (tileLocation.Y * 64f) - 16f + ___yDrawOffset
-                        )
-                    ),
-                    Bush.shadowSourceRect,
-                    Color.White,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    __instance.flipped.Value ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
-                    1E-06f
-                );
-            }
-            else
-            {
-                spriteBatch.Draw(
-                    Game1.shadowTexture,
-                    Game1.GlobalToLocal(
-                        Game1.viewport,
-                        new Vector2(
-                            (tileLocation.X * 64f) + 32f,
-                            (tileLocation.Y * 64f) + 64f - 4f + ___yDrawOffset
-                        )
-                    ),
-                    Game1.shadowTexture.Bounds,
-                    Color.White,
-                    0f,
-                    new Vector2(Game1.shadowTexture.Bounds.Center.X, Game1.shadowTexture.Bounds.Center.Y),
-                    4f,
-                    SpriteEffects.None,
-                    1E-06f
-                );
-            }
-        }
-
-        var sourceRect = new Rectangle(
-            __instance.tileSheetOffset.Value == 1 && __instance.inBloom() ? 32 : 0,
-            0,
-            ___sourceRect.Value.Width,
-            ___sourceRect.Value.Height
-        );
-        if (__instance.size.Value == Bush.greenTeaBush)
-        {
-            sourceRect = new Rectangle(
-                (Math.Min(2, __instance.getAge() / 10) * 16) + (__instance.tileSheetOffset.Value * 16),
-                0,
-                16,
-                32
-            );
-        }
-        spriteBatch.Draw(
-            skin.TextureFor(__instance),
-            Game1.GlobalToLocal(
-                Game1.viewport,
-                new Vector2(
-                    (tileLocation.X * 64f) + (float)((effectiveSize + 1) * 64 / 2),
-                    ((tileLocation.Y + 1f) * 64f)
-                        - (float)(
-                            (
-                                effectiveSize > 0
-                                && (!__instance.townBush.Value || effectiveSize != 1)
-                                && __instance.size.Value != 4
-                            )
-                                ? 64
-                                : 0
-                        )
-                        + ___yDrawOffset
-                )
-            ),
-            sourceRect,
-            Color.White,
-            ___shakeRotation,
-            new Vector2((effectiveSize + 1) * 16 / 2, 32f),
-            4f,
-            __instance.flipped.Value ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
-            ((float)(__instance.getBoundingBox().Center.Y + 48) / 10000f) - (tileLocation.X / 1000000f)
-        );
-
-        return false;
-    }
-
-    private static int getEffectiveSize(int size)
-    {
-        if (size == 3)
-        {
-            return 0;
-        }
-        return size == 4 ? 1 : size;
+        var x =
+            /// How old it is, and then with leaves to pick. The game has that for every season.
+            bush.size.Value == Bush.greenTeaBush ? area.X % 64
+            /// The second sprite has the berries
+            : bush.tileSheetOffset.Value == 1 && bush.inBloom() ? 32
+            : 0;
+        return new(skin.TextureFor(bush), area with { X = x, Y = 0 });
     }
 }
