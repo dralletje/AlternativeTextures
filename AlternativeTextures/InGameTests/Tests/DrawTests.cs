@@ -23,6 +23,8 @@ static class DrawTests
             new("Drawing: sprinkler keeps what's on it, and an item on a table has its own skin", OtherSprites),
             new("Drawing: taller art stands in the same place", TallArt),
             new("Drawing: first sprite is used when the skin doesn't have the one the game wants", MissingSprites),
+            new("Drawing: gate that's about to break still looks like a gate", BrokenGate),
+            new("Drawing: crab pot has its own skin, and what it caught hasn't", CrabPotWithCatch),
             new("Drawing: animation goes before the game's own sprites of a working machine", AnimatedMachine),
         ];
 
@@ -123,6 +125,35 @@ static class DrawTests
         ctx.Equal(1, Draw(kit).Count(x => x.Texture == back.Texture), "Sprites of a cookout kit without a front");
         var both = GiveBlank(kit, 16, 32, 32, 32);
         ctx.Equal(2, Draw(kit).Count(x => x.Texture == both.Texture), "Sprites of a cookout kit with a front");
+    }
+
+    static IEnumerable<Wait> BrokenGate(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+
+        var gate = new Fence(Vector2.Zero, "325", true);
+        Place(ctx, gate);
+        var skin = GiveBlank(gate, 48, 224, 48, 224);
+        ctx.Equal(new Rectangle(32, 32, 16, 32), Draw(gate).Single(x => x.Texture == skin.Texture).Source, "Gate");
+        gate.health.Value = 0.5f;
+        ctx.Equal(new Rectangle(32, 32, 16, 32), Draw(gate).Single(x => x.Texture == skin.Texture).Source, "Gate that's about to break");
+    }
+
+    static IEnumerable<Wait> CrabPotWithCatch(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+
+        var pot = new CrabPot();
+        Place(ctx, pot);
+        var skin = GiveBlank(pot, 16, 16, 80, 16);
+        ctx.Equal(new Rectangle(0, 0, 16, 16), Draw(pot).Single().Source, "Empty one on land, so without water over it");
+        pot.heldObject.Value = ItemRegistry.Create<Object>("(O)715");
+        pot.readyForHarvest.Value = true;
+        var drawn = Draw(pot);
+        ctx.Equal(new Rectangle(64, 0, 16, 16), drawn.Single(x => x.Texture == skin.Texture).Source, "With a catch");
+        ctx.Equal(1, drawn.Count(x => x.Texture == Game1.objectSpriteSheet), "Sprites of the catch");
     }
 
     static IEnumerable<Wait> AnimatedMachine(TestContext ctx)
