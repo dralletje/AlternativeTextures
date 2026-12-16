@@ -37,9 +37,10 @@ static class WorldTests
         IPaintable.From(fence).ApplyTexture(new(ExamplePackId, TextureType.Craftable.WithName("Wood Fence"), 2));
         SetOption(ctx, () => Game1.season, value => Game1.season = value, Season.Spring);
 
-        /// True: the game draws it itself. In the other seasons it would need the batch that isn't here.
-        var draw = HarmonyLib.AccessTools.Method(typeof(PatchDrawMod.Patches.StandardObjects.FencePatch), "DrawPrefix");
-        ctx.Equal(true, (bool)draw.Invoke(null, [fence, null, 0, 0, 1f])!, "The game draws the fence in spring");
+        ctx.Equal(fence.fenceTexture.Value, DrawRecorder.Record(batch => fence.draw(batch, 0, 0)).Single().Texture, "Texture of the fence in spring");
+        Game1.season = Season.Fall;
+        var fall = ctx.NotNull(PatchTemplate.GetTextureForUse(IPaintable.From(fence)), "Texture of the fence for fall");
+        ctx.Equal(fall.Texture, DrawRecorder.Record(batch => fence.draw(batch, 0, 0)).Single().Texture, "Texture of the fence in fall");
     }
 
     static IEnumerable<Wait> NextCrop(TestContext ctx)
