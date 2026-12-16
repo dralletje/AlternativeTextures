@@ -9,7 +9,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace AlternativeTextures.PatchDrawMod.Patches;
 
-/// What to draw instead of one of the game's sprites
+/// What to draw instead of one of the game's sprites. Nothing, when the area is empty.
 internal readonly record struct Sprite(Texture2D Texture, Rectangle Area);
 
 /// Lets the game draw something itself, but with the sprites of its skin. Where they go, their color and what else there is
@@ -56,6 +56,8 @@ internal static class SpriteSwap
     {
         if (source is { } area && finds[which](thing, texture, area) is { } sprite)
         {
+            if (sprite.Area.IsEmpty)
+                return;
             texture = sprite.Texture;
             source = sprite.Area;
             /// Art that's bigger than the game's still stands in the same place
@@ -68,6 +70,8 @@ internal static class SpriteSwap
     {
         if (source is { } area && finds[which](thing, texture, area) is { } sprite)
         {
+            if (sprite.Area.IsEmpty)
+                return;
             texture = sprite.Texture;
             source = sprite.Area;
         }

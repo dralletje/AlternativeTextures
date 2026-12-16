@@ -1,330 +1,75 @@
-﻿using System;
 using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
-using StardewValley.Objects;
 using Object = StardewValley.Object;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
 internal class ObjectPatch : PatchTemplate
 {
-    private readonly Type _object = typeof(Object);
-
     internal void Apply(Harmony harmony)
     {
+        SpriteSwap.In<Object>(harmony, nameof(Object.draw), [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float)], SpriteOf);
         harmony.Patch(
-            AccessTools.Method(
-                _object,
-                nameof(Object.draw),
-                [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float)]
-            ),
-            prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
-        );
-        harmony.Patch(
-            AccessTools.Method(_object, nameof(Object.DayUpdate), null),
+            AccessTools.Method(typeof(Object), nameof(Object.DayUpdate), null),
             postfix: new HarmonyMethod(GetType(), nameof(DayUpdatePostfix))
         );
         harmony.Patch(
-            AccessTools.Method(_object, nameof(Object.rot), null),
+            AccessTools.Method(typeof(Object), nameof(Object.rot), null),
             postfix: new HarmonyMethod(GetType(), nameof(RotPostfix))
         );
     }
 
-    internal static bool DrawPrefix(Object __instance, SpriteBatch spriteBatch, int x, int y, float alpha = 1f)
+    internal static Sprite? SpriteOf(Object item, Texture2D sheet, Rectangle area)
     {
-        if (SkinOf(__instance) is not { } skin)
-            return true;
+        if (SkinOf(item) is not { } skin)
+            return null;
 
-        // Get the current X index for the source tile
-        var xTileOffset = __instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_SHEET_ID)
-            ? __instance.ParentSheetIndex - Int32.Parse(__instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_SHEET_ID])
-            : 0;
-        if (__instance.showNextIndex.Value)
+        Rectangle Part(int index) => new(index * skin.TextureWidth, 0, skin.TextureWidth, skin.TextureHeight);
+
+        /// What the game doesn't have with the other items
+        switch (item.QualifiedItemId)
         {
-            xTileOffset += 1;
+            case "(O)590":
+                return sheet == Game1.mouseCursors && area.Y == 32 ? new(skin.TextureFor(item), area with { X = area.X - 368, Y = 0 }) : null;
+            case "(O)SeedSpot":
+                return sheet == Game1.mouseCursors_1_6 ? new(skin.TextureFor(item), Part(0)) : null;
+            /// The thread of a loom, which doesn't move with an animation
+            case "(BC)17" when sheet == Game1.objectSpriteSheet && area == Game1.getSourceRectForStandardTileSheet(sheet, 435, 16, 16):
+                return new(skin.UsableTexture(), new(32, 0, 16, 16));
         }
 
-        var texture = skin.TextureFor(__instance);
-        /// The frames of an animation are instead of the game's own
-        if (skin.Animation is not null)
-            xTileOffset = 0;
-        xTileOffset *= skin.TextureWidth;
+        var data = ItemRegistry.GetDataOrErrorItem(item.QualifiedItemId);
+        if (sheet != data.GetTexture())
+            return null;
 
-        if (__instance.bigCraftable.Value)
-        {
-            // Get required draw values
-            var scaleFactor = __instance.getScale() * 4f;
-            var position = Game1.GlobalToLocal(Game1.viewport, new Vector2(x * 64, (y * 64) - 64));
-            Rectangle destination = new Rectangle(
-                (int)(position.X - (scaleFactor.X / 2f)) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                (int)(position.Y - (scaleFactor.Y / 2f)) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                (int)(64f + scaleFactor.X),
-                (int)(128f + (scaleFactor.Y / 2f))
-            );
-            var draw_layer = Math.Max(0f, (float)(((y + 1) * 64) - 24) / 10000f) + ((float)x * 1E-05f);
+        var painted = item.modData.TryGetValue(ModDataKeys.ALTERNATIVE_TEXTURE_SHEET_ID, out var id) && int.TryParse(id, out var number) ? number : (int?)null;
+        var index = IndexOf(item, sheet, area);
 
-            // Handle outliers for draw
-            if (__instance.ParentSheetIndex is 105 or 264)
-            {
-                draw_layer = Math.Max(0f, (float)(((y + 1) * 64) + 2) / 10000f) + ((float)x / 1000000f);
-            }
-            if (__instance.ParentSheetIndex == 272)
-            {
-                spriteBatch.Draw(
-                    texture,
-                    destination,
-                    new Rectangle(16 + (xTileOffset * 2), 0, 16, 32),
-                    Color.White * alpha,
-                    0f,
-                    Vector2.Zero,
-                    SpriteEffects.None,
-                    draw_layer
-                );
-                spriteBatch.Draw(
-                    texture,
-                    position + (new Vector2(8.5f, 12f) * 4f),
-                    new Rectangle(32 + (xTileOffset * 2), 0, 16, 32),
-                    Color.White * alpha,
-                    (float)Game1.currentGameTime.TotalGameTime.TotalSeconds * -1.5f,
-                    new Vector2(7.5f, 15.5f),
-                    4f,
-                    SpriteEffects.None,
-                    draw_layer + 1E-05f
-                );
-                return false;
-            }
+        /// What a sprinkler has on it is in the same sheet
+        if (!item.bigCraftable.Value && index != data.SpriteIndex)
+            return null;
+        /// So is a machine that another machine made
+        if (item.heldObject.Value is { } held && held.QualifiedItemId != item.QualifiedItemId && area == ItemRegistry.GetDataOrErrorItem(held.QualifiedItemId).GetSourceRect())
+            return null;
 
-            // Perform base game draw logic
-            spriteBatch.Draw(
-                texture,
-                destination,
-                new Rectangle(xTileOffset, 0, skin.TextureWidth, skin.TextureHeight),
-                Color.White * alpha,
-                0f,
-                Vector2.Zero,
-                SpriteEffects.None,
-                draw_layer
-            );
+        index -= painted ?? (item.bigCraftable.Value ? item.ParentSheetIndex : data.SpriteIndex);
 
-            // Replicate the extra draw logic from the base game
-            if (__instance.Name.Equals("Loom") && __instance.MinutesUntilReady > 0)
-            {
-                spriteBatch.Draw(
-                    skin.Texture,
-                    __instance.getLocalPosition(Game1.viewport) + new Vector2(32f, 0f),
-                    new Rectangle(32, 0, 16, 16),
-                    Color.White * alpha,
-                    __instance.scale.X,
-                    new Vector2(8f, 8f),
-                    4f,
-                    SpriteEffects.None,
-                    Math.Max(0f, ((float)((y + 1) * 64) / 10000f) + 0.0001f + ((float)x * 1E-05f))
-                );
-            }
-            if (__instance.isLamp.Value && Game1.isDarkOut(Game1.currentLocation))
-            {
-                spriteBatch.Draw(
-                    Game1.mouseCursors,
-                    position + new Vector2(-32f, -32f),
-                    new Rectangle(88, 1779, 32, 32),
-                    Color.White * 0.75f,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    Math.Max(0f, (float)(((y + 1) * 64) - 20) / 10000f) + ((float)x / 1000000f)
-                );
-            }
-            if (__instance.ParentSheetIndex == 126 && __instance.Quality != 0)
-            {
-                spriteBatch.Draw(
-                    FarmerRenderer.hatsTexture,
-                    position + (new Vector2(-3f, -6f) * 4f),
-                    new Rectangle(
-                        (__instance.Quality - 1) * 20 % FarmerRenderer.hatsTexture.Width,
-                        (__instance.Quality - 1) * 20 / FarmerRenderer.hatsTexture.Width * 20 * 4,
-                        20,
-                        20
-                    ),
-                    Color.White * alpha,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    Math.Max(0f, (float)(((y + 1) * 64) - 20) / 10000f) + ((float)x * 1E-05f)
-                );
-            }
-        }
-        else if (!Game1.eventUp || (Game1.CurrentEvent != null && !Game1.CurrentEvent.isTileWalkedOn(x, y)))
-        {
-            if (__instance.ParentSheetIndex == 590)
-            {
-                var position2 = Game1.GlobalToLocal(
-                    Game1.viewport,
-                    new Vector2(
-                        (x * 64) + 32 + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                        (y * 64) + 32 + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0)
-                    )
-                );
-                var color = Color.White * alpha;
-                Vector2 origin = new Vector2(8f, 8f);
+        /// The frames of an animation are instead of the game's own. Only the body and hand of an auto-petter are in every frame.
+        if (skin.Animation is not null && item.QualifiedItemId != "(BC)272")
+            index = 0;
+        /// Most packs only have the first sprite of things like mannequins, which have one for each direction
+        else if (index < 0 || (index + 1) * skin.TextureWidth > skin.TextureRaw.Width)
+            index = 0;
 
-                var artifactOffset =
-                    (Game1.currentGameTime.TotalGameTime.TotalMilliseconds % 1200.0 <= 400.0)
-                        ? ((int)(Game1.currentGameTime.TotalGameTime.TotalMilliseconds % 400.0 / 100.0) * 16)
-                        : 0;
-                spriteBatch.Draw(
-                    texture,
-                    position2,
-                    new Rectangle(artifactOffset, 0, 16, 16),
-                    color,
-                    0f,
-                    origin,
-                    (__instance.scale.Y > 1f) ? __instance.getScale().Y : 4f,
-                    __instance.Flipped ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
-                    (float)(
-                        __instance.isPassable()
-                            ? __instance.GetBoundingBoxAt(x, y).Top
-                            : __instance.GetBoundingBoxAt(x, y).Bottom
-                    ) / 10000f
-                );
-                return false;
-            }
-            if (__instance.Fragility != 2)
-            {
-                spriteBatch.Draw(
-                    Game1.shadowTexture,
-                    Game1.GlobalToLocal(Game1.viewport, new Vector2((x * 64) + 32, (y * 64) + 51 + 4)),
-                    Game1.shadowTexture.Bounds,
-                    Color.White * alpha,
-                    0f,
-                    new Vector2(Game1.shadowTexture.Bounds.Center.X, Game1.shadowTexture.Bounds.Center.Y),
-                    4f,
-                    SpriteEffects.None,
-                    (float)__instance.GetBoundingBoxAt(x, y).Bottom / 15000f
-                );
-            }
-
-            var color2 = Color.White * alpha;
-            Vector2 origin2 = new Vector2(8f, 8f);
-            var position3 = Game1.GlobalToLocal(
-                Game1.viewport,
-                new Vector2(
-                    (x * 64) + 32 + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                    (y * 64) + 32 + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0)
-                )
-            );
-            if (__instance.ParentSheetIndex == 746)
-            {
-                origin2 = Vector2.Zero;
-                position3 = Game1.GlobalToLocal(Game1.viewport, new Vector2(x * 64, (y * 64) - 64));
-            }
-
-            spriteBatch.Draw(
-                texture,
-                position3,
-                new Rectangle(xTileOffset, 0, skin.TextureWidth, skin.TextureHeight),
-                color2,
-                0f,
-                origin2,
-                (__instance.scale.Y > 1f) ? __instance.getScale().Y : 4f,
-                __instance.Flipped ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
-                (float)(
-                    __instance.isPassable()
-                        ? __instance.GetBoundingBoxAt(x, y).Top
-                        : __instance.GetBoundingBoxAt(x, y).Bottom
-                ) / 10000f
-            );
-            if (__instance.heldObject.Value != null && __instance.IsSprinkler())
-            {
-                // Unhandled sprinkler attachments
-                return false;
-            }
-        }
-
-        // Check if product is ready to display (if applicable)
-        if (!__instance.readyForHarvest.Value)
-        {
-            return false;
-        }
-
-        var base_sort = ((float)((y + 1) * 64) / 10000f) + (__instance.TileLocation.X / 50000f);
-        if (__instance.IsTapper() || __instance.QualifiedItemId.Equals("(BC)MushroomLog"))
-        {
-            base_sort += 0.02f;
-        }
-        var yOffset =
-            4f * (float)Math.Round(Math.Sin(Game1.currentGameTime.TotalGameTime.TotalMilliseconds / 250.0), 2);
-        spriteBatch.Draw(
-            Game1.mouseCursors,
-            Game1.GlobalToLocal(Game1.viewport, new Vector2((x * 64) - 8, (float)((y * 64) - 96 - 16) + yOffset)),
-            new Rectangle(141, 465, 20, 24),
-            Color.White * 0.75f,
-            0f,
-            Vector2.Zero,
-            4f,
-            SpriteEffects.None,
-            base_sort + 1E-06f
-        );
-        if (__instance.heldObject.Value == null)
-        {
-            return false;
-        }
-
-        var heldItemData = ItemRegistry.GetDataOrErrorItem(__instance.heldObject.Value.QualifiedItemId);
-        var heldTexture = heldItemData.GetTexture();
-        if (__instance.heldObject.Value is ColoredObject coloredObj)
-        {
-            coloredObj.drawInMenu(
-                spriteBatch,
-                Game1.GlobalToLocal(Game1.viewport, new Vector2(x * 64, (float)(y * 64) - 96f - 8f + yOffset)),
-                1f,
-                0.75f,
-                base_sort + 1.1E-05f
-            );
-            return false;
-        }
-        spriteBatch.Draw(
-            heldTexture,
-            Game1.GlobalToLocal(Game1.viewport, new Vector2((x * 64) + 32, (float)((y * 64) - 64 - 8) + yOffset)),
-            heldItemData.GetSourceRect(),
-            Color.White * 0.75f,
-            0f,
-            new Vector2(8f, 8f),
-            4f,
-            SpriteEffects.None,
-            base_sort + 1E-05f
-        );
-        if (__instance.heldObject.Value.Stack > 1)
-        {
-            __instance.heldObject.Value.DrawMenuIcons(
-                spriteBatch,
-                Game1.GlobalToLocal(Game1.viewport, new Vector2(x * 64, (float)((y * 64) - 64 - 32) + yOffset - 4f)),
-                1f,
-                1f,
-                base_sort + 1.2E-05f,
-                StackDrawType.Draw,
-                Color.White
-            );
-        }
-        else if (__instance.heldObject.Value.Quality > 0)
-        {
-            __instance.heldObject.Value.DrawMenuIcons(
-                spriteBatch,
-                Game1.GlobalToLocal(Game1.viewport, new Vector2(x * 64, (float)((y * 64) - 64 - 32) + yOffset - 4f)),
-                1f,
-                1f,
-                base_sort + 1.2E-05f,
-                StackDrawType.HideButShowQuality,
-                Color.White
-            );
-        }
-
-        return false;
+        return new(skin.TextureFor(item), Part(index));
     }
+
+    /// The number of a sprite in the game's sheet
+    internal static int IndexOf(Object item, Texture2D sheet, Rectangle area) =>
+        (area.Y / (item.bigCraftable.Value ? 32 : 16) * (sheet.Width / 16)) + (area.X / 16);
 
     internal static void DayUpdatePostfix(Object __instance)
     {
