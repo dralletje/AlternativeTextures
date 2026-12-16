@@ -18,12 +18,7 @@ internal class PatchTemplate()
 {
     internal static string GetBuildingName(Building building)
     {
-        // Tractor mod compatibility: -794739 is the ID used by Tractor Mod for determining if a Stable is really a garage
-        if (building.maxOccupants.Value == -794739)
-        {
-            return "Tractor Garage";
-        }
-        else if (building.buildingType.Value == "Farmhouse")
+        if (building.buildingType.Value == "Farmhouse")
         {
             return $"{building.buildingType.Value}_{Game1.MasterPlayer.HouseUpgradeLevel}";
         }

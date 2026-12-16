@@ -31,9 +31,12 @@ static class UniqueTextureIdentifierExtensions
 {
     /// An old id doesn't say whether `objectName` is an item name or an item id (`ItemId` in texture.json),
     /// so use whatever model a pack registered under that id, and assume a name otherwise.
-    internal static ModelIdentifier ModelForOldId(string owner, TextureType type, string objectName) =>
-        (AlternativeTextures.textureManager is { } manager ? manager.ModelForLegacyId($"{owner}.{type}_{objectName}") : null)
-        ?? type.WithName(objectName);
+    internal static ModelIdentifier ModelForOldId(string owner, TextureType type, string objectName)
+    {
+        var name = OldNames.Update(type, objectName);
+        return (AlternativeTextures.textureManager is { } manager ? manager.ModelForLegacyId($"{owner}.{type}_{name}") : null)
+            ?? type.WithName(name);
+    }
 
     extension(UniqueTextureIdentifier identifier)
     {

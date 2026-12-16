@@ -5,7 +5,8 @@ applied, e.g. in a recording. All the art is drawn here; nothing comes from the 
 
 It covers what the other example packs don't: the Coop, Shed and Cabin (all on the save that
 `InGameContainer/ingame.sh make-save` creates), split texture files for a building, Seasons on a
-building, and ManualVariations with names and keywords.
+building, and ManualVariations with names and keywords. And the garage and
+tractor of the Tractor Mod.
 
 Run it again after changing it: python3 -I InGameContainer/make-swatch-pack.py
 """
@@ -168,6 +169,17 @@ def main():
             "Keywords": ["Swatch"],
         },
         4,
+    )
+    # For the Tractor Mod, with the name its garage had in older versions: packs still use that
+    texture(
+        "Buildings/Tractor Garage",
+        {"ItemName": "Tractor Garage", "Type": "Building", "TextureWidth": 64, "TextureHeight": 96, "Variations": 2, "Keywords": ["Swatch"]},
+        2,
+    )
+    texture(
+        "Characters/Tractor",
+        {"ItemName": "Tractor", "Type": "Character", "TextureWidth": 224, "TextureHeight": 128, "Variations": 2, "Keywords": ["Swatch"]},
+        2,
     )
     print(f"Wrote {os.path.relpath(PACK, ROOT)}", file=sys.stderr)
 

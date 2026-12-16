@@ -17,6 +17,12 @@ EXTRA_MODS=AlternativeTexturesRandom InGameContainer/ingame.sh test <save> Rando
 EXTRA_MODS=AlternativeTexturesOutfits InGameContainer/ingame.sh test <save> Outfits:
 ```
 
+With Pathoschild's Tractor Mod in `Mods/Local/TractorMod`, its garage and tractor are tested too:
+
+```bash
+EXTRA_MODS=TractorMod InGameContainer/ingame.sh test <save> Tractor:
+```
+
 Saves can be given by name (a folder in `.ingame/saves`) or as a path to a save folder.
 
 ## What you need

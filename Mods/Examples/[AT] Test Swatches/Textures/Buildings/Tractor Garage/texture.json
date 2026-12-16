@@ -1,0 +1,10 @@
+{
+  "ItemName": "Tractor Garage",
+  "Type": "Building",
+  "TextureWidth": 64,
+  "TextureHeight": 96,
+  "Variations": 2,
+  "Keywords": [
+    "Swatch"
+  ]
+}

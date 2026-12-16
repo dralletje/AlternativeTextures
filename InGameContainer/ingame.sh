@@ -8,7 +8,7 @@
 #
 # <save> is a name in .ingame/saves or a path to a save folder. serve and play use PLAY_MODS (folders separated
 # by ':') instead of Alternative Textures and its test packs when it's set.
-# test and make-save add the mods in EXTRA_MODS (folders in this repo, separated by spaces).
+# test and make-save add the mods in EXTRA_MODS (folders in this repo or in Mods/Local, separated by spaces).
 # Everything is recorded: .ingame/savemaker-run/savemaker.mp4, .test-results/test.mp4, .ingame/play-*/play.mp4.
 # Needs container-run-docker, and dotnet (or set DOTNET, e.g. DOTNET=stardew-dotnet).
 set -euo pipefail
@@ -47,8 +47,12 @@ prepare_test_mods() {
   done
 
   # Mods in this repo that would disturb the other tests: only there when asked for, and with a new config
-  rm -rf "$test_mods/AlternativeTexturesRandom" "$test_mods/AlternativeTexturesOutfits"
+  rm -rf "$test_mods/AlternativeTexturesRandom" "$test_mods/AlternativeTexturesOutfits" "$test_mods/TractorMod"
   for mod in ${EXTRA_MODS:-}; do
+    if [[ -f "Mods/Local/$mod/manifest.json" ]]; then
+      rsync -a --delete "Mods/Local/$mod/" "$test_mods/$mod/"
+      continue
+    fi
     "$DOTNET" build "$mod/$mod.csproj" -c InGameTests -v quiet -nologo >&2 || exit 2
   done
 }

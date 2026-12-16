@@ -16,7 +16,6 @@ namespace AlternativeTextures.PatchDrawMod.Patches.Buildings;
 internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
 {
     private readonly Type _entity = typeof(Building);
-    private const int TRACTOR_GARAGE_ID = -794739;
 
     internal void Apply(Harmony harmony)
     {
@@ -227,7 +226,8 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
             return true;
         }
 
-        if (__instance is Stable || __instance.maxOccupants.Value == TRACTOR_GARAGE_ID)
+        /// Also the garage of the Tractor Mod
+        if (__instance is Stable)
         {
             if (__instance.isMoving || __instance.daysOfConstructionLeft.Value > 0)
             {

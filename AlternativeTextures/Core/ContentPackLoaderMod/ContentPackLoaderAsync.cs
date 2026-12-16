@@ -172,19 +172,11 @@ static class ContentPackLoaderAsync
                     .Select(name =>
                         file switch
                         {
-                            /// Backwards compatibility
-                            { Type: TextureType.Building }
-                                when name.Equals("Log Cabin", StringComparison.OrdinalIgnoreCase) => "Cabin",
-                            { Type: TextureType.Building }
-                                when name.Equals("Plank Cabin", StringComparison.OrdinalIgnoreCase) => "Cabin",
-                            { Type: TextureType.Building }
-                                when name.Equals("Stone Cabin", StringComparison.OrdinalIgnoreCase) => "Cabin",
-
                             /// Something with forcing the item name to "Grass" for translations?
                             /// Don't really know
                             { Type: TextureType.Grass } => "Grass",
 
-                            _ => name,
+                            _ => OldNames.Update(file.Type, name),
                         }
                     )
                     .ToList();

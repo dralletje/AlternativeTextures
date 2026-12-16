@@ -12,6 +12,7 @@ static class AllTests
     public static IEnumerable<InGameTest> Get(IModRegistry mods) =>
         mods.IsLoaded(RandomTests.ModId) ? RandomTests.Get()
         : mods.IsLoaded(OutfitTests.ModId) ? OutfitTests.Get()
+        : mods.IsLoaded(TractorTests.ModId) ? [.. TractorTests.Get(), .. WithoutOtherMods()]
         : WithoutOtherMods();
 
     static IEnumerable<InGameTest> WithoutOtherMods() =>
