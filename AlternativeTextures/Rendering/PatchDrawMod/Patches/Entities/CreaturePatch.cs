@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using AlternativeTextures.Framework;
@@ -78,7 +79,7 @@ internal class CreaturePatch : PatchTemplate
 
     private static AlternativeTextureModel? TextureFor(Character creature)
     {
-        var original = creature is NPC { EventActor: true } actor ? Originals.GetValue(actor, FindOriginal).Creature : creature;
+        var original = creature is NPC npc && IsCopy(npc) ? Originals.GetValue(npc, FindOriginal).Creature : creature;
         var name = original.modData.GetShownName();
         var variation = original.modData.GetShownVariation();
 
@@ -98,5 +99,22 @@ internal class CreaturePatch : PatchTemplate
 
     private sealed record Original(Character Creature);
 
-    private static Original FindOriginal(NPC actor) => new(Game1.getCharacterFromName(actor.Name) ?? actor);
+    /// The game doesn't mark pets as actors
+    private static bool IsCopy(NPC npc) => npc.EventActor || (npc is Pet && Game1.CurrentEvent?.actors.Contains(npc) is true);
+
+    private static Original FindOriginal(NPC actor) => new((actor is Pet pet ? FindPet(pet) : Game1.getCharacterFromName(actor.Name)) ?? actor);
+
+    /// The copy has another name. It's the kind of pet the player chose at first, which can have another breed by now, and
+    /// they can have more pets. When there's none, like when Marnie brings it, the copy is just a pet.
+    private static Pet? FindPet(Pet actor)
+    {
+        var pets = new List<Pet>();
+        Utility.ForEachCharacter(character =>
+        {
+            if (character is Pet pet && pet.petType.Value == actor.petType.Value)
+                pets.Add(pet);
+            return true;
+        });
+        return pets.FirstOrDefault(pet => pet.whichBreed.Value == actor.whichBreed.Value) ?? pets.FirstOrDefault();
+    }
 }
