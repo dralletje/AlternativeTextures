@@ -8,6 +8,8 @@ Most draw patches are a copy of the game's draw method that uses the skin's text
 
 Stardew Valley 1.6 with SMAPI, in the container of `InGameContainer/`, with the save the in-game tests use. It runs in the game because the game's own draw methods are what's measured.
 
+The scripts are for commit e9e9317. After that, the mod itself started doing this (`SpriteSwap.cs`), so there are no copies left to compare with for most things.
+
 ## Method
 
 ```bash
