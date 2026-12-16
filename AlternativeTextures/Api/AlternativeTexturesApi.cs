@@ -62,7 +62,7 @@ public class AlternativeTexturesApi(string modId) : IAlternativeTexturesApi
             : [];
 
     public IAlternativeTexturesApi.ISkin? GetSkinById(string skinId) =>
-        AlternativeTextures.textureManager.GetAllTextures().Where(texture => !texture.UniqueIdentifier.IsDefault && texture.LegacyIdWithVariant == skinId).ToList() is { Count: > 0 } textures
+        AlternativeTextures.textureManager.GetAllTextures().Where(texture => texture.LegacyIdWithVariant == skinId).ToList() is { Count: > 0 } textures
             ? new Skin(textures)
             : null;
 
@@ -108,7 +108,6 @@ public class AlternativeTexturesApi(string modId) : IAlternativeTexturesApi
         : texture.IsDefault ? Default
         : texture.LegacyIdWithVariant;
 
-    /// Packs can also say something about the game's own look (variation -1): that's no skin
     static IEnumerable<AlternativeTextureModel> TexturesFor(IPaintable paintable) =>
-        AlternativeTextures.textureManager.GetTexturesForModel(paintable.ModelIdentifier).Where(texture => !texture.UniqueIdentifier.IsDefault);
+        AlternativeTextures.textureManager.GetTexturesForModel(paintable.ModelIdentifier);
 }

@@ -19,6 +19,7 @@ static class ContentPackTests
             new("ContentPacks: split-file textures match their PNGs (no red/blue swap)", SplitFilePixels),
             new("ContentPacks: wallpaper/floor variants are one cell, cut from the right spot", DecorationCells),
             new("ContentPacks: portraits and other extra images belong to one variation, split up like the skins", ExtraImages),
+            new("ContentPacks: variation -1 is the game's own look, and takes no image", OwnLookOfTheGame),
             new("ContentPacks: two files for one item are both loaded, the last one first", TwoFilesForOneItem),
             new("ContentPacks: craftables for the artifact spot become artifact spots, by name and by id", ArtifactSpots),
         ];
@@ -166,6 +167,54 @@ static class ContentPackTests
         ctx.Null(Model("Split", 0).PortraitRaw, "Portrait of a skin that has none");
         ctx.Equal("blue", ColorOf(PixelsOf(ctx.NotNull(Model("Split", 1).PortraitRaw, "Its own portrait"))(0, 0)), "Its own portrait");
         ctx.Null(Model("Split", 1).SpecialPortraits!.Get("Beach"), "Beach portrait without a number");
+        yield break;
+    }
+
+    static IEnumerable<Wait> OwnLookOfTheGame(TestContext ctx)
+    {
+        var pack = ExamplePack(ctx);
+        var root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        ctx.Defer(() => Directory.Delete(root, recursive: true));
+
+        /// The same two images, as two files and as one
+        var chest = Path.Combine(pack.DirectoryPath, "Textures", "Craftables", "Chest");
+        using var first = LoadPng(Path.Combine(chest, "texture_0.png"));
+        using var second = LoadPng(Path.Combine(chest, "texture_1.png"));
+        foreach (var name in new[] { "Split", "Stacked" })
+        {
+            var directory = Directory.CreateDirectory(Path.Combine(root, "Textures", name)).FullName;
+            File.WriteAllText(
+                Path.Combine(directory, "texture.json"),
+                $$"""
+                { "ItemName": "{{name}}", "Type": "Craftable", "TextureWidth": 16, "TextureHeight": {{first.Height}},
+                  "ManualVariations": [{ "Id": -1, "Name": "Normal" }, { "Id": 0, "Name": "First" }, { "Id": 1, "Name": "Second" }] }
+                """
+            );
+            if (name == "Split")
+            {
+                File.Copy(Path.Combine(chest, "texture_0.png"), Path.Combine(directory, "texture_0.png"));
+                File.Copy(Path.Combine(chest, "texture_1.png"), Path.Combine(directory, "texture_1.png"));
+                continue;
+            }
+            using var both = new SKBitmap(System.Math.Max(first.Width, second.Width), first.Height * 2);
+            using (var canvas = new SKCanvas(both))
+            {
+                canvas.DrawBitmap(first, 0, 0);
+                canvas.DrawBitmap(second, 0, first.Height);
+            }
+            using var image = SKImage.FromBitmap(both);
+            using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(Path.Combine(directory, "texture.png"), data.ToArray());
+        }
+
+        var models = ContentPackLoaderAsync.LoadPackContents(root, pack.Manifest).Where(x => x.Season is StardewValley.Season.Spring).ToList();
+        foreach (var name in new[] { "Split", "Stacked" })
+        {
+            var skins = models.Where(x => x.ForModel.String == name).OrderBy(x => x.Variation).ToList();
+            ctx.Equal("0 First, 1 Second", string.Join(", ", skins.Select(x => $"{x.Variation} {x.DisplayName}")), $"{name}: variations");
+            ctx.Null(ComparePixels(first, new SKRectI(0, 0, first.Width, first.Height), PixelsOf(skins[0].TextureRaw)), $"{name}: pixels of the first");
+            ctx.Null(ComparePixels(second, new SKRectI(0, 0, second.Width, second.Height), PixelsOf(skins[1].TextureRaw)), $"{name}: pixels of the second");
+        }
         yield break;
     }
 

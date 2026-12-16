@@ -208,10 +208,15 @@ static class ContentPackLoaderAsync
                     }),
                 ];
 
+                /// Variation -1 is the game's own look, so it has no image in the pack. We don't do anything with it.
+                /// TODO Think about what we want with -1 (the original mod had things like its ChanceWeight), and with extra
+                /// properties on variations in general. Those can be different for each season: every season can have its
+                /// own texture.json for the same thing, so the same variation can say something else in each of them.
+                var manualVariations = file.ManualVariations.Where(variation => variation.Id >= 0).ToList();
                 var variations =
-                    file.ManualVariations.Count == 0
+                    manualVariations.Count == 0
                         ? Enumerable.Range(0, file.Variations).Select(index => new VariationFromFile() { Id = index })
-                        : file.ManualVariations;
+                        : manualVariations;
 
                 /// Materialized once, so every model/season shares the same decoded `ImageBytes`
                 /// instead of re-reading and re-decoding the PNG for each of them.
