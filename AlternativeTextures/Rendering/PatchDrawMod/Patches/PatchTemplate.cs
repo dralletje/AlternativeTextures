@@ -17,21 +17,6 @@ namespace AlternativeTextures.PatchDrawMod.Patches;
 
 internal abstract class PatchTemplate
 {
-    internal static string GetBuildingName(Building building)
-    {
-        // Tractor mod compatibility: -794739 is the ID used by Tractor Mod for determining if a Stable is really a garage
-        if (building.maxOccupants.Value == -794739)
-        {
-            return "Tractor Garage";
-        }
-        else if (building.buildingType.Value == "Farmhouse")
-        {
-            return $"{building.buildingType.Value}_{Game1.MasterPlayer.HouseUpgradeLevel}";
-        }
-
-        return building.buildingType.Value;
-    }
-
     /// Parsed `(name, variation)` modData pairs, including failures (null), so draw prefixes
     /// don't re-parse the same strings every frame. Drawing is single-threaded.
     private static readonly Dictionary<(string name, string variation), TextureIdentifierWithoutSeason?> ParsedIdentifierCache = [];

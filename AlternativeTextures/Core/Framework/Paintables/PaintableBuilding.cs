@@ -6,7 +6,7 @@ record PaintableBuilding(Building Building) : IHasChoices
 {
     public required ModelIdentifier ModelIdentifier { get; init; }
 
-    private PaintableFromModData modDataPaintable => new(Building.modData) { ModelIdentifier = ModelIdentifier };
+    private PaintableFromModData modDataPaintable => new(Building.modData) { ModelIdentifier = ModelIdentifier, FollowsModel = true };
 
     public StardewValley.Mods.ModDataDictionary ModData => Building.modData;
     public TextureIdentifierWithoutSeason? Shown => modDataPaintable.Shown;

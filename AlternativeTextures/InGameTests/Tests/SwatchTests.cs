@@ -20,6 +20,7 @@ static class SwatchTests
             new("Swatches: paint the Coop with every variation (single texture.png)", ctx => PaintBuilding(ctx, "Coop", 3)),
             new("Swatches: paint the Shed with every variation (split texture_N.png)", ctx => PaintBuilding(ctx, "Shed", 2)),
             new("Swatches: paint the Cabin with every variation (Seasons: spring, summer)", ctx => PaintBuilding(ctx, "Cabin", 2)),
+            new("Swatches: an upgraded building gets the pack's skin for what it is now, and another one next season", Upgrade),
             new("Swatches: Seasons limits which seasons a texture is loaded for", SeasonsLimit),
             new("Swatches: ManualVariations names and keywords end up on the textures", ManualVariations),
         ];
@@ -61,6 +62,45 @@ static class SwatchTests
         foreach (var season in new[] { Season.Spring, Season.Summer, Season.Fall, Season.Winter })
             ctx.NotNull(Swatch(coop, 0, season), $"Coop swatch in {season}");
         yield break;
+    }
+
+    static IEnumerable<Wait> Upgrade(TestContext ctx)
+    {
+        RequirePack(ctx);
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+
+        var farm = Game1.getFarm();
+        var building = new StardewValley.Buildings.Building("Shed", Game1.player.Tile + new Vector2(-2, 1));
+        building.daysOfConstructionLeft.Value = 0;
+        farm.buildings.Add(building);
+        ctx.Defer(() => farm.buildings.Remove(building));
+        IPaintable.From(building).ApplyTexture(Swatch(TextureType.Building.WithName("Shed"), 0)!.UniqueIdentifierWithoutSeason);
+        yield return Wait.Ticks(2);
+        ctx.Equal(new Point(112, 128), building.texture.Value.Bounds.Size, "Size of the Shed");
+
+        /// Robin only changes this
+        building.buildingType.Value = "Big Shed";
+        yield return Wait.Ticks(2);
+        var big = Swatch(TextureType.Building.WithName("Big Shed"), 0)!;
+        ctx.Equal(big.UniqueIdentifierWithoutSeason, IPaintable.From(building).TextureIdentifier, "Skin after the upgrade");
+        var frames = Enumerable.Range(0, 3).Select(frame => PixelsOf(big.GetFrame(big.AreaOf(frame, building)))(1, 1));
+        ctx.True(frames.Contains(PixelsOf(building.texture.Value)(1, 1)), "It shows that skin");
+
+        building.buildingType.Value = "Cabin";
+        foreach (var season in (Season[])[Season.Spring, Season.Summer])
+        {
+            SetOption(ctx, () => Game1.season, value => Game1.season = value, season);
+            yield return Wait.Ticks(2);
+            var expected = PatchTemplate.GetTextureForUse(IPaintable.From(building))!;
+            ctx.Equal(season, expected.Season, "Season of the skin");
+            ctx.Equal(PixelsOf(expected.Texture)(1, 1), PixelsOf(building.texture.Value)(1, 1), $"It shows the one for {season}");
+        }
+
+        SetOption(ctx, () => Game1.season, value => Game1.season = value, Season.Fall);
+        yield return Wait.Ticks(2);
+        ctx.Null(PatchTemplate.GetTextureForUse(IPaintable.From(building)), "Skin for fall");
+        ctx.False(building.texture.Value is Microsoft.Xna.Framework.Graphics.RenderTarget2D, "It's the game's own texture in fall");
     }
 
     static IEnumerable<Wait> ManualVariations(TestContext ctx)

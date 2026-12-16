@@ -18,19 +18,6 @@ class PatchDrawMod(IModHelper Helper, IMonitor Monitor, IManifest ModManifest)
 {
     public void Entry()
     {
-        /// Buildings keep the texture they made, so those with a seasonal one need a new one
-        Helper.Events.GameLoop.DayStarted += (_, _) =>
-        {
-            if (Game1.dayOfMonth != 1)
-                return;
-            Utility.ForEachBuilding(building =>
-            {
-                if (building.modData.HasShownSkin())
-                    building.resetTexture();
-                return true;
-            });
-        };
-
         var harmony = new Harmony(ModManifest.UniqueID);
 
         // Apply texture override related patches
