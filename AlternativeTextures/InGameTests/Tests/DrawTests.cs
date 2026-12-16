@@ -25,6 +25,8 @@ static class DrawTests
             new("Drawing: first sprite is used when the skin doesn't have the one the game wants", MissingSprites),
             new("Drawing: gate that's about to break still looks like a gate", BrokenGate),
             new("Drawing: crab pot has its own skin, and what it caught hasn't", CrabPotWithCatch),
+            new("Drawing: stable that was just built rises like the game's", NewStable),
+            new("Drawing: lid of the shipping bin follows its skin, and is normal again without", ShippingBinLid),
             new("Drawing: animation goes before the game's own sprites of a working machine", AnimatedMachine),
         ];
 
@@ -157,6 +159,49 @@ static class DrawTests
         ctx.Equal(1, drawn.Count(x => x.Texture == Game1.objectSpriteSheet), "Sprites of the catch");
     }
 
+    static IEnumerable<Wait> NewStable(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+
+        var stable = FarmBuilding(ctx, "Stable");
+        var timer = (Netcode.NetInt)HarmonyLib.AccessTools.Field(typeof(StardewValley.Buildings.Building), "newConstructionTimer").GetValue(stable)!;
+        ctx.Defer(() => timer.Value = 0);
+        List<DrawnSprite> DrawNew()
+        {
+            stable.resetTexture();
+            timer.Value = 500;
+            return DrawRecorder.Record(stable.draw).Where(x => x.Texture == stable.texture.Value).ToList();
+        }
+
+        var normal = DrawNew();
+        GiveBlank(stable, 64, 96, 64, 96);
+        var skinned = DrawNew();
+        ctx.NotEqual(normal[0].Texture, skinned[0].Texture, "Texture");
+        ctx.Equal(string.Join(" | ", normal.Select(x => $"{x.Source} at {x.Position}")), string.Join(" | ", skinned.Select(x => $"{x.Source} at {x.Position}")), "Sprites");
+    }
+
+    static IEnumerable<Wait> ShippingBinLid(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+
+        var bin = FarmBuilding(ctx, "Shipping Bin");
+        DrawnSprite Lid() => DrawRecorder.Record(bin.draw)[^1];
+        yield return Wait.Ticks(2);
+        var normal = Lid();
+        var skin = GiveBlank(bin, 32, 32, 64, 32);
+        bin.resetTexture();
+        yield return Wait.Ticks(2);
+        ctx.Equal(skin.Texture, Lid().Texture, "Texture of the lid");
+        ctx.Equal(normal.Position, Lid().Position, "Where the lid is");
+        IPaintable.From(bin).ApplyTexture(null);
+        bin.resetTexture();
+        yield return Wait.Ticks(2);
+        ctx.Equal(normal.Texture, Lid().Texture, "Texture of the lid without a skin");
+        ctx.Equal(normal.Source, Lid().Source, "Sprite of the lid without a skin");
+    }
+
     static IEnumerable<Wait> AnimatedMachine(TestContext ctx)
     {
         RequirePack(ctx);
@@ -194,7 +239,7 @@ static class DrawTests
     static int blanks = 5000;
 
     /// A skin that isn't in any pack
-    static AlternativeTextureModel GiveBlank(Object thing, int width, int height, int imageWidth, int imageHeight)
+    static AlternativeTextureModel GiveBlank(WorldObject thing, int width, int height, int imageWidth, int imageHeight)
     {
         var paintable = IPaintable.From(thing);
         var skin = new AlternativeTextureModel

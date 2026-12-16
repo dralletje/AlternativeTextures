@@ -35,7 +35,7 @@ static class BuildingPaint
         public bool IsUsable => !Texture.IsDisposed && Texture is not RenderTarget2D { IsContentLost: true };
     }
 
-    /// Asked for every frame for stables, and flattening renders to a RenderTarget. So this keeps them for each building, by
+    /// Asked for every frame of an animation, and flattening renders to a RenderTarget. So this keeps them for each building, by
     /// the skin's own texture: every frame of an animation has another one.
     static readonly ConditionalWeakTable<Building, Dictionary<Texture2D, Made>> made = [];
 

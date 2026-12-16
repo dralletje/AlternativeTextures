@@ -105,46 +105,9 @@ internal class BuildingPatch : PatchTemplate
             layer.Texture = "Buildings\\Mailbox";
     }
 
-    internal static bool DrawPrefix(Building __instance, float ___alpha, SpriteBatch b)
+    private static void DrawPrefix(Building __instance)
     {
         if (__instance.buildingType.Value == "Farmhouse")
             SetMailboxTexture(__instance);
-
-        /// Also the garage of the Tractor Mod
-        if (__instance is Stable)
-        {
-            if (__instance.isMoving || __instance.daysOfConstructionLeft.Value > 0)
-            {
-                return true;
-            }
-
-            if (SkinOf(__instance) is not { } skin)
-                return true;
-
-            var paintedTexture = BuildingPaint.TextureFor(__instance, skin);
-
-            __instance.drawShadow(b);
-            b.Draw(
-                paintedTexture,
-                Game1.GlobalToLocal(
-                    Game1.viewport,
-                    new Vector2(
-                        __instance.tileX.Value * 64,
-                        (__instance.tileY.Value * 64) + (__instance.tilesHigh.Value * 64)
-                    )
-                ),
-                paintedTexture.Bounds,
-                __instance.color * ___alpha,
-                0f,
-                new Vector2(0f, __instance.texture.Value.Bounds.Height),
-                4f,
-                SpriteEffects.None,
-                (float)((__instance.tileY.Value + __instance.tilesHigh.Value - 1) * 64) / 10000f
-            );
-
-            return false;
-        }
-
-        return true;
     }
 }
