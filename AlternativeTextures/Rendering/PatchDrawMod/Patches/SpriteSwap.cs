@@ -10,7 +10,11 @@ using Microsoft.Xna.Framework.Graphics;
 namespace AlternativeTextures.PatchDrawMod.Patches;
 
 /// What to draw instead of one of the game's sprites. Nothing, when the area is empty.
-internal readonly record struct Sprite(Texture2D Texture, Rectangle Area);
+internal readonly record struct Sprite(Texture2D Texture, Rectangle Area)
+{
+    /// For art that isn't meant to get the color the game gives it
+    public bool WithoutColor { get; init; }
+}
 
 /// Lets the game draw something itself, but with the sprites of its skin. Where they go, their color and what else there is
 /// to see stays up to the game. `experiments/2026-12-16-draw-injection` compares this with copying the game's draw methods.
@@ -60,6 +64,8 @@ internal static class SpriteSwap
                 return;
             texture = sprite.Texture;
             source = sprite.Area;
+            if (sprite.WithoutColor)
+                color = Color.White * (color.A / 255f);
             /// Art that's bigger than the game's still stands in the same place
             origin += new Vector2((sprite.Area.Width - area.Width) / 2, sprite.Area.Height - area.Height);
         }
@@ -74,6 +80,8 @@ internal static class SpriteSwap
                 return;
             texture = sprite.Texture;
             source = sprite.Area;
+            if (sprite.WithoutColor)
+                color = Color.White * (color.A / 255f);
         }
         batch.Draw(texture, destination, source, color, rotation, origin, effects, depth);
     }

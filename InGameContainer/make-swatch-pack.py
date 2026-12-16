@@ -6,7 +6,8 @@ applied, e.g. in a recording. All the art is drawn here; nothing comes from the 
 It covers what the other example packs don't: the Coop, Shed and Cabin (all on the save that
 `InGameContainer/ingame.sh make-save` creates), split texture files for a building, Seasons on a
 building, ManualVariations with names and keywords, all resource clumps but the stump, and animations
-of things that old packs couldn't animate. Those have the number of the frame on them.
+of things that old packs couldn't animate. Those have the number of the frame on them. The chest has gray
+layers for the colors that players give it, with a band that keeps its own color.
 
 Run it again after changing it: python3 -I InGameContainer/make-swatch-pack.py
 """
@@ -78,9 +79,28 @@ def swatch(width, height, variation):
     return pixels
 
 
+def chest(folder, model):
+    """A chest for the player's colors: only the first variation has layers for that."""
+    texture(folder, {**model, "TextureWidth": 16, "TextureHeight": 32, "Variations": 2, "Keywords": ["Swatch"]}, 2, split=True)
+    path = os.path.join(PACK, "Textures", folder)
+    for variation in range(2):
+        sprites = [swatch(16, 32, number) for number in range(6)]
+        write_png(os.path.join(path, f"texture_{variation}.png"), [[p for s in sprites for p in s[y]] for y in range(32)])
+
+    def gray(y):
+        return (0, 0, 0, 0) if y < 8 else (230, 230, 230) if y % 4 < 2 else (190, 190, 190)
+
+    def over(sprite, y):
+        # The game only takes the last 11 rows of the first one
+        return (250, 215, 120) if (y >= 28 if sprite == 0 else 14 <= y < 17) else (0, 0, 0, 0)
+
+    colored = [[gray(y)] * 16 * 6 for y in range(32)] + [[over(x // 16, y) for x in range(16 * 6)] for y in range(32)]
+    write_png(os.path.join(path, "texture_0_Colored.png"), colored)
+
+
 def write_png(path, pixels):
     height, width = len(pixels), len(pixels[0])
-    raw = b"".join(b"\x00" + b"".join(bytes((*p, 255)) for p in row) for row in pixels)
+    raw = b"".join(b"\x00" + b"".join(bytes(p if len(p) == 4 else (*p, 255)) for p in row) for row in pixels)
 
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
@@ -195,6 +215,9 @@ def main():
             {"ItemName": name, "Type": "ResourceClump", "TextureWidth": 32, "TextureHeight": 32, "Variations": 2, "Keywords": ["Swatch"]},
             2,
         )
+
+    chest("Craftables/Chest", {"ItemName": "Chest", "Type": "Craftable"})
+    chest("Craftables/Big Stone Chest", {"ItemName": "Big Stone Chest", "Type": "Craftable"})
 
     animation("Animated/Preserves Jar", {"ItemName": "Preserves Jar", "Type": "Craftable", "TextureWidth": 16, "TextureHeight": 32}, 4, 300)
     animation(

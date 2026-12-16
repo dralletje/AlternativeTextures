@@ -174,7 +174,7 @@ public partial record AlternativeTextureModel
     /// What they look like in conversations. Only for villagers, and optional.
     public ImageBytes? PortraitRaw;
 
-    /// Only for villagers: what they look like when the game gives them other clothes
+    /// Only for villagers: what they look like when the game gives them other clothes. And for chests with a color, see ColoredTexture.
     public SpecialSheets? SpecialTextures;
     public SpecialSheets? SpecialPortraits;
 
@@ -190,6 +190,11 @@ partial record AlternativeTextureModel
     public UniqueTextureIdentifier UniqueIdentifier => field ??= new(Owner, ForModel, Variation, Season);
     public TextureIdentifierWithoutSeason UniqueIdentifierWithoutSeason => field ??= new(Owner, ForModel, Variation);
     public Texture2D Texture => field ??= this.CreateTexture(TextureRaw);
+    /// What a chest is drawn with when the player gave it a color: a row of sprites (the body and the lid) that gets the color,
+    /// and a row with what goes over it. Null when the pack doesn't have it, then the color doesn't show.
+    public Texture2D? ColoredTexture => SpecialTextures?.Get(ColoredSuffix);
+    internal const string ColoredSuffix = "Colored";
+
     public Texture2D? Portrait => field ??= PortraitRaw is { } portrait ? this.CreateTexture(portrait, "/Portrait") : null;
 
     public string TexturePath => field ??= $"{AlternativeTextures.TEXTURE_TOKEN_HEADER}{Owner}/{ForModel.Type}/{ForModel.String}/{Variation}/{Season}";

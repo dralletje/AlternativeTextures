@@ -25,6 +25,7 @@ static class AllTests
             CreatureTests.Get(),
             ApiTests.Get(),
             SwatchTests.Get(),
+            DrawTests.Get(),
             AnimationTests.Get(),
             RenderTests.Get(),
             DecorationTests.Get(),

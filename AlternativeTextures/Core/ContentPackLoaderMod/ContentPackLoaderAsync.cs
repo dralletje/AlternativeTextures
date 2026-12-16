@@ -237,6 +237,7 @@ static class ContentPackLoaderAsync
                     type is TextureType.Character
                         ? LoadVillagerSheets(textureFolder.FullName, relativeFolderName, textureVariations.Count)
                         : null;
+                var coloredSheets = type is TextureType.Craftable ? LoadColoredSheets(file, textureFolder.FullName, relativeFolderName, textureVariations.Count) : null;
 
                 /// When no seasons are defined, the texture applies to all seasons
                 var seasons =
@@ -275,7 +276,7 @@ static class ContentPackLoaderAsync
                                         Height = texture.Height,
                                     },
                                     PortraitRaw = villagerSheets?[index].Portrait,
-                                    SpecialTextures = villagerSheets?[index].Textures,
+                                    SpecialTextures = villagerSheets?[index].Textures ?? coloredSheets?[index],
                                     SpecialPortraits = villagerSheets?[index].Portraits,
                                     TextureHeight = file.TextureHeight,
                                     TextureWidth = file.TextureWidth,
@@ -484,10 +485,6 @@ static class ContentPackLoaderAsync
             .Where(x => x.image is not null)
             .ToList();
 
-        var numbers = File.Exists(Path.Combine(textureFolder, "texture.png"))
-            ? Enumerable.Range(0, count).ToList()
-            : SplitTextureNames(textureFolder).Select(name => int.Parse(Regex.Match(name, @"\d+").Value)).ToList();
-
         Dictionary<string, ImageBytes> For(int number, bool isPortrait)
         {
             var found = new Dictionary<string, ImageBytes>(StringComparer.OrdinalIgnoreCase);
@@ -497,7 +494,7 @@ static class ContentPackLoaderAsync
             return found;
         }
 
-        return numbers
+        return NumbersOfVariations(textureFolder, count)
             .Select(number =>
             {
                 var portraits = For(number, isPortrait: true);
@@ -507,6 +504,41 @@ static class ContentPackLoaderAsync
                     new SpecialSheets($"{relativeFolderName}/portrait_{number}", portraits)
                 );
             })
+            .ToList();
+    }
+
+    /// What goes into the names of other files for a variation
+    static List<int> NumbersOfVariations(string textureFolder, int count) =>
+        File.Exists(Path.Combine(textureFolder, "texture.png"))
+            ? Enumerable.Range(0, count).ToList()
+            : SplitTextureNames(textureFolder).Select(name => int.Parse(Regex.Match(name, @"\d+").Value)).ToList();
+
+    /// Optional, for chests: texture_1_Colored.png goes with texture_1.png, and texture_Colored.png with all that don't have
+    /// their own. See AlternativeTextureModel.ColoredTexture for what's in there.
+    static List<SpecialSheets?>? LoadColoredSheets(AlternativeTextureFile file, string textureFolder, string relativeFolderName, int count)
+    {
+        const string suffix = AlternativeTextureModel.ColoredSuffix;
+        if (Directory.GetFiles(textureFolder, $"texture_*{suffix}.png").Length == 0)
+            return null;
+
+        ImageBytes? Load(string name)
+        {
+            var path = Path.Combine(textureFolder, name);
+            if (!File.Exists(path) || LoadVillagerSheet(path, isPortrait: false, relativeFolderName) is not { } image)
+                return null;
+            if (image.Height == file.TextureHeight * 2 && image.Width % file.TextureWidth == 0)
+                return image;
+            Monitor.Log($"{relativeFolderName}/{name} isn't used: it's {image.Width}x{image.Height}, but it needs two rows of sprites of {file.TextureWidth}x{file.TextureHeight}", LogLevel.Warn);
+            return null;
+        }
+
+        var shared = Load($"texture_{suffix}.png");
+        return NumbersOfVariations(textureFolder, count)
+            .Select(number =>
+                (Load($"texture_{number}_{suffix}.png") ?? shared) is { } image
+                    ? new SpecialSheets($"{relativeFolderName}/texture_{number}", new Dictionary<string, ImageBytes>(StringComparer.OrdinalIgnoreCase) { [suffix] = image })
+                    : null
+            )
             .ToList();
     }
 
