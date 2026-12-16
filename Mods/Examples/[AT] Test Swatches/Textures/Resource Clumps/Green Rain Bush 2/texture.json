@@ -1,0 +1,10 @@
+{
+  "ItemName": "Green Rain Bush 2",
+  "Type": "ResourceClump",
+  "TextureWidth": 32,
+  "TextureHeight": 32,
+  "Variations": 2,
+  "Keywords": [
+    "Swatch"
+  ]
+}

@@ -51,7 +51,7 @@ internal class ResourceClumpPatch(IModHelper modHelper) : PatchTemplate()
             }
 
             var textureOffset = textureModel.GetTextureOffset(textureVariation);
-            Rectangle sourceRect = new Rectangle(0, textureOffset, 32, 32);
+            Rectangle sourceRect = new Rectangle(0, textureOffset, __instance.width.Value * 16, __instance.height.Value * 16);
 
             spriteBatch.Draw(
                 textureModel.GetTexture(textureVariation),
@@ -90,17 +90,5 @@ internal class ResourceClumpPatch(IModHelper modHelper) : PatchTemplate()
                 }
             }
         }
-    }
-
-    public static string GetResourceClumpName(ResourceClump clump)
-    {
-        return clump.parentSheetIndex.Value switch
-        {
-            600 => "Stump",
-            602 => "Log",
-            622 => "Meteor",
-            672 => "Boulder",
-            _ => String.Empty,
-        };
     }
 }

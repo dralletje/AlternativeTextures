@@ -31,6 +31,14 @@ static class PreviewTests
             new("Preview: crop shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, CreateCrop())),
             new("Preview: giant crop shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new GiantCrop("Melon", default))),
             new("Preview: stump shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new ResourceClump(ResourceClump.stumpIndex, 2, 2, default))),
+            new("Preview: mine rock 1 shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new ResourceClump(ResourceClump.mineRock1Index, 2, 2, default))),
+            new("Preview: mine rock 2 shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new ResourceClump(ResourceClump.mineRock2Index, 2, 2, default))),
+            new("Preview: mine rock 3 shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new ResourceClump(ResourceClump.mineRock3Index, 2, 2, default))),
+            new("Preview: mine rock 4 shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new ResourceClump(ResourceClump.mineRock4Index, 2, 2, default))),
+            new("Preview: quarry boulder shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new ResourceClump(ResourceClump.quarryBoulderIndex, 2, 2, default, textureName: "TileSheets\\Objects_2"))),
+            new("Preview: green rain bush 1 shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new ResourceClump(ResourceClump.greenRainBush1Index, 2, 2, default, textureName: "TileSheets\\Objects_2"))),
+            new("Preview: green rain bush 2 shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new ResourceClump(ResourceClump.greenRainBush2Index, 2, 2, default, textureName: "TileSheets\\Objects_2"))),
+            new("Preview: clump from another mod shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new ResourceClump(20, 2, 2, default, textureName: "TileSheets\\Objects_2"))),
             new("Preview: chest shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new Chest(true, "130"))),
             new("Preview: stone fence shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new Fence(default, "323", false))),
             new("Preview: auto-petter shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new StardewValley.Object(default, "272"))),
@@ -144,7 +152,7 @@ static class PreviewTests
         var tile = FindFreeTile(ctx, location, Game1.player.Tile);
         var worldObject = place(location, tile);
         var options = worldObject.LookOptions.ToList();
-        var skin = options.FirstOrDefault(option => option.Skin?.PackId == ExamplePackId) ?? throw ctx.Skip($"Example pack has nothing for it in {Game1.season}");
+        var skin = options.FirstOrDefault(option => option.Skin?.PackId is ExamplePackId or SwatchPackId) ?? throw ctx.Skip($"The example packs have nothing for it in {Game1.season}");
         var texture = ctx.NotNull(skin.Skin?.GetTexture(Game1.season), "Texture of the skin");
 
         void Check(string when)
@@ -154,7 +162,7 @@ static class PreviewTests
             var normal = TexturesIn(options[0], worldObject);
             ctx.True(normal.Count > 0, $"Default has a preview, {when}");
             ctx.False(normal.Contains(texture), $"Default doesn't show the pack's texture, {when}");
-            ctx.True(normal.All(x => !x.Name.Contains(ExamplePackId)), $"Default only uses the game's textures, {when}");
+            ctx.True(normal.All(x => !x.Name.Contains(skin.Skin!.PackId)), $"Default only uses the game's textures, {when}");
         }
 
         Check("before painting");

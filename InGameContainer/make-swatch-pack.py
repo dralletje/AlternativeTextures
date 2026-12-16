@@ -5,7 +5,7 @@ applied, e.g. in a recording. All the art is drawn here; nothing comes from the 
 
 It covers what the other example packs don't: the Coop, Shed and Cabin (all on the save that
 `InGameContainer/ingame.sh make-save` creates), split texture files for a building, Seasons on a
-building, and ManualVariations with names and keywords.
+building, ManualVariations with names and keywords, and all resource clumps but the stump.
 
 Run it again after changing it: python3 -I InGameContainer/make-swatch-pack.py
 """
@@ -169,6 +169,16 @@ def main():
         },
         4,
     )
+    # The last one is how a clump that isn't one of the game's is called: its spritesheet and the number in there
+    for name in [
+        "Mine Rock 1", "Mine Rock 2", "Mine Rock 3", "Mine Rock 4", "Quarry Boulder",
+        "Green Rain Bush 1", "Green Rain Bush 2", "TileSheets/Objects_2_20",
+    ]:
+        texture(
+            f"Resource Clumps/{name.replace('/', ' ')}",
+            {"ItemName": name, "Type": "ResourceClump", "TextureWidth": 32, "TextureHeight": 32, "Variations": 2, "Keywords": ["Swatch"]},
+            2,
+        )
     print(f"Wrote {os.path.relpath(PACK, ROOT)}", file=sys.stderr)
 
 

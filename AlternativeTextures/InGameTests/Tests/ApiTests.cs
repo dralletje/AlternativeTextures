@@ -48,6 +48,7 @@ static class ApiTests
         [
             new("Api: list, set, reset and forget the skin of a chest", Chest),
             new("Api: every kind of thing has skins", EveryKind),
+            new("Api: every resource clump takes a skin, also one from another mod", Clumps),
             new("Api: skin of an animal follows it as it grows up", GrowingUp),
             new("Api: building gets a skin, and its normal look with Default", Building),
             new("Api: says which seasons a skin is for", Seasons),
@@ -123,6 +124,46 @@ static class ApiTests
         var springOnion = new HoeDirt(0, Game1.getFarm()) { crop = new Crop(true, "1", 1, 1, Game1.getFarm()) };
         ctx.Equal(0, api.GetSkins(springOnion).Count, "Skins of a spring onion, which has no seed");
         yield break;
+    }
+
+    static IEnumerable<Wait> Clumps(TestContext ctx)
+    {
+        foreach (var wait in WarpToFarm())
+            yield return wait;
+        var api = Api(ctx);
+        var location = Game1.currentLocation;
+        (int Index, string? Sheet)[] kinds =
+        [
+            (ResourceClump.stumpIndex, null),
+            (ResourceClump.mineRock1Index, null),
+            (ResourceClump.mineRock2Index, null),
+            (ResourceClump.mineRock3Index, null),
+            (ResourceClump.mineRock4Index, null),
+            (ResourceClump.quarryBoulderIndex, "TileSheets\\Objects_2"),
+            (ResourceClump.greenRainBush1Index, "TileSheets\\Objects_2"),
+            (ResourceClump.greenRainBush2Index, "TileSheets\\Objects_2"),
+            (20, "TileSheets\\Objects_2"),
+        ];
+        /// In rows of three around the player, to see in the recording
+        var clumps = kinds
+            .Select((kind, i) => new ResourceClump(kind.Index, 2, 2, Game1.player.Tile + new Vector2((i % 3 * 3) - 4, (i / 3 * 3) + 1), textureName: kind.Sheet))
+            .ToList();
+        foreach (var clump in clumps)
+        {
+            location.resourceClumps.Add(clump);
+            ctx.Defer(() => location.resourceClumps.Remove(clump));
+        }
+        yield return Wait.Draws(90);
+
+        foreach (var clump in clumps)
+        {
+            var skins = api.GetSkins(clump);
+            ctx.Equal(2, skins.Count, $"Skins for {api.GetKind(clump)}");
+            ctx.True(api.SetSkin(clump, skins[1].Id), $"{api.GetKind(clump)} takes a skin");
+            ctx.Equal(skins[1].Id, api.GetSkin(clump), $"Skin of {api.GetKind(clump)}");
+        }
+        ctx.Equal(kinds.Length, clumps.Select(clump => api.GetKind(clump)).Distinct().Count(), "Kinds");
+        yield return Wait.Draws(90);
     }
 
     static IEnumerable<Wait> GrowingUp(TestContext ctx)

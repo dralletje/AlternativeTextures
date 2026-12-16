@@ -99,22 +99,31 @@ public static class ModelIdentifier_From
                 }
             );
 
+        /// The game doesn't name these, it only has their place in a spritesheet. The same number is something else in
+        /// another sheet, like one from a mod: those are called by sheet and number, "Mods/Someone.Mod/Rocks_12".
+        static string NameOf(ResourceClump clump) =>
+            (clump.textureName.Value?.Replace('\\', '/') ?? "Maps/springobjects", clump.parentSheetIndex.Value) switch
+            {
+                ("Maps/springobjects", ResourceClump.stumpIndex) => "Stump",
+                ("Maps/springobjects", ResourceClump.hollowLogIndex) => "Log",
+                ("Maps/springobjects", ResourceClump.meteoriteIndex) => "Meteor",
+                ("Maps/springobjects", ResourceClump.boulderIndex) => "Boulder",
+                ("Maps/springobjects", ResourceClump.mineRock1Index) => "Mine Rock 1",
+                ("Maps/springobjects", ResourceClump.mineRock2Index) => "Mine Rock 2",
+                ("Maps/springobjects", ResourceClump.mineRock3Index) => "Mine Rock 3",
+                ("Maps/springobjects", ResourceClump.mineRock4Index) => "Mine Rock 4",
+                ("TileSheets/Objects_2", ResourceClump.quarryBoulderIndex) => "Quarry Boulder",
+                ("TileSheets/Objects_2", ResourceClump.greenRainBush1Index) => "Green Rain Bush 1",
+                ("TileSheets/Objects_2", ResourceClump.greenRainBush2Index) => "Green Rain Bush 2",
+                var (sheet, index) => $"{sheet}_{index}",
+            };
+
         public static ModelIdentifier? From(TerrainFeature terrainFeature) =>
             terrainFeature switch
             {
                 GiantCrop giantCrop => TextureType.GiantCrop.WithName(giantCrop.InternalName!),
 
-                ResourceClump clump => clump.parentSheetIndex.Value switch
-                {
-                    /// TODO Add some more? There are more defined like this in code
-                    ResourceClump.stumpIndex => TextureType.ResourceClump.WithName("Stump"),
-                    ResourceClump.hollowLogIndex => TextureType.ResourceClump.WithName("Log"),
-                    ResourceClump.meteoriteIndex => TextureType.ResourceClump.WithName("Meteor"),
-                    ResourceClump.boulderIndex => TextureType.ResourceClump.WithName("Boulder"),
-                    /// TODO Find extra names in game data somehow?
-                    /// .... Need to figure out what happens if people add custom ResourceClumps using Content Patcher
-                    _ => null,
-                },
+                ResourceClump clump => TextureType.ResourceClump.WithName(NameOf(clump)),
 
                 Flooring flooring => TextureType.Flooring.WithName(flooring.InternalName),
 
