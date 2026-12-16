@@ -80,22 +80,41 @@ def swatch(width, height, variation):
 
 
 def chest(folder, model):
-    """A chest for the player's colors: only the first variation has layers for that."""
+    """A chest for the player's colors. Returns its folder, the sprites of a variation, and its layers."""
     texture(folder, {**model, "TextureWidth": 16, "TextureHeight": 32, "Variations": 2, "Keywords": ["Swatch"]}, 2, split=True)
-    path = os.path.join(PACK, "Textures", folder)
-    for variation in range(2):
-        sprites = [swatch(16, 32, number) for number in range(6)]
-        write_png(os.path.join(path, f"texture_{variation}.png"), [[p for s in sprites for p in s[y]] for y in range(32)])
+
+    def skin(variation):
+        sprites = [swatch(16, 32, variation + number) for number in range(6)]
+        return [[p for s in sprites for p in s[y]] for y in range(32)]
 
     def gray(y):
         return (0, 0, 0, 0) if y < 8 else (230, 230, 230) if y % 4 < 2 else (190, 190, 190)
 
-    def over(sprite, y):
+    def over(sprite, y, color):
         # The game only takes the last 11 rows of the first one
-        return (250, 215, 120) if (y >= 28 if sprite == 0 else 14 <= y < 17) else (0, 0, 0, 0)
+        return color if (y >= 28 if sprite == 0 else 14 <= y < 17) else (0, 0, 0, 0)
 
-    colored = [[gray(y)] * 16 * 6 for y in range(32)] + [[over(x // 16, y) for x in range(16 * 6)] for y in range(32)]
-    write_png(os.path.join(path, "texture_0_Colored.png"), colored)
+    def layers(variation):
+        color = COLORS[variation][1]
+        return [[gray(y)] * 16 * 6 for y in range(32)] + [[over(x // 16, y, color) for x in range(16 * 6)] for y in range(32)]
+
+    return os.path.join(PACK, "Textures", folder), skin, layers
+
+
+def split_chest():
+    """Only the first variation has layers."""
+    path, skin, layers = chest("Craftables/Chest", {"ItemName": "Chest", "Type": "Craftable"})
+    for variation in range(2):
+        write_png(os.path.join(path, f"texture_{variation}.png"), skin(variation))
+    write_png(os.path.join(path, "texture_0_Colored.png"), layers(0))
+
+
+def stacked_chest():
+    path, skin, layers = chest("Craftables/Big Stone Chest", {"ItemName": "Big Stone Chest", "Type": "Craftable"})
+    for variation in range(2):
+        os.remove(os.path.join(path, f"texture_{variation}.png"))
+    write_png(os.path.join(path, "texture.png"), skin(0) + skin(1))
+    write_png(os.path.join(path, "texture_Colored.png"), layers(0) + layers(1))
 
 
 def write_png(path, pixels):
@@ -216,8 +235,8 @@ def main():
             2,
         )
 
-    chest("Craftables/Chest", {"ItemName": "Chest", "Type": "Craftable"})
-    chest("Craftables/Big Stone Chest", {"ItemName": "Big Stone Chest", "Type": "Craftable"})
+    split_chest()
+    stacked_chest()
 
     animation("Animated/Preserves Jar", {"ItemName": "Preserves Jar", "Type": "Craftable", "TextureWidth": 16, "TextureHeight": 32}, 4, 300)
     animation(

@@ -18,6 +18,7 @@ static class ContentPackTests
             new("ContentPacks: single-file texture matches its PNG", SingleFilePixels),
             new("ContentPacks: split-file textures match their PNGs (no red/blue swap)", SplitFilePixels),
             new("ContentPacks: wallpaper/floor variants are one cell, cut from the right spot", DecorationCells),
+            new("ContentPacks: portraits and other extra images belong to one variation, split up like the skins", ExtraImages),
             new("ContentPacks: two files for one item are both loaded, the last one first", TwoFilesForOneItem),
             new("ContentPacks: craftables for the artifact spot become artifact spots, by name and by id", ArtifactSpots),
         ];
@@ -95,6 +96,76 @@ static class ContentPackTests
         var models = ContentPackLoaderAsync.LoadPackContents(root, pack.Manifest).Select(x => x.ForModel).Distinct().ToList();
         ctx.Equal(2, models.Count, "Models");
         ctx.True(models.All(x => x.Type is TextureType.ArtifactSpot), $"All are artifact spots: {string.Join(", ", models)}");
+        yield break;
+    }
+
+    static IEnumerable<Wait> ExtraImages(TestContext ctx)
+    {
+        var root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        ctx.Defer(() => Directory.Delete(root, recursive: true));
+
+        /// Each color is as high as one variation
+        void Write(string path, int width, int height, params SKColor[] colors)
+        {
+            using var bitmap = new SKBitmap(width, height * colors.Length);
+            using (var canvas = new SKCanvas(bitmap))
+                for (var index = 0; index < colors.Length; index++)
+                    canvas.DrawRect(0, index * height, width, height, new SKPaint { Color = colors[index] });
+            using var image = SKImage.FromBitmap(bitmap);
+            using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(path, data.ToArray());
+        }
+
+        string Folder(string name, string type, int width, int height)
+        {
+            var directory = Directory.CreateDirectory(Path.Combine(root, "Textures", name)).FullName;
+            File.WriteAllText(
+                Path.Combine(directory, "texture.json"),
+                $$"""{ "ItemName": "{{name}}", "Type": "{{type}}", "TextureWidth": {{width}}, "TextureHeight": {{height}}, "Variations": 2 }"""
+            );
+            return directory;
+        }
+
+        var (red, blue) = (new SKColor(255, 0, 0), new SKColor(0, 0, 255));
+
+        var stacked = Folder("Stacked", "Character", 64, 128);
+        Write(Path.Combine(stacked, "texture.png"), 64, 128, red, blue);
+        Write(Path.Combine(stacked, "portrait.png"), 128, 64, red, blue);
+        Write(Path.Combine(stacked, "texture_Beach.png"), 64, 128, red, blue);
+        /// Not how the skins are split up
+        Write(Path.Combine(stacked, "portrait_0_Winter.png"), 128, 64, red);
+
+        var split = Folder("Split", "Character", 64, 128);
+        Write(Path.Combine(split, "texture_0.png"), 64, 128, red);
+        Write(Path.Combine(split, "texture_1.png"), 64, 128, blue);
+        Write(Path.Combine(split, "portrait.png"), 128, 64, red);
+        Write(Path.Combine(split, "portrait_Beach.png"), 128, 64, red);
+        Write(Path.Combine(split, "portrait_1.png"), 128, 64, blue);
+
+        var chest = Folder("Chest", "Craftable", 16, 32);
+        Write(Path.Combine(chest, "texture.png"), 96, 32, red, blue);
+        Write(Path.Combine(chest, "texture_Colored.png"), 96, 64, red, blue);
+
+        var models = ContentPackLoaderAsync.LoadPackContents(root, ExamplePack(ctx).Manifest).Where(x => x.Season is StardewValley.Season.Spring).ToList();
+        AlternativeTextureModel Model(string name, int variation) => models.Single(x => x.ForModel.String == name && x.Variation == variation);
+        static string ColorOf(Microsoft.Xna.Framework.Color color) => color.R > 0 ? "red" : color.B > 0 ? "blue" : $"{color}";
+
+        for (var variation = 0; variation < 2; variation++)
+        {
+            var expected = variation == 0 ? "red" : "blue";
+            var model = Model("Stacked", variation);
+            ctx.Equal(64, ctx.NotNull(model.PortraitRaw, $"Portrait {variation}").Height, $"Height of portrait {variation}");
+            ctx.Equal(expected, ColorOf(PixelsOf(model.PortraitRaw!)(0, 0)), $"Portrait {variation}");
+            ctx.Equal(expected, ColorOf(PixelsOf(ctx.NotNull(model.SpecialTextures!.Get("Beach"), $"Beach clothes {variation}"))(0, 0)), $"Beach clothes {variation}");
+            ctx.Null(model.SpecialPortraits!.Get("Winter"), $"Winter portrait {variation}");
+
+            var colored = ctx.NotNull(Model("Chest", variation).ColoredTexture, $"Layers of chest {variation}");
+            ctx.Equal(64, colored.Height, $"Height of the layers of chest {variation}");
+            ctx.Equal(expected, ColorOf(PixelsOf(colored)(0, 0)), $"Layers of chest {variation}");
+        }
+        ctx.Null(Model("Split", 0).PortraitRaw, "Portrait of a skin that has none");
+        ctx.Equal("blue", ColorOf(PixelsOf(ctx.NotNull(Model("Split", 1).PortraitRaw, "Its own portrait"))(0, 0)), "Its own portrait");
+        ctx.Null(Model("Split", 1).SpecialPortraits!.Get("Beach"), "Beach portrait without a number");
         yield break;
     }
 

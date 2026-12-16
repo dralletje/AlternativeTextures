@@ -233,11 +233,7 @@ static class ContentPackLoaderAsync
                 /// but that might something we might want to add
                 var variationCombination = Enumerable.Zip(variations, textureVariations, Enumerable.Range(0, textureVariations.Count)).ToList();
 
-                var villagerSheets =
-                    type is TextureType.Character
-                        ? LoadVillagerSheets(textureFolder.FullName, relativeFolderName, textureVariations.Count)
-                        : null;
-                var coloredSheets = type is TextureType.Craftable ? LoadColoredSheets(file, textureFolder.FullName, relativeFolderName, textureVariations.Count) : null;
+                var extraImages = LoadExtraImages(file, textureFolder.FullName, relativeFolderName, textureVariations.Count);
 
                 /// When no seasons are defined, the texture applies to all seasons
                 var seasons =
@@ -275,9 +271,9 @@ static class ContentPackLoaderAsync
                                         Width = texture.Width,
                                         Height = texture.Height,
                                     },
-                                    PortraitRaw = villagerSheets?[index].Portrait,
-                                    SpecialTextures = villagerSheets?[index].Textures ?? coloredSheets?[index],
-                                    SpecialPortraits = villagerSheets?[index].Portraits,
+                                    PortraitRaw = extraImages?[index].Portrait,
+                                    SpecialTextures = extraImages?[index].Textures,
+                                    SpecialPortraits = extraImages?[index].Portraits,
                                     TextureHeight = file.TextureHeight,
                                     TextureWidth = file.TextureWidth,
 
@@ -459,106 +455,89 @@ static class ContentPackLoaderAsync
     /// The size of one expression in a portrait sheet
     const int PortraitSize = 64;
 
-    sealed record VillagerSheets(ImageBytes? Portrait, SpecialSheets Textures, SpecialSheets Portraits);
+    /// The other images of one variation: its portrait, and those by what's at the end of their name
+    sealed record ExtraImages(ImageBytes? Portrait, SpecialSheets Textures, SpecialSheets Portraits);
 
-    /// Everything here is optional. portrait_1.png goes with texture_1.png, and portrait.png with all that don't have
-    /// their own. With all textures in one texture.png, portrait_0.png is for the first in there.
-    /// The same goes for special sheets, which have the game's name for it at the end: texture_1_Beach.png or
-    /// texture_Beach.png, and portrait_1_Beach.png or portrait_Beach.png.
-    static List<VillagerSheets> LoadVillagerSheets(string textureFolder, string relativeFolderName, int count)
+    static readonly Regex ExtraImageName = new(@"^(?<kind>texture|portrait)(_(?<number>\d+))?(_(?<suffix>[A-Za-z]\w*))?\.png$");
+
+    /// All optional: portraits and the game's other sheets for a villager (portrait, texture_Beach and portrait_Beach), and the
+    /// layers for the color of a chest (texture_Colored, see AlternativeTextureModel.ColoredTexture).
+    ///
+    /// They're split up in the same way as the skins. Next to texture.png, portrait.png has one for each variation, below each
+    /// other. Next to texture_1.png, portrait_1.png and texture_1_Beach.png are for just that one. Nothing is shared.
+    static List<ExtraImages>? LoadExtraImages(AlternativeTextureFile file, string textureFolder, string relativeFolderName, int count)
     {
-        var files = Directory
-            .GetFiles(textureFolder, "*.png")
-            .Select(path => (path, match: VillagerSheetName.Match(Path.GetFileName(path))))
-            .Where(x => x.match.Success)
-            .Select(x =>
-                (
-                    isPortrait: x.match.Groups["kind"].Value == "portrait",
-                    number: x.match.Groups["number"] is { Success: true, Value: var number } ? int.Parse(number) : (int?)null,
-                    suffix: x.match.Groups["suffix"].Value,
-                    x.path
-                )
-            )
-            /// texture.png and texture_1.png are the skins themselves
-            .Where(x => x.isPortrait || x.suffix != "")
-            .Select(x => (x.isPortrait, x.number, x.suffix, image: LoadVillagerSheet(x.path, x.isPortrait, relativeFolderName)))
-            .Where(x => x.image is not null)
-            .ToList();
+        var isVillager = file.Type is TextureType.Character;
+        if (!isVillager && file.Type is not TextureType.Craftable)
+            return null;
 
-        Dictionary<string, ImageBytes> For(int number, bool isPortrait)
+        var isOneFile = File.Exists(Path.Combine(textureFolder, "texture.png"));
+        var numbers = isOneFile
+            ? Enumerable.Range(0, count).ToList()
+            : SplitTextureNames(textureFolder).Select(name => int.Parse(Regex.Match(name, @"\d+").Value)).ToList();
+
+        var images = new Dictionary<(int number, bool isPortrait), Dictionary<string, ImageBytes>>();
+        foreach (var path in Directory.GetFiles(textureFolder, "*.png"))
         {
-            var found = new Dictionary<string, ImageBytes>(StringComparer.OrdinalIgnoreCase);
-            /// Its own go over the shared ones
-            foreach (var file in files.Where(x => x.isPortrait == isPortrait && (x.number is null || x.number == number)).OrderBy(x => x.number is not null))
-                found[file.suffix] = file.image!;
-            return found;
+            var match = ExtraImageName.Match(Path.GetFileName(path));
+            var isPortrait = match.Groups["kind"].Value == "portrait";
+            var suffix = match.Groups["suffix"].Value;
+            /// texture.png and texture_1.png are the skins themselves
+            if (!match.Success || (!isPortrait && suffix == ""))
+                continue;
+            if (!isVillager && (isPortrait || !suffix.Equals(AlternativeTextureModel.ColoredSuffix, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            var number = match.Groups["number"].Success ? int.Parse(match.Groups["number"].Value) : (int?)null;
+            /// The skin is still fine without it
+            if (ProblemWhenLoading(path, isPortrait, number, suffix) is { } problem)
+                Monitor.Log($"{relativeFolderName}/{Path.GetFileName(path)} isn't used: {problem}", LogLevel.Warn);
+
+            string? ProblemWhenLoading(string path, bool isPortrait, int? number, string suffix)
+            {
+                if (isOneFile && number is not null)
+                    return "the skins are in one texture.png, so this has to be one file without a number too";
+                if (!isOneFile && number is null)
+                    return "every skin has its own file, so this needs the number of one";
+                if (number is { } only && !numbers.Contains(only))
+                    return $"there's no texture_{only}.png";
+
+                using var stream = File.OpenRead(path);
+                using var bitmap = SKBitmap.Decode(stream);
+                if (bitmap is null)
+                    return "it doesn't seem to be a valid PNG image";
+
+                List<int> variations = number is { } one ? [one] : numbers;
+                var height = bitmap.Height / variations.Count;
+                if (bitmap.Height % variations.Count != 0)
+                    return $"it's {bitmap.Height} pixels high, which can't be split into {variations.Count} variations";
+                var size = $"{bitmap.Width}x{height}{(variations.Count > 1 ? " for each variation" : "")}";
+                if (isPortrait && (bitmap.Width % PortraitSize != 0 || height % PortraitSize != 0))
+                    return $"it's {size}, which doesn't fit expressions of {PortraitSize}x{PortraitSize}";
+                if (!isVillager && (bitmap.Width % file.TextureWidth != 0 || height != file.TextureHeight * 2))
+                    return $"it's {size}, but it needs two rows of sprites of {file.TextureWidth}x{file.TextureHeight}";
+
+                foreach (var (variation, index) in variations.Select((variation, index) => (variation, index)))
+                {
+                    if (!images.TryGetValue((variation, isPortrait), out var bySuffix))
+                        images[(variation, isPortrait)] = bySuffix = new(StringComparer.OrdinalIgnoreCase);
+                    bySuffix[suffix] = LoadSubtextureSync(bitmap, new SKRectI(0, index * height, bitmap.Width, (index + 1) * height));
+                }
+                return null;
+            }
         }
 
-        return NumbersOfVariations(textureFolder, count)
+        return numbers
             .Select(number =>
             {
-                var portraits = For(number, isPortrait: true);
-                return new VillagerSheets(
+                var portraits = images.GetValueOrDefault((number, true)) ?? [];
+                return new ExtraImages(
                     portraits.GetValueOrDefault(""),
-                    new SpecialSheets($"{relativeFolderName}/texture_{number}", For(number, isPortrait: false)),
+                    new SpecialSheets($"{relativeFolderName}/texture_{number}", images.GetValueOrDefault((number, false)) ?? []),
                     new SpecialSheets($"{relativeFolderName}/portrait_{number}", portraits)
                 );
             })
             .ToList();
-    }
-
-    /// What goes into the names of other files for a variation
-    static List<int> NumbersOfVariations(string textureFolder, int count) =>
-        File.Exists(Path.Combine(textureFolder, "texture.png"))
-            ? Enumerable.Range(0, count).ToList()
-            : SplitTextureNames(textureFolder).Select(name => int.Parse(Regex.Match(name, @"\d+").Value)).ToList();
-
-    /// Optional, for chests: texture_1_Colored.png goes with texture_1.png, and texture_Colored.png with all that don't have
-    /// their own. See AlternativeTextureModel.ColoredTexture for what's in there.
-    static List<SpecialSheets?>? LoadColoredSheets(AlternativeTextureFile file, string textureFolder, string relativeFolderName, int count)
-    {
-        const string suffix = AlternativeTextureModel.ColoredSuffix;
-        if (Directory.GetFiles(textureFolder, $"texture_*{suffix}.png").Length == 0)
-            return null;
-
-        ImageBytes? Load(string name)
-        {
-            var path = Path.Combine(textureFolder, name);
-            if (!File.Exists(path) || LoadVillagerSheet(path, isPortrait: false, relativeFolderName) is not { } image)
-                return null;
-            if (image.Height == file.TextureHeight * 2 && image.Width % file.TextureWidth == 0)
-                return image;
-            Monitor.Log($"{relativeFolderName}/{name} isn't used: it's {image.Width}x{image.Height}, but it needs two rows of sprites of {file.TextureWidth}x{file.TextureHeight}", LogLevel.Warn);
-            return null;
-        }
-
-        var shared = Load($"texture_{suffix}.png");
-        return NumbersOfVariations(textureFolder, count)
-            .Select(number =>
-                (Load($"texture_{number}_{suffix}.png") ?? shared) is { } image
-                    ? new SpecialSheets($"{relativeFolderName}/texture_{number}", new Dictionary<string, ImageBytes>(StringComparer.OrdinalIgnoreCase) { [suffix] = image })
-                    : null
-            )
-            .ToList();
-    }
-
-    static readonly Regex VillagerSheetName = new(@"^(?<kind>texture|portrait)(_(?<number>\d+))?(_(?<suffix>[A-Za-z]\w*))?\.png$");
-
-    static ImageBytes? LoadVillagerSheet(string path, bool isPortrait, string relativeFolderName)
-    {
-        using var stream = File.OpenRead(path);
-        using var bitmap = SKBitmap.Decode(stream);
-        var problem =
-            bitmap is null ? "it doesn't seem to be a valid PNG image"
-            : isPortrait && (bitmap.Width % PortraitSize != 0 || bitmap.Height % PortraitSize != 0)
-                ? $"it's {bitmap.Width}x{bitmap.Height}, which doesn't fit expressions of {PortraitSize}x{PortraitSize}"
-            : null;
-        if (problem is null)
-            return LoadSubtextureSync(bitmap!, new SKRectI(0, 0, bitmap!.Width, bitmap.Height));
-
-        /// The rest of the skin is still fine
-        Monitor.Log($"{relativeFolderName}/{Path.GetFileName(path)} isn't used: {problem}", LogLevel.Warn);
-        return null;
     }
 
     static List<string> SplitTextureNames(string textureFolder) =>
@@ -567,7 +546,7 @@ static class ContentPackLoaderAsync
                 .GetFiles(textureFolder, "texture_*.png")
                 .Select(t => Path.GetFileName(t))
                 .Where(t => t.Any(char.IsDigit))
-                /// texture_1_Beach.png, see LoadVillagerSheets
+                /// texture_1_Beach.png, see LoadExtraImages
                 .Where(t => !Regex.IsMatch(t, @"^texture_\d+_[A-Za-z]"))
                 .OrderBy(t => Int32.Parse(Regex.Match(t, @"\d+").Value)),
         ];

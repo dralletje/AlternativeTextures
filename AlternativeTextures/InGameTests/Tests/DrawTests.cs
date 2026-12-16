@@ -34,10 +34,11 @@ static class DrawTests
         foreach (var wait in WarpToFarm())
             yield return wait;
 
-        foreach (var id in (string[])["130", "BigStoneChest"])
+        /// The second one has its layers in one file with those of the other variation
+        foreach (var (id, variation) in new[] { ("130", 0), ("BigStoneChest", 1) })
         {
             var chest = PlaceChest(ctx, id);
-            GiveSwatch(chest, 0);
+            GiveSwatch(chest, variation);
             ctx.Equal("Colored: no, 0,0 | Colored: no, 16,0", Describe(Draw(chest)), $"Chest {id} without a color");
 
             chest.playerChoiceColor.Value = Color.Red;
