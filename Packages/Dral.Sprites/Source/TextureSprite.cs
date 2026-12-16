@@ -24,7 +24,7 @@ public record TextureSprite(Texture2D Texture, Rectangle SourceRect) : ISprite
         spriteBatch.Draw(Texture, position, SourceRect, color, rotation, origin, scale, effects, depth);
     }
 
-    /// Computed from <see cref="SourceRect"/>, so these stay correct after <c>with { SourceRect = ... }</c>.
+    /// Not stored, so these are right after `with { SourceRect = ... }` too
     public int Height => SourceRect.Height;
     public int Width => SourceRect.Width;
 

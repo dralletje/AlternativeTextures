@@ -123,7 +123,6 @@ public static class ModelIdentifier_From
 
                 Flooring flooring => TextureType.Flooring.WithName(flooring.InternalName),
 
-                /// This could be just a tenerary, but it got formatter very odd, so it's a switch now
                 HoeDirt hoeDirt when hoeDirt.crop is not null => (
                     /// Forage crops, like spring onions, have no seed
                     hoeDirt.crop.netSeedIndex.Value is { } seed && Game1.objectData.GetValueOrNull(seed)?.Name is { } name
@@ -156,7 +155,6 @@ public static class ModelIdentifier_From
                       }
                 ),
 
-                /// Previously the code checked `Game1.fruitTreeData.ContainsKey(fruitTree.treeId.Value)` first... Not sure why
                 FruitTree fruitTree => (
                     Game1.fruitTreeData.ContainsKey(fruitTree.treeId.Value)
                     && Game1.objectData.GetValueOrNull(fruitTree.treeId.Value)?.Name is { } name
@@ -164,9 +162,7 @@ public static class ModelIdentifier_From
                         : null
                 ),
 
-                /// DRAL TODO Distinguish between terrainFeature != null and no terrain at all?
-                { } unknown => null,
-                null => null,
+                _ => null,
             };
     }
 }

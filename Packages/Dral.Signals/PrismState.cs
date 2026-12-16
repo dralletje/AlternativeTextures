@@ -2,9 +2,8 @@ using Dral.Optics;
 
 namespace Dral.Signals;
 
-/// Views a state holding a union (e.g. `GridMenu.FocusElement?`) as a state of one of its variants,
-/// through a generated prism. Reading gives null when the union holds another variant (or nothing);
-/// writing a value stores that variant, writing null clears the union.
+/// A state of one variant of a union (e.g. `GridMenu.FocusElement?`), through a prism. It's null when the union is another variant,
+/// and writing null clears the union.
 public static class PrismState
 {
     class PrismStateStruct<Outer, Inner>(IState<Outer?> state, IPrism<Outer, Inner> prism) : IState<Inner?>

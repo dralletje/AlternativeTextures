@@ -10,29 +10,20 @@ namespace AlternativeTextures;
 /// Copy this file into your mod, see README.md next to it. Only add to it: mods have their own copy.
 public interface IAlternativeTexturesApi
 {
-    /// The skins from content packs that are for this thing, in any season: see ISkin.Seasons.
-    ///
-    /// The game's own objects, furniture, fences, terrain features (HoeDirt is for its crop), buildings and characters become
-    /// a WorldObject by themselves. Make one for the wallpaper or floor of a room, or for the mailbox.
+    /// The skins from content packs for this thing, in any season (see ISkin.Seasons). HoeDirt is for its crop.
+    /// Most things of the game become a WorldObject by themselves. Make one for a room's wallpaper or floor, or the mailbox.
     IReadOnlyList<ISkin> GetSkins(WorldObject thing);
 
-    /// What it looks like now for this player, whoever chose that: the id of a skin, also when that isn't in GetSkins because its pack was
-    /// removed. "Default" when one of the game's own looks was chosen, and null when nothing was. Rooms always have a
-    /// wallpaper and floor without remembering whether those were chosen, so it's "Default" for those.
+    /// The id of the skin this player sees, also when its pack was removed. "Default" is a look of the game that was chosen, and null
+    /// is when nothing was. Rooms don't remember whether someone chose what they have, so for those it's never null.
     string? GetSkin(WorldObject thing);
 
-    /// Choose a skin from GetSkins, "Default" for the game's own look, or null to take back what your mod chose.
-    /// False, and nothing changes, when it isn't a skin for this thing.
-    ///
-    /// Every mod has one choice for each thing. The one with the highest priority is shown, and of those the last one. When
-    /// your mod is removed, its choices don't count anymore. Rooms only have one wallpaper and floor: the last choice.
+    /// Choose a skin from GetSkins, "Default", or null to take back your mod's choice. False when it isn't a skin for this thing.
+    /// Every mod has one choice, as long as it's installed. The highest priority is shown, and of those the last. Rooms only have the last.
     bool SetSkin(WorldObject thing, string? skinId, SkinPriority priority = SkinPriority.Automatic);
 
-    /// Like SetSkin, but only the player at this computer sees it. Nothing is saved or sent to other players, and it goes
-    /// before everything from SetSkin. With null, they see what everyone sees again.
-    ///
-    /// The game sometimes makes a new object for a thing: when you load a save, place an item again, or, as a guest in
-    /// someone's game, enter a location. Set it again then. False for wallpaper and floors, which the game always shares.
+    /// Like SetSkin, but only this player sees it, and it goes before everything from SetSkin. Not for wallpaper and floors.
+    /// Nothing is saved. Set it again when the game makes a new object: after loading, placing an item, or a guest entering a location.
     bool SetLocalSkin(WorldObject thing, string? skinId);
 
     /// null when there's no such skin (anymore). This looks through all skins, so keep what you get.

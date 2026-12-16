@@ -43,9 +43,8 @@ internal class CreaturePatch : PatchTemplate
             __result = portrait;
     }
 
-    /// Villagers have more sheets than one: for winter, the beach, their work, or just one cutscene. A skin can have its
-    /// own version of those. When it doesn't, clothes are still replaced by the skin, but what a cutscene chose isn't:
-    /// that has sprites for just that scene.
+    /// Villagers have more sheets: for winter, the beach, or just one cutscene. Without its own version, a skin replaces clothes,
+    /// but not what a cutscene chose: that has sprites for just that scene.
     private static Texture2D? SheetFor(Character creature, AlternativeTextureModel skin)
     {
         if (creature is not NPC { IsVillager: true } villager)
@@ -83,9 +82,8 @@ internal class CreaturePatch : PatchTemplate
         var name = original.modData.GetShownName();
         var variation = original.modData.GetShownVariation();
 
-        /// The saved name is what it was when it got its texture. Babies, adults and sheared animals have separate
-        /// textures with differently shaped sheets, so use the pack's texture for what it is now.
-        /// See PaintableFromModData.FollowsModel: this is the same without parsing the name on every draw.
+        /// The name is of what it was when it got its skin, and babies and sheared animals have other ones.
+        /// Like PaintableFromModData.FollowsModel, without parsing the name for every draw.
         var now = name is null || original is Monster ? null : ModelIdentifier.From(original);
 
         return GetTextureForUse(name, variation, now);

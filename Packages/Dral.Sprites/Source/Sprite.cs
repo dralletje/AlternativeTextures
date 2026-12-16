@@ -42,21 +42,10 @@ public readonly record struct SpritePart(
     }
 }
 
-/// <summary>
-/// A tree of sprites, each with its own transform.
-/// </summary>
+/// A tree of sprites, each with its own transform
 public record Sprite : ISprite
 {
-    /// Bounds are a pure function of <see cref="Parts"/>, so they are computed once whenever
-    /// Parts is set (also through <c>with</c>). Because children cache their bounds too,
-    /// this is linear in the size of the tree instead of exponential in its depth.
-    ///
-    /// Two kinds, like CSS layout vs. transforms:
-    /// - <see cref="bounds"/> (layout) ignores rotation, so an animated rotation (e.g. a shaking
-    ///   sapling) doesn't change the sprite's size or position when drawn into a rectangle.
-    ///   The rotated sprite may overflow its layout box a little.
-    /// - <see cref="visualBounds"/> includes rotation: everything that actually gets drawn.
-    ///   Used where nothing may be cut off, e.g. <c>Flatten</c>.
+    /// Computed when Parts is set, also through `with`. The first one ignores rotation: a sapling that shakes doesn't change size.
     private readonly Rectangle bounds;
     private readonly Rectangle visualBounds;
 
@@ -99,21 +88,16 @@ public record Sprite : ISprite
                 .ToImmutableArray()
         );
 
-    /// Rotate around <paramref name="origin"/>.
-    ///
-    /// Each part is re-expressed as "placed at the pivot, rotating around the pivot in its own
-    /// coordinates" instead of moving its position along a circle. Drawing is identical either way,
-    /// but this way the layout bounds (which ignore rotation, see <see cref="GetBounds"/>) don't
-    /// move or change size, so e.g. a shaking sapling stays put in its layout box.
+    /// Rotates around `origin`, by rotating every part around it instead of moving them. It looks the same, but the bounds stay
+    /// as they are.
     public Sprite Rotate(float angle, Vector2 origin)
     {
         return new(
             Parts
                 .Select(p =>
                 {
-                    /// The part draws as `Position + R(Rotation)((c - Origin) * Scale)`.
-                    /// Moving Position to the pivot means shifting Origin by the old offset,
-                    /// expressed in the part's own (unrotated, unscaled) coordinates.
+                    /// A part is drawn at `Position + R(Rotation)((c - Origin) * Scale)`, so when Position becomes the pivot,
+                    /// Origin moves by the same, in the part's own coordinates
                     if (p.Scale.X == 0f || p.Scale.Y == 0f)
                         return RotatePartPosition(p, angle, origin);
 
@@ -153,7 +137,7 @@ public record Sprite : ISprite
     public Sprite AddDepth(float depthOffset) =>
         new(Parts.Select(p => p with { Depth = p.Depth + depthOffset }).ToImmutableArray());
 
-    /// Mirror the sprite around <paramref name="origin"/>.
+    /// Mirrors around `origin`
     public Sprite Flip(SpriteEffects effect, Vector2 origin)
     {
         var flipX = effect.HasFlag(SpriteEffects.FlipHorizontally);
@@ -270,7 +254,7 @@ public record Sprite : ISprite
             var finalPos = rotatedRelPos + position;
             var finalRot = (invertRot ? -p.Rotation : p.Rotation) + rotation;
 
-            // Origin mirroring: the child flips within its own bounds, which need not start at 0
+            /// It flips within its own bounds, which don't have to start at 0
             var childBounds = p.Drawable.GetBounds();
             Vector2 finalOrigin = new Vector2(
                 flipX ? childBounds.Left + childBounds.Right - p.Origin.X : p.Origin.X,
@@ -290,9 +274,7 @@ public record Sprite : ISprite
         }
     }
 
-    /// <summary>
-    /// Move and stretch this sprite so that its bounds exactly cover <paramref name="destination"/>.
-    /// </summary>
+    /// Moves and stretches it to cover exactly this
     public virtual Sprite ProjectTo(Rectangle destination)
     {
         var bounds = GetBounds();

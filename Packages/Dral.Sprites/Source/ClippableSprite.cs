@@ -44,14 +44,10 @@ public readonly record struct ClippableSpritePart(
     internal Rectangle Source => SourceRect ?? new Rectangle(0, 0, Texture.Width, Texture.Height);
 }
 
-/// <summary>
-/// A flat list of texture parts, which (unlike <see cref="Sprite"/>) can be clipped,
-/// because none of the parts are rotated.
-/// </summary>
+/// A flat list of parts of textures. They're never rotated, so unlike a Sprite, this can be clipped.
 public record ClippableSprite : ISprite
 {
-    /// Bounds are a pure function of <see cref="Parts"/>, so they are computed once whenever
-    /// Parts is set (also through <c>with</c>), which keeps record equality meaningful.
+    /// Computed when Parts is set, also through `with`
     private readonly Rectangle bounds;
 
     public ImmutableArray<ClippableSpritePart> Parts
@@ -84,14 +80,8 @@ public record ClippableSprite : ISprite
 
     ///////////////////////////////////////////////
 
-    /// <summary>
-    /// Keep only what falls inside <paramref name="clipRect"/>, with the result positioned
-    /// relative to the top left of <paramref name="clipRect"/>.
-    /// Texture pixels that are partially inside the clip are kept whole
-    /// (the left/top edge is floored and the right/bottom edge is ceiled).
-    /// Flipped parts (<see cref="ClippableSpritePart.Effects"/>) are handled.
-    /// Assumes positive part scales: parts with a zero scale are dropped.
-    /// </summary>
+    /// Only what's inside `clipRect`, seen from its top left. Pixels that are partly inside are kept whole.
+    /// Parts without a size are dropped, and a negative scale isn't supported.
     public ClippableSprite Clip(Rectangle clipRect)
     {
         var newParts = ImmutableArray.CreateBuilder<ClippableSpritePart>(Parts.Length);
@@ -145,7 +135,7 @@ public record ClippableSprite : ISprite
         return new(newParts.ToImmutable());
     }
 
-    /// Returns the (source space) start and length of the clip along one axis.
+    /// In pixels of the source, along one axis
     private static (int start, int length) ClipAxis(
         int clipStart,
         int clipEnd,
@@ -188,7 +178,7 @@ public record ClippableSprite : ISprite
     public ClippableSprite AddDepth(float depthOffset) =>
         new(Parts.Select(p => p with { Depth = p.Depth + depthOffset }).ToImmutableArray());
 
-    /// Mirror the sprite around <paramref name="origin"/>.
+    /// Mirrors around `origin`
     public ClippableSprite Flip(SpriteEffects effect, Vector2 origin)
     {
         var flipX = effect.HasFlag(SpriteEffects.FlipHorizontally);
@@ -284,7 +274,7 @@ public record ClippableSprite : ISprite
 
             var finalPos = rotatedRelPos + position;
 
-            // Origin mirroring: SpriteBatch keeps the quad in place when flipping
+            /// SpriteBatch keeps it in place when flipping, so the origin has to move
             var src = p.Source;
             Vector2 finalOrigin = new Vector2(
                 flipX ? src.Width - p.Origin.X : p.Origin.X,
@@ -305,9 +295,7 @@ public record ClippableSprite : ISprite
         }
     }
 
-    /// <summary>
-    /// Move and stretch this sprite so that its bounds exactly cover <paramref name="destination"/>.
-    /// </summary>
+    /// Moves and stretches it to cover exactly this
     public ClippableSprite ProjectTo(Rectangle destination)
     {
         var bounds = GetBounds();

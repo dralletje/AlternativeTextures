@@ -6,12 +6,7 @@ namespace Dral.Sprites;
 
 public static class Renderer
 {
-    /// <summary>
-    /// Render into a new texture of <paramref name="width"/> x <paramref name="height"/>.
-    /// The render targets and viewport that were bound before are restored afterwards
-    /// (Stardew renders into its own target for zoom / UI scale, so resetting to the
-    /// backbuffer makes the screen flash).
-    /// </summary>
+    /// Draws into a new texture. What the game was drawing to is put back after: resetting to the screen would make that flash.
     public static Texture2D Render(GraphicsDevice gd, int width, int height, Action<SpriteBatch> render)
     {
         var previousTargets = gd.GetRenderTargets();

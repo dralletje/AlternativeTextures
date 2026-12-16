@@ -32,9 +32,9 @@ record AlternativeTextureFile
     public List<string> CollectiveIds = [];
 
     public List<string> Keywords = [];
-    public List<Season> Seasons = []; // For use by mod user to determine which seasons the texture is valid for
+    /// All of them when it's empty
+    public List<Season> Seasons = [];
 
-    // public int? DefaultVariation;
     public List<VariationFromFile> ManualVariations = [];
 
     /// For the variations without their own
@@ -43,7 +43,7 @@ record AlternativeTextureFile
     /// Normally not everything with the same skin moves at the same moment. With this it does, like for a row of lights.
     public bool AnimateInSync;
 
-    public bool IgnoreBuildingColorMask; // Only usable by Type == "Building"
+    public bool IgnoreBuildingColorMask;
 
     [Obsolete("No longer used due SMAPI 3.14.0 allowing for passive invalidation checks.")]
     public bool EnableContentPatcherCheck;

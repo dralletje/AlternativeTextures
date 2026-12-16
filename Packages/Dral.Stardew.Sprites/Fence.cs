@@ -15,9 +15,8 @@ public enum FenceNeighbours
 
 public closed partial record DrawableWorldObject
 {
-    /// A fence or gate. `Id` is its key in Data/Fences. A torch on it isn't included, and gates never look broken.
-    ///
-    /// The sheet of a gate only has the gates: in the game they're further down in the sheet of a fence.
+    /// A fence or gate, without the torch on it. `Id` is its key in Data/Fences.
+    /// The sheet of a gate only has the gates, which the game has further down in the one of the fence.
     public sealed record Fence(string Id) : DrawableWorldObject
     {
         public FenceNeighbours Neighbours { get; init; } = FenceNeighbours.None;

@@ -28,16 +28,8 @@ public interface IHasChoices : IPaintable
     void Refresh() { }
 }
 
-/// Which skins were chosen, and by which mod.
-///
-/// Every mod has one choice. The one with the highest priority is shown, and of those the last one. Choices of mods that
-/// aren't there anymore don't count, but stay in the save for when they return.
-///
-/// This is stored on the thing, and not left to the mods: in multiplayer, they're in the games of different players. Every
-/// mod has its own key, so when two players change something at the same time, both choices arrive.
-///
-/// Drawing doesn't know about this. What has to be shown is written to the modData that always had the texture, so
-/// everything that only wants to know what something looks like, can look there.
+/// Which skins were chosen for a thing, by which mod. It's stored on the thing, with a key for each mod, so that choices which
+/// players make at the same time all arrive. What has to be shown is written to the modData that drawing reads.
 public static class Choices
 {
     sealed record Choice(

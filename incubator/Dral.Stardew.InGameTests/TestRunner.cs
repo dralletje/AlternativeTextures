@@ -51,7 +51,6 @@ public sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<
     int testIndex = -1;
     readonly List<TestResult> results = [];
 
-    /// State of the running test
     TestContext? context;
     IEnumerator<Wait>? steps;
     Wait? currentWait;

@@ -30,7 +30,7 @@ public static class WorldHelpers
 
     public static IEnumerable<Wait> WarpToFarm() => WarpTo(Game1.getFarm(), Game1.getFarm().GetMainFarmHouseEntry() + new Point(0, 2));
 
-    /// A tile near <paramref name="around"/> where an object could be placed.
+    /// Near `around`, where an object can be placed
     public static Vector2 FindFreeTile(TestContext ctx, GameLocation location, Vector2 around)
     {
         for (var radius = 1; radius <= 8; radius++)

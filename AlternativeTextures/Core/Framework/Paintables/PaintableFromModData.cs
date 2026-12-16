@@ -2,7 +2,6 @@ using StardewValley.Mods;
 
 namespace AlternativeTextures.Framework.Paintables;
 
-/// TODO Validate TextureIdent against the ModelIdentifier ??
 record PaintableFromModData(ModDataDictionary modData) : IHasChoices
 {
     public required ModelIdentifier ModelIdentifier { get; init; }

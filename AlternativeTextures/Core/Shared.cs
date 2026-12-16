@@ -14,7 +14,6 @@ static class AlternativeTextures
 
     internal const string MOD_ID = "PeacefulEnd.AlternativeTextures";
 
-    /// The registry of every texture the content packs provide
     internal static TextureManager textureManager = null!;
 }
 

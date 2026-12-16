@@ -18,11 +18,8 @@ using Dral.Stardew.InGameTests;
 
 namespace GameControl;
 
-/// Lets an outside program play the game with a controller only. It talks to us through files in GAMECONTROL_DIR:
-///   request.json       written by the program: { "id": 1, "kind": "state" | "screenshot" | "press" | "stick" | "wait" | "quit", ... }
-///   response-<id>.json written by us when the request is done: the game state afterwards (and "screenshot": a png path)
-/// One request at a time. Between requests the clock stands still, so the time the program takes to think doesn't matter.
-/// GAMECONTROL_SAVE (optional): load this save from the title screen first.
+/// Lets an outside program play the game with a controller, through request and response files in GAMECONTROL_DIR: see ../README.md.
+/// The clock stands still between requests. GAMECONTROL_SAVE is a save to load first.
 public class ModEntry : Mod
 {
     string dir = "";

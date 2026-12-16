@@ -4,14 +4,8 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Dral.Sprites;
 
-/// <summary>
-/// Something that can be drawn like a <see cref="Texture2D"/>.
-///
-/// Coordinates passed to <see cref="Draw"/> follow <see cref="SpriteBatch"/> semantics:
-/// the sprite's local point <c>origin</c> is placed at <c>position</c>, then the sprite is scaled and
-/// rotated around it. <see cref="SpriteEffects"/> mirror the sprite within its own bounds
-/// (exactly like a texture is mirrored within its source rectangle); they do not move it.
-/// </summary>
+/// Something that can be drawn like a texture: its point `origin` goes to `position`, and it's scaled and rotated around that.
+/// Effects mirror it within its own bounds, so they never move it.
 public interface ISprite : IDraw
 {
     public void Draw(
@@ -28,17 +22,11 @@ public interface ISprite : IDraw
     public int Height { get; }
     public int Width { get; }
 
-    /// <summary>
-    /// The area (in the sprite's own coordinates) this sprite draws into.
-    /// Simple sprites span <c>(0, 0, Width, Height)</c>, composed sprites may start elsewhere.
-    /// </summary>
+    /// Where it draws, in its own coordinates. This is what fits in a rectangle, so it ignores rotation, like in CSS.
+    /// A composed sprite can start somewhere else than at 0.
     public Rectangle GetBounds() => new(0, 0, Width, Height);
 
-    /// <summary>
-    /// The area this sprite actually covers when drawn, including rotations.
-    /// <see cref="GetBounds"/> is the layout box (rotation ignored, like a CSS transform),
-    /// which is what drawing into a rectangle uses. Equal to it unless the sprite rotates.
-    /// </summary>
+    /// Like GetBounds, but with rotation: everything that's drawn
     public Rectangle GetVisualBounds() => GetBounds();
 
     void IDraw.Draw(SpriteBatch spriteBatch, Rectangle destination)
@@ -61,20 +49,13 @@ internal static class SpriteMath
 {
     const float Epsilon = 1e-4f;
 
-    /// <summary>
-    /// The scale needed to stretch <paramref name="bounds"/> onto <paramref name="destination"/>.
-    /// Returns <c>(0, 0)</c> for empty bounds, so an empty sprite never divides by zero.
-    /// </summary>
+    /// 0 when there's nothing to stretch
     public static Vector2 ScaleToFit(Rectangle bounds, Rectangle destination) =>
         bounds.Width is 0 || bounds.Height is 0
             ? Vector2.Zero
             : new Vector2((float)destination.Width / bounds.Width, (float)destination.Height / bounds.Height);
 
-    /// <summary>
-    /// Smallest integer rectangle that contains the float span [min, max].
-    /// Values within <see cref="Epsilon"/> of an integer are treated as that integer, so float
-    /// noise (e.g. from rotating by a quarter turn) doesn't grow the bounds by a pixel.
-    /// </summary>
+    /// The smallest rectangle around these. What's almost a whole number counts as one, or rotating could add a pixel.
     public static Rectangle Enclose(float minX, float minY, float maxX, float maxY)
     {
         var left = (int)MathF.Floor(minX + Epsilon);
@@ -89,7 +70,6 @@ public static class SpriteBatch_ISprite
 {
     extension(SpriteBatch spritebatch)
     {
-        /// Has destination position and scale arguments
         public void Draw(
             ISprite drawable,
             Vector2 position,
@@ -127,9 +107,7 @@ public static class SpriteBatch_ISprite
             texture.Draw(spritebatch, position, color, rotation, origin, scale, effects, layerDepth);
         }
 
-        /// Has destinationRectangle, so no scale.
-        /// Like <see cref="SpriteBatch.Draw(Texture2D, Rectangle, Rectangle?, Color, float, Vector2, SpriteEffects, float)"/>,
-        /// <paramref name="origin"/> is relative to the top left of the sprite's bounds.
+        /// Like in SpriteBatch, `origin` is from the top left of the sprite's bounds here
         public void Draw(
             ISprite texture,
             Rectangle destinationRectangle,

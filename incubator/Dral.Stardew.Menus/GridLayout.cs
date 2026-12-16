@@ -35,7 +35,7 @@ public static class GridLayout
                     return false;
 
                 index++;
-                // Close the group from the previous iteration (before reading `_UI.Frame`!)
+                /// The cell before this one. Has to go before reading `_UI.Frame`.
                 _currentGroup.Dispose();
                 _currentGroup = new();
 
@@ -44,13 +44,12 @@ public static class GridLayout
                 var x = _UI.Frame.X + (itemWidth * size.ColumnFor(index));
                 var y = _UI.Frame.Y + (itemHeight * size.RowFor(index));
 
-                // Open the scope for the current iteration
                 _currentGroup = _UI.Group(new(x: x, y: y, width: itemWidth, height: itemHeight));
 
                 return true;
             }
 
-            // Duck-typed Dispose called automatically by 'foreach'
+            /// Called by `foreach`
             public void Dispose()
             {
                 _currentGroup.Dispose();

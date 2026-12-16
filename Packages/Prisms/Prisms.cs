@@ -22,10 +22,7 @@ public class PrismGenerator : IIncrementalGenerator
 {
     public const string TrackingName = "PrismModel";
 
-    /// <summary>
-    /// The attribute is emitted into every compilation, as an internal type: it only matters at compile time,
-    /// and it has to exist before the generator looks for it.
-    /// </summary>
+    /// Every project gets its own, because it has to be there before the generator looks for it
     public const string AttributeSource =
         // language=C#
         """
@@ -39,11 +36,7 @@ public class PrismGenerator : IIncrementalGenerator
             }
             """;
 
-    /// <summary>
-    /// Only emitted (as an internal type) when no referenced assembly provides a public
-    /// <c>Dral.Optics.IPrism</c>, e.g. the Dral.Optics package. With that package referenced,
-    /// prisms from different assemblies share one interface.
-    /// </summary>
+    /// Only for projects that don't have the one of Dral.Optics, which lets them share prisms
     public const string PrismInterfaceSource =
         // language=C#
         """

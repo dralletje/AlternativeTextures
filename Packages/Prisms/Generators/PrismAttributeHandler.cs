@@ -5,9 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Prisms;
 
-/// <summary>
-/// Equatable location, so the incremental pipeline can cache models that carry one.
-/// </summary>
+/// The generator only runs again when its models change, so those need a location that can be compared
 public sealed record LocationInfo(string FilePath, TextSpan Span, LinePositionSpan LineSpan)
 {
     public Location ToLocation() => Location.Create(FilePath, Span, LineSpan);
@@ -18,13 +16,8 @@ public sealed record LocationInfo(string FilePath, TextSpan Span, LinePositionSp
             : new LocationInfo(location.SourceTree.FilePath, location.SourceSpan, location.GetLineSpan().Span);
 }
 
-/// <summary>
-/// Everything the generator needs from a <c>[Prism]</c> target, as plain strings, so that
-/// the model is equatable and the incremental pipeline can cache it (symbols are not equatable
-/// across compilations).
-/// </summary>
-/// <param name="Namespace">null for the global namespace</param>
-/// <param name="Error">When set, no code is emitted and a diagnostic is reported instead</param>
+/// What the generator needs, as plain strings: those can be compared, and symbols can't.
+/// Namespace is null for the global one. With an Error, that's reported and there's no code.
 public sealed record PrismModel(
     string DisplayName,
     string HintName,

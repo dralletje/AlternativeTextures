@@ -5,10 +5,8 @@ using StardewValley.Mods;
 
 namespace AlternativeTextures.Framework;
 
-/// Skins that only this player sees. They go before all Choices.
-///
-/// The game shares and saves modData, so these are only in memory, next to the modData they go before. They're gone when
-/// the game makes a new object for the thing, and it's up to mods to set them again.
+/// Skins that only this player sees, which go before all Choices. The game shares and saves modData, so these are only in memory,
+/// next to that. They're gone when the game makes a new object for the thing: mods set them again.
 public static class LocalSkins
 {
     sealed record Local(string Mod, TextureIdentifierWithoutSeason Texture, string Variation);

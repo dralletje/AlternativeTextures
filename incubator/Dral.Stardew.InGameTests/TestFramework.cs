@@ -4,27 +4,20 @@ using StardewModdingAPI;
 
 namespace Dral.Stardew.InGameTests;
 
-/// <summary>
-/// One in-game test. The body is a coroutine: it runs on the game thread (inside UpdateTicked)
-/// and can <c>yield return</c> a <see cref="Wait"/> to let the game run before continuing.
-/// </summary>
+/// The body runs on the game's thread. It can `yield return` a Wait, to let the game run before it goes on.
 public record InGameTest(string Name, Func<TestContext, IEnumerable<Wait>> Body);
 
-/// Things a test can wait for between steps.
 public abstract record Wait
 {
-    /// Let the game run for <paramref name="Count"/> update ticks.
     public static Wait Ticks(int Count = 1) => new TicksWait(Count);
 
-    /// Wait for the world to be drawn <paramref name="Count"/> times (so draw patches ran).
+    /// Until the world was drawn this often, so the draw patches ran
     public static Wait Draws(int Count = 1) => new DrawsWait(Count);
 
-    /// Wait (at most <paramref name="TimeoutTicks"/>) until <paramref name="Condition"/> holds.
     public static Wait Until(Func<bool> Condition, string What, int TimeoutTicks = 600) =>
         new UntilWait(Condition, What, TimeoutTicks);
 
-    /// Run <paramref name="Action"/> while the game is mid-draw (inside SMAPI's RenderedWorld,
-    /// with the game's SpriteBatch begun), like a Harmony draw prefix would.
+    /// Runs it while the game is drawing the world, like a patch would
     public static Wait DuringDraw(Action Action) => new DuringDrawWait(Action);
 }
 
@@ -36,7 +29,6 @@ public sealed record UntilWait(Func<bool> Condition, string What, int TimeoutTic
 
 public sealed record DuringDrawWait(Action Action) : Wait;
 
-/// Thrown by asserts. Excluded from the "unexpected exception" bookkeeping.
 public sealed class TestFailedException(string message) : Exception(message);
 
 /// Thrown to skip a test whose preconditions don't hold in the loaded save (e.g. no stable).

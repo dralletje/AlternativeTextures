@@ -170,8 +170,7 @@ public class Computed<T>(Func<T> compute) : ISignal<T>, IDisposable
 
     public void Unsubscribe(object owner) => _subscribers.Remove(owner);
 
-    /// Unsubscribes from everything this computed depends on.
-    /// Reading <see cref="Value"/> afterwards recomputes (and resubscribes).
+    /// Unsubscribes from everything. Reading the value after that computes it again, and subscribes again.
     public void Dispose()
     {
         UnsubscribeFromDeps();
@@ -190,9 +189,7 @@ public class Watcher<T> : IDisposable
     public bool IsDisposed { get; private set; }
     public T Value { get; private set; } = default!;
 
-    /// <param name="onChange">
-    /// Called (synchronously, from inside the setter of the changed signal) when a dependency changes.
-    /// </param>
+    /// `onChange` is called right away when something changes, from inside the setter of that
     public Watcher(Func<T> action, Action? onChange = null)
     {
         _action = action;

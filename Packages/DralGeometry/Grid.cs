@@ -3,10 +3,7 @@ using System.Drawing;
 
 namespace DralGeometry;
 
-/// Size of a grid, with indexes running row-major (left to right, then top to bottom).
-///
-/// Not a positional record on purpose: the constructor parameters stay lowercase (`new(rows: 3, columns: 5)`)
-/// while the properties are `Rows`/`Columns`, without generating duplicate `rows`/`columns` properties.
+/// Indexes go from left to right, and then down. It has a constructor of its own so the parameters are lowercase: `new(rows: 3, columns: 5)`
 public record GridSize
 {
     public GridSize(int rows, int columns)

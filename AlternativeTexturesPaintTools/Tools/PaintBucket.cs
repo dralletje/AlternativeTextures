@@ -30,9 +30,7 @@ class PaintBucketTool(IModHelper Helper) : ICustomTool
         var tile = Game1.player.ActiveTargetTile;
         var objects = tile.GetWorldObjects().ToList();
 
-        /// If you stand before a wall with something on it and you try to use this,
-        /// it will only find the wall, not the item.
-        /// So a small fix to check on tile above if standing in front of a wall:
+        /// Something that hangs on a wall is found one tile higher
         if (objects.Count > 0 && objects.All(x => x is WorldObject.Wallpaper))
         {
             objects = [.. (tile with { Y = tile.Y - 1 }).GetWorldObjects()];

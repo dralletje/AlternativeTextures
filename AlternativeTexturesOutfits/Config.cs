@@ -9,8 +9,8 @@ public sealed class Config
     public bool IncludeNormalLook { get; set; } = true;
 
     /// Names of villagers that always keep their own look
-    public List<string> NeverChange { get; set; } = new();
+    public List<string> NeverChange { get; set; } = [];
 
     /// Ids of skins, or of whole packs, that should never be picked
-    public List<string> NeverPick { get; set; } = new();
+    public List<string> NeverPick { get; set; } = [];
 }

@@ -13,10 +13,8 @@ using StardewValley.TerrainFeatures;
 
 namespace AlternativeTexturesRandom;
 
-/// Gives everything that's new in the world a random skin.
-///
-/// New is what we haven't seen before: what's there when a save is loaded stays as it is. This looks instead of using
-/// SMAPI's events, because there are none for crops, animals, and what's in a mine level when it's made.
+/// Gives everything that's new in the world a random skin. What's there when a save is loaded stays as it is.
+/// It looks around for that, because SMAPI has no events for crops, animals and new mine levels.
 public sealed class ModEntry : Mod
 {
     /// On objects that got a skin from us

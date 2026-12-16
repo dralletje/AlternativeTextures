@@ -226,7 +226,6 @@ public class GridMenu(
             return;
         }
 
-        /// The row we want to see, but no further than the last scrollable row
         var row = Math.Clamp(index / gridSize.Columns, 0, MaxScroll);
         rowsScrolled.Value = row;
 

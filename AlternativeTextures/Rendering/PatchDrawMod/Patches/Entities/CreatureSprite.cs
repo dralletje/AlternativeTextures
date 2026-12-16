@@ -5,10 +5,8 @@ using StardewValley;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.Entities;
 
-/// Makes a creature's sprite use an alternative texture.
-///
-/// A sprite keeps the texture we put in it until the game loads another asset into it (a chick growing up, say), so we
-/// have to put it in again when that happens, and put the game's own texture back when the alternative one is cleared.
+/// Puts the texture of a skin in a creature's sprite. The game loads its own into that now and then, like when a chick grows up,
+/// so it has to be put in again, and back to normal when the skin is gone.
 static class CreatureSprite
 {
     /// The sprites that have our texture in them

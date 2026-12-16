@@ -29,14 +29,12 @@ public record AlternativeTextureModel
 
     public required ImageBytes TextureRaw;
 
-    /// What a villager looks like in conversations
     public ImageBytes? PortraitRaw;
 
     /// For a villager in other clothes, and for a chest with a color (ColoredTexture)
     public SpecialSheets? SpecialTextures;
     public SpecialSheets? SpecialPortraits;
 
-    /// Only for buildings
     public bool IgnoreBuildingColorMask;
     public List<string> Keywords = [];
     public SkinAnimation? Animation;

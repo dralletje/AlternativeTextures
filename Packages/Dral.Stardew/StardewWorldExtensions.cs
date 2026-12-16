@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using StardewValley;
-using StardewValley.GameData.GiantCrops;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 
@@ -13,59 +12,27 @@ public static class StardewWorldExtensions
     {
         public TerrainFeature? GetTerrainFeatureAtTile(Tile tile)
         {
-            var tileVector = tile.ToVector2();
-            if (location.terrainFeatures.GetValueOrNull(tileVector) is { } feature)
-            {
-                return feature;
-            }
-            else
-            {
-                return location.largeTerrainFeatures is { } largeTerrainFeatures
-                    ? largeTerrainFeatures.FirstOrDefault(t => t is not null && t.Tile == tileVector)
-                    : (TerrainFeature?)null;
-            }
+            var position = tile.ToVector2();
+            return location.terrainFeatures.GetValueOrNull(position)
+                ?? location.largeTerrainFeatures?.FirstOrDefault(feature => feature?.Tile == position);
         }
 
+        /// What the player most likely means goes first: what's on a table, then furniture, and rugs last
         public List<Object> GetObjectsAtTile(Tile tile)
         {
-            var objects = new List<Object>();
-            var pixelCoordinates = tile * Game1.tileSize;
+            var (x, y) = (tile.X * Game1.tileSize, tile.Y * Game1.tileSize);
+            var furniture = location.furniture.Where(item => item.boundingBox.Value.Contains(x, y)).ToList();
 
-            // If object is furniture and currently has something on top of it, check that instead
-            foreach (var furniture in location.furniture.Where(c => c.heldObject.Value != null))
-            {
-                if (furniture.boundingBox.Value.Contains(pixelCoordinates.X, pixelCoordinates.Y))
-                {
-                    objects.Add(furniture.heldObject.Value);
-                }
-            }
-
-            // Prioritize checking non-rug furniture first
-            foreach (var furniture in location.furniture.Where(c => c.furniture_type.Value != Furniture.rug))
-            {
-                if (furniture.boundingBox.Value.Contains(pixelCoordinates.X, pixelCoordinates.Y))
-                {
-                    objects.Add(furniture);
-                }
-            }
-
-            // Replicating GameLocation.getObjectAt, but doing objects before rugs
-            // Doing this so the object on top of rugs are given instead of the latter
-            // var tile = new Vector2(x / 64, y / 64);
-            if (location.objects.GetValueOrDefault(tile.ToVector2()) is { } justObject)
-            {
-                objects.Add(justObject);
-            }
-
-            /// Fallback to Stardew implementation for rugs, and cases we might have missed
-            if (location.getObjectAtTile(tile.X, tile.Y) is { } fallbackObject)
-            {
-                if (!objects.Contains(fallbackObject))
-                {
-                    objects.Add(fallbackObject);
-                }
-            }
-
+            List<Object> objects =
+            [
+                .. furniture.Select(item => item.heldObject.Value).Where(held => held is not null),
+                .. furniture.Where(item => item.furniture_type.Value != Furniture.rug),
+            ];
+            if (location.objects.GetValueOrDefault(tile.ToVector2()) is { } placed)
+                objects.Add(placed);
+            /// The game's own answer, for rugs and what we might have missed
+            if (location.getObjectAtTile(tile.X, tile.Y) is { } other && !objects.Contains(other))
+                objects.Add(other);
             return objects;
         }
 
@@ -75,22 +42,11 @@ public static class StardewWorldExtensions
 
     extension(GiantCrop giantCrop)
     {
-        public string? InternalName
-        {
-            get
-            {
-                return giantCrop.GetData() is GiantCropData giantCropData
-                    ? ItemRegistry.GetData(giantCropData.FromItemId)?.InternalName ?? string.Empty
-                    : null;
-            }
-        }
+        public string? InternalName => giantCrop.GetData() is { } data ? ItemRegistry.GetData(data.FromItemId)?.InternalName ?? "" : null;
     }
 
     extension(Flooring floor)
     {
-        public string InternalName
-        {
-            get { return ItemRegistry.GetData(floor.GetData()?.ItemId)?.InternalName ?? string.Empty; }
-        }
+        public string InternalName => ItemRegistry.GetData(floor.GetData()?.ItemId)?.InternalName ?? "";
     }
 }

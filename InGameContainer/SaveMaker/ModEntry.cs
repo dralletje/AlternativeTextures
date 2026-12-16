@@ -11,9 +11,8 @@ using StardewValley.Menus;
 
 namespace SaveMaker;
 
-/// Creates a new game from the title screen, sets the farm up for the in-game tests, saves and quits.
-/// Does nothing unless SAVEMAKER_FARMER is set (the farmer's name; the save folder is named after it).
-/// SAVEMAKER_RESULT, when set, is a file to write the save folder's name to.
+/// Makes a new save for the in-game tests, named after SAVEMAKER_FARMER, and quits. Does nothing without that.
+/// SAVEMAKER_RESULT is the file to write the name of the save folder to.
 public class ModEntry : Mod
 {
     enum Phase

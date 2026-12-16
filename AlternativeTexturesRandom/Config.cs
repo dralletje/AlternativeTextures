@@ -30,7 +30,7 @@ public sealed class Config
     public bool IncludeNormalLook { get; set; } = true;
 
     /// Ids of skins, or of whole packs, that should never be picked
-    public List<string> NeverPick { get; set; } = new();
+    public List<string> NeverPick { get; set; } = [];
 
     public bool IsOnFor(WorldObject thing) =>
         thing switch

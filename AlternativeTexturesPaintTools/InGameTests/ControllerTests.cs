@@ -14,9 +14,8 @@ using StardewValley.Menus;
 
 namespace AlternativeTexturesPaintTools.InGameTests;
 
-/// Played with a controller only (ScriptedGamepad): no warps, no setting the current item, no calling our
-/// code. The test only reads the game to decide where to steer and what to check.
-/// Run it on its own right after loading (`ingame.sh test <save> Controller`) to start from the bed.
+/// Played with only a controller (ScriptedGamepad): no warps, and no calling our code. The game is just read, to know where to go.
+/// To start from the bed, run it on its own: `ingame.sh test <save> Controller`.
 static class ControllerTests
 {
     public static IEnumerable<InGameTest> Get() =>
