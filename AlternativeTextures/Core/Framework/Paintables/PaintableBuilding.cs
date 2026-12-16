@@ -39,7 +39,6 @@ record PaintableBuilding(Building Building) : IHasChoices
         }
 
         Refresh();
-        /// TODO Broadcast resetTexture to other players
     }
 
     public void Refresh() => Building.resetTexture();

@@ -3,26 +3,20 @@ using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.TerrainFeatures;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
-internal class GrassPatch(IModHelper modHelper) : PatchTemplate()
+internal class GrassPatch : PatchTemplate
 {
     private readonly Type _object = typeof(Grass);
-    private const string NAME_PREFIX = "Grass";
 
     internal void Apply(Harmony harmony)
     {
         harmony.Patch(
             AccessTools.Method(_object, nameof(Grass.draw), [typeof(SpriteBatch)]),
             prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
-        );
-        harmony.Patch(
-            AccessTools.Method(_object, nameof(Grass.seasonUpdate), [typeof(bool)]),
-            postfix: new HarmonyMethod(GetType(), nameof(SeasonUpdatePostfix))
         );
     }
 
@@ -39,62 +33,38 @@ internal class GrassPatch(IModHelper modHelper) : PatchTemplate()
         SpriteBatch spriteBatch
     )
     {
-        if (
-            __instance.modData.GetShownName() is { } name
-            && __instance.modData.GetShownVariation() is { } variation
-            && PatchTemplate.GetTextureForUse(name, variation) is { } textureModel
-        )
-        {
-            var tileLocation = __instance.Tile;
-            var textureOffset = 0;
-            var texture = textureModel.TextureFor(__instance);
-            for (var i = 0; i < __instance.numberOfWeeds.Value; i++)
-            {
-                var pos =
-                    (i != 4)
-                        ? (
-                            (tileLocation * 64f)
-                            + new Vector2(
-                                (float)((i % 2 * 64 / 2) + (___offset3[i] * 4) - 4) + 30f,
-                                (i / 2 * 64 / 2) + (___offset4[i] * 4) + 40
-                            )
-                        )
-                        : (
-                            (tileLocation * 64f)
-                            + new Vector2((float)(16 + (___offset1[i] * 4) - 4) + 30f, 16 + (___offset2[i] * 4) + 40)
-                        );
-                spriteBatch.Draw(
-                    texture,
-                    Game1.GlobalToLocal(Game1.viewport, pos),
-                    new Rectangle(0, textureOffset, 15, 20),
-                    Color.White,
-                    ___shakeRotation / (float)(___shakeRandom[i] + 1.0),
-                    new Vector2(7.5f, 17.5f),
-                    4f,
-                    ___flip[i] ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
-                    ((pos.Y + 16f - 20f) / 10000f) + (pos.X / 1E+07f)
-                );
-            }
-            return false;
-        }
-        return true;
-    }
+        if (SkinOf(__instance) is not { } skin)
+            return true;
 
-    private static void SeasonUpdatePostfix(Grass __instance, bool onLoad)
-    {
-        if (
-            __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } textureName
-            && __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation
-            && UniqueTextureIdentifier.TryFromString(textureName, variation) is { } textureIdentifier
-        )
+        var tileLocation = __instance.Tile;
+        var texture = skin.TextureFor(__instance);
+        for (var i = 0; i < __instance.numberOfWeeds.Value; i++)
         {
-            var season = Game1.GetSeasonForLocation(__instance.Location);
-            if (textureIdentifier.Season != season)
-            {
-                __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME] = textureIdentifier
-                    .WithoutSeason.WithSeason(season)
-                    .LegacyId;
-            }
+            var pos =
+                (i != 4)
+                    ? (
+                        (tileLocation * 64f)
+                        + new Vector2(
+                            (float)((i % 2 * 64 / 2) + (___offset3[i] * 4) - 4) + 30f,
+                            (i / 2 * 64 / 2) + (___offset4[i] * 4) + 40
+                        )
+                    )
+                    : (
+                        (tileLocation * 64f)
+                        + new Vector2((float)(16 + (___offset1[i] * 4) - 4) + 30f, 16 + (___offset2[i] * 4) + 40)
+                    );
+            spriteBatch.Draw(
+                texture,
+                Game1.GlobalToLocal(Game1.viewport, pos),
+                new Rectangle(0, 0, 15, 20),
+                Color.White,
+                ___shakeRotation / (float)(___shakeRandom[i] + 1.0),
+                new Vector2(7.5f, 17.5f),
+                4f,
+                ___flip[i] ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
+                ((pos.Y + 16f - 20f) / 10000f) + (pos.X / 1E+07f)
+            );
         }
+        return false;
     }
 }

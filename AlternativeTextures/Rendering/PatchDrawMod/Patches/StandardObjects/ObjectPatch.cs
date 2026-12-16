@@ -3,14 +3,13 @@ using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Objects;
 using Object = StardewValley.Object;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
-internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
+internal class ObjectPatch : PatchTemplate
 {
     private readonly Type _object = typeof(Object);
 
@@ -25,14 +24,6 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
             prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
         );
         harmony.Patch(
-            AccessTools.Method(
-                _object,
-                nameof(Object.drawPlacementBounds),
-                [typeof(SpriteBatch), typeof(GameLocation)]
-            ),
-            prefix: new HarmonyMethod(GetType(), nameof(DrawPlacementBoundsPrefix))
-        );
-        harmony.Patch(
             AccessTools.Method(_object, nameof(Object.DayUpdate), null),
             postfix: new HarmonyMethod(GetType(), nameof(DayUpdatePostfix))
         );
@@ -44,13 +35,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
 
     internal static bool DrawPrefix(Object __instance, SpriteBatch spriteBatch, int x, int y, float alpha = 1f)
     {
-        if (
-            GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            )
-            is not { } textureModel
-        )
+        if (SkinOf(__instance) is not { } skin)
             return true;
 
         // Get the current X index for the source tile
@@ -62,11 +47,11 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
             xTileOffset += 1;
         }
 
-        var texture = textureModel.TextureFor(__instance);
+        var texture = skin.TextureFor(__instance);
         /// The frames of an animation are instead of the game's own
-        if (textureModel.Animation is not null)
+        if (skin.Animation is not null)
             xTileOffset = 0;
-        xTileOffset *= textureModel.TextureWidth;
+        xTileOffset *= skin.TextureWidth;
 
         if (__instance.bigCraftable.Value)
         {
@@ -116,7 +101,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
             spriteBatch.Draw(
                 texture,
                 destination,
-                new Rectangle(xTileOffset, 0, textureModel.TextureWidth, textureModel.TextureHeight),
+                new Rectangle(xTileOffset, 0, skin.TextureWidth, skin.TextureHeight),
                 Color.White * alpha,
                 0f,
                 Vector2.Zero,
@@ -128,7 +113,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
             if (__instance.Name.Equals("Loom") && __instance.MinutesUntilReady > 0)
             {
                 spriteBatch.Draw(
-                    textureModel.Texture,
+                    skin.Texture,
                     __instance.getLocalPosition(Game1.viewport) + new Vector2(32f, 0f),
                     new Rectangle(32, 0, 16, 16),
                     Color.White * alpha,
@@ -241,7 +226,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
             spriteBatch.Draw(
                 texture,
                 position3,
-                new Rectangle(xTileOffset, 0, textureModel.TextureWidth, textureModel.TextureHeight),
+                new Rectangle(xTileOffset, 0, skin.TextureWidth, skin.TextureHeight),
                 color2,
                 0f,
                 origin2,
@@ -341,46 +326,10 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
         return false;
     }
 
-    internal static bool DrawPlacementBoundsPrefix(Object __instance, SpriteBatch spriteBatch, GameLocation location)
-    {
-        // if (__instance.modData.HasShownSkin())
-        // {
-        //     __instance.modData["AlternativeTextureNameCached"] = __instance.modData[
-        //         ModDataKeys.ALTERNATIVE_TEXTURE_NAME
-        //     ];
-        //     __instance.modData.Remove(ModDataKeys.ALTERNATIVE_TEXTURE_NAME);
-        // }
-        return true;
-    }
-
     internal static void DayUpdatePostfix(Object __instance)
     {
-        if (__instance.modData.HasShownSkin())
-        {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
-                return;
-            }
-
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return;
-            }
-
-            if (
-                __instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_SHEET_ID)
-                && __instance.ParentSheetIndex
-                    != int.Parse(__instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_SHEET_ID])
-            )
-            {
-                __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_SHEET_ID] = __instance.ParentSheetIndex.ToString();
-            }
-        }
+        if (SkinOf(__instance) is not null && __instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_SHEET_ID))
+            __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_SHEET_ID] = __instance.ParentSheetIndex.ToString();
     }
 
     internal static void RotPostfix(Object __instance)

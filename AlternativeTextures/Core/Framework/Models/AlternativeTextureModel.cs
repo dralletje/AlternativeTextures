@@ -267,36 +267,6 @@ static class AlternativeTextureModelExtensions
         internal string LegacyIdWithVariant =>
             $"{textureModel.Owner}.{textureModel.ForModel.Type}_{textureModel.ForModel.String}_{textureModel.Variation}";
 
-        [Obsolete("Use `.LegacyId`")]
-        internal string TextureId => textureModel.LegacyId;
-
         public static int MAX_TEXTURE_HEIGHT => 16384;
-
-        [Obsolete("Variations are separate entities now")]
-        public int GetVariations()
-        {
-            return 1;
-        }
-
-        [Obsolete("Smakes Smo Smense!!!!")]
-        public int GetTextureOffset(int _) => 0;
-
-        [Obsolete("Just compare the `.ForModel.Type`")]
-        public string? ItemName => textureModel.ForModel.IsName ? textureModel.ForModel.String : null;
-
-        [Obsolete("Use version without variation")]
-        public Color GetRandomTint(int? variation) => Color.White;
-
-        [Obsolete("Use version without variation")]
-        public bool HasTint(int variation) => false;
-
-        [Obsolete("Use `.ForModel.Type")]
-        internal string GetTextureType() => textureModel.ForModel.Type.ToString();
-
-        ///////////////////////////////////////////////////
-
-        public Color GetRandomTint() => Color.White;
-
-        public bool HasTint() => false;
     }
 }

@@ -8,13 +8,14 @@ using StardewValley;
 using StardewValley.Buildings;
 using StardewValley.Characters;
 using StardewValley.Locations;
+using StardewValley.Mods;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using Object = StardewValley.Object;
 
 namespace AlternativeTextures.PatchDrawMod.Patches;
 
-internal class PatchTemplate()
+internal abstract class PatchTemplate
 {
     internal static string GetBuildingName(Building building)
     {
@@ -51,6 +52,14 @@ internal class PatchTemplate()
 
     /// `Game1.currentLocation` is null on the title screen and while loading.
     private static Season CurrentSeason => Game1.currentLocation?.GetSeason() ?? Game1.season;
+
+    /// What this player has to see this thing with, or null when the game has to draw it
+    protected static AlternativeTextureModel? SkinOf(IHaveModData thing) =>
+        GetTextureForUse(thing.modData.GetShownName(), thing.modData.GetShownVariation());
+
+    /// Crops keep their skin on the dirt, where the skin of the crop before it can still be
+    protected static AlternativeTextureModel? SkinOfCrop(HoeDirt dirt) =>
+        dirt.modData.HasShownSkin() ? GetTextureForUse(IPaintable.From(dirt)) : null;
 
     /// With `forModel`, gives the same pack's texture for that model instead of the one in the name.
     public static AlternativeTextureModel? GetTextureForUse(string? nameMaybe, string? variation, ModelIdentifier? forModel = null)

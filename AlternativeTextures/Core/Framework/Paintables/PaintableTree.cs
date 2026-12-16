@@ -18,7 +18,6 @@ record PaintableTree(Tree Tree) : IHasChoices
     {
         modDataPaintable.ApplyTexture(maybeTexture);
         Refresh();
-        /// TODO Broadcast resetTexture to other players
     }
 
     public void Refresh() => Tree.resetTexture();

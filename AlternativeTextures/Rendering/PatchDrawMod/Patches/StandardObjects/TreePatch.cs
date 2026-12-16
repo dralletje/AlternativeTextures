@@ -1,13 +1,12 @@
 ﻿using AlternativeTextures.Framework;
 using HarmonyLib;
-using StardewModdingAPI;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 using StardewValley.TerrainFeatures;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
-internal class TreePatch(IModHelper modHelper) : PatchTemplate()
+internal class TreePatch : PatchTemplate
 {
     internal void Apply(Harmony harmony)
     {
@@ -21,19 +20,12 @@ internal class TreePatch(IModHelper modHelper) : PatchTemplate()
         );
     }
 
-    private static string? SkinOf(Tree tree) =>
-        tree.modData.GetShownName() is { } name
-        && tree.modData.GetShownVariation() is { } variation
-        && GetTextureForUse(name, variation) is { } skin
-            ? skin.TexturePathFor(tree)
-            : null;
-
     private static bool ChooseTexturePrefix(Tree __instance, ref string __result)
     {
         if (SkinOf(__instance) is not { } skin)
             return true;
 
-        __result = skin;
+        __result = skin.TexturePathFor(__instance);
         return false;
     }
 
@@ -42,7 +34,7 @@ internal class TreePatch(IModHelper modHelper) : PatchTemplate()
     {
         if (!__instance.texture.IsValueCreated || __instance.TextureName is not { } current)
             return;
-        if (SkinOf(__instance) is { } skin ? current != skin : current.StartsWith(AlternativeTextures.TEXTURE_TOKEN_HEADER))
+        if (SkinOf(__instance) is { } skin ? current != skin.TexturePathFor(__instance) : current.StartsWith(AlternativeTextures.TEXTURE_TOKEN_HEADER))
             __instance.resetTexture();
     }
 }

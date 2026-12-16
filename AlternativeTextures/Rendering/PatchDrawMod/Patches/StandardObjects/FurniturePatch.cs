@@ -4,19 +4,13 @@ using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Netcode;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Objects;
 using Object = StardewValley.Object;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
-class Container<T>(T @default)
-{
-    public T Value = @default;
-}
-
-internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
+internal class FurniturePatch : PatchTemplate
 {
     private readonly Type _object = typeof(Furniture);
 
@@ -51,13 +45,7 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
         float alpha = 1f
     )
     {
-        if (
-            GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            )
-            is not { } textureModel
-        )
+        if (SkinOf(__instance) is not { } skin)
             return true;
 
         // Replicate the base draw
@@ -66,9 +54,9 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
             return true;
         }
 
-        var texture = textureModel.TextureFor(__instance);
+        var texture = skin.TextureFor(__instance);
         /// The frames of an animation are instead of the game's own, like that of a lamp that's on
-        var actualSourceIndexOffset = textureModel.Animation is null ? ___sourceIndexOffset.Value : 0;
+        var actualSourceIndexOffset = skin.Animation is null ? ___sourceIndexOffset.Value : 0;
 
         var sourceRect = __instance.sourceRect.Value with
         {
@@ -123,7 +111,7 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
                 );
 
                 var rotationSourceRect = sourceRect;
-                rotationSourceRect.Y += textureModel.TextureHeight / 2;
+                rotationSourceRect.Y += skin.TextureHeight / 2;
                 spriteBatch.Draw(
                     texture,
                     Game1.GlobalToLocal(
@@ -187,7 +175,7 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
                             + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0)
                     )
                 ),
-                __instance.sourceRect.Value,
+                sourceRect,
                 Color.White * alpha,
                 0f,
                 Vector2.Zero,
@@ -405,13 +393,7 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
         float alpha = 1f
     )
     {
-        if (
-            GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            )
-            is not { } textureModel
-        )
+        if (SkinOf(__instance) is not { } skin)
             return true;
 
         // Get the current X index for the source tile
@@ -422,14 +404,14 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
         {
             xTileOffset += 1;
         }
-        if (textureModel.Animation is not null)
+        if (skin.Animation is not null)
             xTileOffset = 0;
-        xTileOffset *= textureModel.TextureWidth;
+        xTileOffset *= skin.TextureWidth;
 
         // Replicate the base draw
-        var sourceRect = new Rectangle(xTileOffset, 0, textureModel.TextureWidth, textureModel.TextureHeight);
+        var sourceRect = new Rectangle(xTileOffset, 0, skin.TextureWidth, skin.TextureHeight);
         spriteBatch.Draw(
-            textureModel.TextureFor(__instance),
+            skin.TextureFor(__instance),
             location,
             sourceRect,
             Color.White * alpha,
@@ -452,13 +434,7 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
         float alpha = 1f
     )
     {
-        if (
-            GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            )
-            is not { } textureModel
-        )
+        if (SkinOf(__instance) is not { } skin)
             return true;
 
         // Replicate the base draw
@@ -469,7 +445,7 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
         };
 
         spriteBatch.Draw(
-            textureModel.TextureFor(__instance),
+            skin.TextureFor(__instance),
             location,
             sourceRect,
             Color.White * alpha,

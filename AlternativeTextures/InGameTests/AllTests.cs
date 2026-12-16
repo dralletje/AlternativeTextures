@@ -19,7 +19,7 @@ static class AllTests
         new[]
         {
             ContentPackTests.Get(),
-            new PatchTests(AlternativeTextures.MOD_ID, ["GameLocation.seasonUpdate", "Tree.ChooseTexture"]).Get(),
+            new PatchTests(AlternativeTextures.MOD_ID, ["Furniture.draw", "Tree.ChooseTexture"]).Get(),
             ParsingTests.Get(),
             WorldTests.Get(),
             CreatureTests.Get(),

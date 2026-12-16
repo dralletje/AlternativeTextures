@@ -4,13 +4,12 @@ using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Netcode;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.TerrainFeatures;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
-internal class BushPatch(IModHelper modHelper) : PatchTemplate()
+internal class BushPatch : PatchTemplate
 {
     private readonly Type _object = typeof(Bush);
 
@@ -30,108 +29,100 @@ internal class BushPatch(IModHelper modHelper) : PatchTemplate()
         SpriteBatch spriteBatch
     )
     {
-        if (IPaintable.From(__instance)?.TextureIdentifier is { } textureIdentifier)
+        if (SkinOf(__instance) is not { } skin)
+            return true;
+
+        var tileLocation = __instance.Tile;
+
+        var effectiveSize = getEffectiveSize(__instance.size.Value);
+        if (__instance.drawShadow.Value)
         {
-            var textureModel = AlternativeTextures.textureManager.GetTexture(
-                textureIdentifier.WithSeason(Game1.currentLocation.GetSeason())
-            );
-
-            if (textureModel is null)
-                return true;
-            var tileLocation = __instance.Tile;
-
-            var effectiveSize = getEffectiveSize(__instance.size.Value);
-            if (__instance.drawShadow.Value)
+            if (effectiveSize > 0)
             {
-                if (effectiveSize > 0)
-                {
-                    spriteBatch.Draw(
-                        Game1.mouseCursors,
-                        Game1.GlobalToLocal(
-                            Game1.viewport,
-                            new Vector2(
-                                ((tileLocation.X + ((effectiveSize == 1) ? 0.5f : 1f)) * 64f) - 51f,
-                                (tileLocation.Y * 64f) - 16f + ___yDrawOffset
-                            )
-                        ),
-                        Bush.shadowSourceRect,
-                        Color.White,
-                        0f,
-                        Vector2.Zero,
-                        4f,
-                        __instance.flipped.Value ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
-                        1E-06f
-                    );
-                }
-                else
-                {
-                    spriteBatch.Draw(
-                        Game1.shadowTexture,
-                        Game1.GlobalToLocal(
-                            Game1.viewport,
-                            new Vector2(
-                                (tileLocation.X * 64f) + 32f,
-                                (tileLocation.Y * 64f) + 64f - 4f + ___yDrawOffset
-                            )
-                        ),
-                        Game1.shadowTexture.Bounds,
-                        Color.White,
-                        0f,
-                        new Vector2(Game1.shadowTexture.Bounds.Center.X, Game1.shadowTexture.Bounds.Center.Y),
-                        4f,
-                        SpriteEffects.None,
-                        1E-06f
-                    );
-                }
-            }
-
-            var textureOffset = 0;
-            var sourceRect = new Rectangle(
-                __instance.tileSheetOffset.Value == 1 && __instance.inBloom() ? 32 : 0,
-                textureOffset,
-                ___sourceRect.Value.Width,
-                ___sourceRect.Value.Height
-            );
-            if (__instance.size.Value == Bush.greenTeaBush)
-            {
-                sourceRect = new Rectangle(
-                    (Math.Min(2, __instance.getAge() / 10) * 16) + (__instance.tileSheetOffset.Value * 16),
-                    textureOffset,
-                    16,
-                    32
+                spriteBatch.Draw(
+                    Game1.mouseCursors,
+                    Game1.GlobalToLocal(
+                        Game1.viewport,
+                        new Vector2(
+                            ((tileLocation.X + ((effectiveSize == 1) ? 0.5f : 1f)) * 64f) - 51f,
+                            (tileLocation.Y * 64f) - 16f + ___yDrawOffset
+                        )
+                    ),
+                    Bush.shadowSourceRect,
+                    Color.White,
+                    0f,
+                    Vector2.Zero,
+                    4f,
+                    __instance.flipped.Value ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
+                    1E-06f
                 );
             }
-            spriteBatch.Draw(
-                textureModel.TextureFor(__instance),
-                Game1.GlobalToLocal(
-                    Game1.viewport,
-                    new Vector2(
-                        (tileLocation.X * 64f) + (float)((effectiveSize + 1) * 64 / 2),
-                        ((tileLocation.Y + 1f) * 64f)
-                            - (float)(
-                                (
-                                    effectiveSize > 0
-                                    && (!__instance.townBush.Value || effectiveSize != 1)
-                                    && __instance.size.Value != 4
-                                )
-                                    ? 64
-                                    : 0
-                            )
-                            + ___yDrawOffset
-                    )
-                ),
-                sourceRect,
-                Color.White,
-                ___shakeRotation,
-                new Vector2((effectiveSize + 1) * 16 / 2, 32f),
-                4f,
-                __instance.flipped.Value ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
-                ((float)(__instance.getBoundingBox().Center.Y + 48) / 10000f) - (tileLocation.X / 1000000f)
-            );
-
-            return false;
+            else
+            {
+                spriteBatch.Draw(
+                    Game1.shadowTexture,
+                    Game1.GlobalToLocal(
+                        Game1.viewport,
+                        new Vector2(
+                            (tileLocation.X * 64f) + 32f,
+                            (tileLocation.Y * 64f) + 64f - 4f + ___yDrawOffset
+                        )
+                    ),
+                    Game1.shadowTexture.Bounds,
+                    Color.White,
+                    0f,
+                    new Vector2(Game1.shadowTexture.Bounds.Center.X, Game1.shadowTexture.Bounds.Center.Y),
+                    4f,
+                    SpriteEffects.None,
+                    1E-06f
+                );
+            }
         }
-        return true;
+
+        var sourceRect = new Rectangle(
+            __instance.tileSheetOffset.Value == 1 && __instance.inBloom() ? 32 : 0,
+            0,
+            ___sourceRect.Value.Width,
+            ___sourceRect.Value.Height
+        );
+        if (__instance.size.Value == Bush.greenTeaBush)
+        {
+            sourceRect = new Rectangle(
+                (Math.Min(2, __instance.getAge() / 10) * 16) + (__instance.tileSheetOffset.Value * 16),
+                0,
+                16,
+                32
+            );
+        }
+        spriteBatch.Draw(
+            skin.TextureFor(__instance),
+            Game1.GlobalToLocal(
+                Game1.viewport,
+                new Vector2(
+                    (tileLocation.X * 64f) + (float)((effectiveSize + 1) * 64 / 2),
+                    ((tileLocation.Y + 1f) * 64f)
+                        - (float)(
+                            (
+                                effectiveSize > 0
+                                && (!__instance.townBush.Value || effectiveSize != 1)
+                                && __instance.size.Value != 4
+                            )
+                                ? 64
+                                : 0
+                        )
+                        + ___yDrawOffset
+                )
+            ),
+            sourceRect,
+            Color.White,
+            ___shakeRotation,
+            new Vector2((effectiveSize + 1) * 16 / 2, 32f),
+            4f,
+            __instance.flipped.Value ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
+            ((float)(__instance.getBoundingBox().Center.Y + 48) / 10000f) - (tileLocation.X / 1000000f)
+        );
+
+        return false;
     }
 
     private static int getEffectiveSize(int size)

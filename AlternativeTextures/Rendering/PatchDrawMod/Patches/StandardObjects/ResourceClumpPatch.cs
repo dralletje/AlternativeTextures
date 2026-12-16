@@ -3,13 +3,12 @@ using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.TerrainFeatures;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
-internal class ResourceClumpPatch(IModHelper modHelper) : PatchTemplate()
+internal class ResourceClumpPatch : PatchTemplate
 {
     private readonly Type _object = typeof(ResourceClump);
 
@@ -19,76 +18,33 @@ internal class ResourceClumpPatch(IModHelper modHelper) : PatchTemplate()
             AccessTools.Method(_object, nameof(ResourceClump.draw), [typeof(SpriteBatch)]),
             prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
         );
-        harmony.Patch(
-            AccessTools.Method(typeof(TerrainFeature), nameof(TerrainFeature.seasonUpdate), [typeof(bool)]),
-            postfix: new HarmonyMethod(GetType(), nameof(SeasonUpdatePostfix))
-        );
     }
 
     private static bool DrawPrefix(ResourceClump __instance, float ___shakeTimer, SpriteBatch spriteBatch)
     {
-        if (__instance.modData.HasShownSkin())
+        if (SkinOf(__instance) is not { } skin)
+            return true;
+
+        var position = __instance.Tile * 64f;
+        if (___shakeTimer > 0f)
         {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
-                return true;
-            }
-
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-
-            var position = __instance.Tile * 64f;
-            if (___shakeTimer > 0f)
-            {
-                position.X += (float)Math.Sin(Math.PI * 2.0 / (double)___shakeTimer) * 4f;
-            }
-
-            var textureOffset = textureModel.GetTextureOffset(textureVariation);
-            Rectangle sourceRect = new Rectangle(0, textureOffset, __instance.width.Value * 16, __instance.height.Value * 16);
-
-            spriteBatch.Draw(
-                textureModel.TextureFor(__instance),
-                Game1.GlobalToLocal(Game1.viewport, position),
-                sourceRect,
-                Color.White,
-                0f,
-                Vector2.Zero,
-                4f,
-                SpriteEffects.None,
-                ((__instance.Tile.Y + 1f) * 64f / 10000f) + (__instance.Tile.X / 100000f)
-            );
-
-            return false;
+            position.X += (float)Math.Sin(Math.PI * 2.0 / (double)___shakeTimer) * 4f;
         }
 
-        return true;
-    }
+        Rectangle sourceRect = new Rectangle(0, 0, __instance.width.Value * 16, __instance.height.Value * 16);
 
-    private static void SeasonUpdatePostfix(TerrainFeature __instance, bool onLoad)
-    {
-        if (__instance is ResourceClump resourceClump)
-        {
-            if (
-                __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } textureName
-                && __instance.modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation
-                && UniqueTextureIdentifier.TryFromString(textureName, variation) is { } textureIdentifier
-            )
-            {
-                var season = Game1.GetSeasonForLocation(__instance.Location);
-                if (textureIdentifier.Season != season)
-                {
-                    __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME] = textureIdentifier
-                        .WithoutSeason.WithSeason(season)
-                        .LegacyId;
-                }
-            }
-        }
+        spriteBatch.Draw(
+            skin.TextureFor(__instance),
+            Game1.GlobalToLocal(Game1.viewport, position),
+            sourceRect,
+            Color.White,
+            0f,
+            Vector2.Zero,
+            4f,
+            SpriteEffects.None,
+            ((__instance.Tile.Y + 1f) * 64f / 10000f) + (__instance.Tile.X / 100000f)
+        );
+
+        return false;
     }
 }

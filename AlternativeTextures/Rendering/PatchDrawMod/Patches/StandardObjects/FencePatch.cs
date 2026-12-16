@@ -3,12 +3,11 @@ using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using StardewModdingAPI;
 using StardewValley;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
-internal class FencePatch(IModHelper modHelper) : PatchTemplate()
+internal class FencePatch : PatchTemplate
 {
     private readonly Type _object = typeof(Fence);
     private const int VANILLA_FENCE_TEXTURE_WIDTH = 48;
@@ -27,256 +26,240 @@ internal class FencePatch(IModHelper modHelper) : PatchTemplate()
 
     private static bool DrawPrefix(Fence __instance, SpriteBatch b, int x, int y, float alpha = 1f)
     {
-        if (__instance.modData.HasShownSkin())
+        if (SkinOf(__instance) is not { } skin)
+            return true;
+
+        var sourceRectPosition = 1;
+        var drawSum = __instance.getDrawSum();
+        if ((float)__instance.health.Value > 1f || __instance.repairQueued.Value)
         {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
-                return true;
-            }
-
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-            var sourceRectPosition = 1;
-            var drawSum = __instance.getDrawSum();
-            if ((float)__instance.health.Value > 1f || __instance.repairQueued.Value)
-            {
-                sourceRectPosition = Fence.fenceDrawGuide[drawSum];
-            }
-
-            var gateOffset = __instance.isGate.Value ? 128 : 0;
-            var textureOffset = textureModel.GetTextureOffset(textureVariation);
-            if (__instance.isGate.Value)
-            {
-                Vector2 offset = new Vector2(0f, 0f);
-                switch (drawSum)
-                {
-                    case 10:
-                        b.Draw(
-                            textureModel.TextureFor(__instance),
-                            Game1.GlobalToLocal(Game1.viewport, offset + new Vector2((x * 64) - 16, (y * 64) - 128)),
-                            new Rectangle(
-                                (__instance.gatePosition.Value == 88) ? 24 : 0,
-                                textureOffset + (192 - gateOffset),
-                                24,
-                                48
-                            ),
-                            Color.White,
-                            0f,
-                            Vector2.Zero,
-                            4f,
-                            SpriteEffects.None,
-                            (float)((y * 64) + 32 + 1) / 10000f
-                        );
-                        return false;
-                    case 100:
-                        b.Draw(
-                            textureModel.TextureFor(__instance),
-                            Game1.GlobalToLocal(Game1.viewport, offset + new Vector2((x * 64) - 16, (y * 64) - 128)),
-                            new Rectangle(
-                                (__instance.gatePosition.Value == 88) ? 24 : 0,
-                                textureOffset + (240 - gateOffset),
-                                24,
-                                48
-                            ),
-                            Color.White,
-                            0f,
-                            Vector2.Zero,
-                            4f,
-                            SpriteEffects.None,
-                            (float)((y * 64) + 32 + 1) / 10000f
-                        );
-                        return false;
-                    case 1000:
-                        b.Draw(
-                            textureModel.TextureFor(__instance),
-                            Game1.GlobalToLocal(
-                                Game1.viewport,
-                                offset + new Vector2((x * 64) + 20, (y * 64) - 64 - 20)
-                            ),
-                            new Rectangle(
-                                (__instance.gatePosition.Value == 88) ? 24 : 0,
-                                textureOffset + (288 - gateOffset),
-                                24,
-                                32
-                            ),
-                            Color.White,
-                            0f,
-                            Vector2.Zero,
-                            4f,
-                            SpriteEffects.None,
-                            (float)((y * 64) - 32 + 2) / 10000f
-                        );
-                        return false;
-                    case 500:
-                        b.Draw(
-                            textureModel.TextureFor(__instance),
-                            Game1.GlobalToLocal(
-                                Game1.viewport,
-                                offset + new Vector2((x * 64) + 20, (y * 64) - 64 - 20)
-                            ),
-                            new Rectangle(
-                                (__instance.gatePosition.Value == 88) ? 24 : 0,
-                                textureOffset + (320 - gateOffset),
-                                24,
-                                32
-                            ),
-                            Color.White,
-                            0f,
-                            Vector2.Zero,
-                            4f,
-                            SpriteEffects.None,
-                            (float)((y * 64) + 96 - 1) / 10000f
-                        );
-                        return false;
-                    case 110:
-                        b.Draw(
-                            textureModel.TextureFor(__instance),
-                            Game1.GlobalToLocal(Game1.viewport, offset + new Vector2((x * 64) - 16, (y * 64) - 64)),
-                            new Rectangle(
-                                (__instance.gatePosition.Value == 88) ? 24 : 0,
-                                textureOffset + (128 - gateOffset),
-                                24,
-                                32
-                            ),
-                            Color.White,
-                            0f,
-                            Vector2.Zero,
-                            4f,
-                            SpriteEffects.None,
-                            (float)((y * 64) + 32 + 1) / 10000f
-                        );
-                        return false;
-                    case 1500:
-                        b.Draw(
-                            textureModel.TextureFor(__instance),
-                            Game1.GlobalToLocal(
-                                Game1.viewport,
-                                offset + new Vector2((x * 64) + 20, (y * 64) - 64 - 20)
-                            ),
-                            new Rectangle(
-                                (__instance.gatePosition.Value == 88) ? 16 : 0,
-                                textureOffset + (160 - gateOffset),
-                                16,
-                                16
-                            ),
-                            Color.White,
-                            0f,
-                            Vector2.Zero,
-                            4f,
-                            SpriteEffects.None,
-                            (float)((y * 64) - 32 + 2) / 10000f
-                        );
-                        b.Draw(
-                            textureModel.TextureFor(__instance),
-                            Game1.GlobalToLocal(
-                                Game1.viewport,
-                                offset + new Vector2((x * 64) + 20, (y * 64) - 64 + 44)
-                            ),
-                            new Rectangle(
-                                (__instance.gatePosition.Value == 88) ? 16 : 0,
-                                textureOffset + (176 - gateOffset),
-                                16,
-                                16
-                            ),
-                            Color.White,
-                            0f,
-                            Vector2.Zero,
-                            4f,
-                            SpriteEffects.None,
-                            (float)((y * 64) + 96 - 1) / 10000f
-                        );
-                        return false;
-                }
-                sourceRectPosition = 5;
-            }
-            else if (__instance.heldObject.Value != null)
-            {
-                var offset2 = Vector2.Zero;
-                switch (drawSum)
-                {
-                    case 10:
-                        if (__instance.ItemId == "323")
-                        {
-                            offset2.X = -4f;
-                        }
-                        else if (__instance.ItemId == "324")
-                        {
-                            offset2.X = 8f;
-                        }
-                        else
-                        {
-                            offset2.X = 0f;
-                        }
-                        break;
-                    case 100:
-                        if (__instance.ItemId == "323")
-                        {
-                            offset2.X = 0f;
-                        }
-                        else if (__instance.ItemId == "324")
-                        {
-                            offset2.X = -8f;
-                        }
-                        else
-                        {
-                            offset2.X = -4f;
-                        }
-                        break;
-                }
-                if (__instance.ItemId == "323")
-                {
-                    offset2.Y = 16f;
-                }
-                else if (__instance.ItemId == "324")
-                {
-                    offset2.Y -= 8f;
-                }
-                if (__instance.ItemId == "324")
-                {
-                    offset2.X -= 2f;
-                }
-
-                __instance.heldObject.Value.draw(
-                    b,
-                    (x * 64) + (int)offset2.X,
-                    ((y - 1) * 64) - 16 + (int)offset2.Y,
-                    (float)((y * 64) + 64) / 10000f,
-                    1f
-                );
-            }
-
-            b.Draw(
-                textureModel.TextureFor(__instance),
-                Game1.GlobalToLocal(Game1.viewport, new Vector2(x * 64, (y * 64) - 64)),
-                new Rectangle(
-                    sourceRectPosition * Fence.fencePieceWidth % VANILLA_FENCE_TEXTURE_WIDTH,
-                    textureOffset
-                        + (
-                            sourceRectPosition
-                            * Fence.fencePieceWidth
-                            / VANILLA_FENCE_TEXTURE_WIDTH
-                            * Fence.fencePieceHeight
-                        ),
-                    Fence.fencePieceWidth,
-                    Fence.fencePieceHeight
-                ),
-                Color.White,
-                0f,
-                Vector2.Zero,
-                4f,
-                SpriteEffects.None,
-                (float)((y * 64) + 32) / 10000f
-            );
-
-            return false;
+            sourceRectPosition = Fence.fenceDrawGuide[drawSum];
         }
-        return true;
+
+        var gateOffset = __instance.isGate.Value ? 128 : 0;
+        if (__instance.isGate.Value)
+        {
+            Vector2 offset = new Vector2(0f, 0f);
+            switch (drawSum)
+            {
+                case 10:
+                    b.Draw(
+                        skin.TextureFor(__instance),
+                        Game1.GlobalToLocal(Game1.viewport, offset + new Vector2((x * 64) - 16, (y * 64) - 128)),
+                        new Rectangle(
+                            (__instance.gatePosition.Value == 88) ? 24 : 0,
+                            192 - gateOffset,
+                            24,
+                            48
+                        ),
+                        Color.White,
+                        0f,
+                        Vector2.Zero,
+                        4f,
+                        SpriteEffects.None,
+                        (float)((y * 64) + 32 + 1) / 10000f
+                    );
+                    return false;
+                case 100:
+                    b.Draw(
+                        skin.TextureFor(__instance),
+                        Game1.GlobalToLocal(Game1.viewport, offset + new Vector2((x * 64) - 16, (y * 64) - 128)),
+                        new Rectangle(
+                            (__instance.gatePosition.Value == 88) ? 24 : 0,
+                            240 - gateOffset,
+                            24,
+                            48
+                        ),
+                        Color.White,
+                        0f,
+                        Vector2.Zero,
+                        4f,
+                        SpriteEffects.None,
+                        (float)((y * 64) + 32 + 1) / 10000f
+                    );
+                    return false;
+                case 1000:
+                    b.Draw(
+                        skin.TextureFor(__instance),
+                        Game1.GlobalToLocal(
+                            Game1.viewport,
+                            offset + new Vector2((x * 64) + 20, (y * 64) - 64 - 20)
+                        ),
+                        new Rectangle(
+                            (__instance.gatePosition.Value == 88) ? 24 : 0,
+                            288 - gateOffset,
+                            24,
+                            32
+                        ),
+                        Color.White,
+                        0f,
+                        Vector2.Zero,
+                        4f,
+                        SpriteEffects.None,
+                        (float)((y * 64) - 32 + 2) / 10000f
+                    );
+                    return false;
+                case 500:
+                    b.Draw(
+                        skin.TextureFor(__instance),
+                        Game1.GlobalToLocal(
+                            Game1.viewport,
+                            offset + new Vector2((x * 64) + 20, (y * 64) - 64 - 20)
+                        ),
+                        new Rectangle(
+                            (__instance.gatePosition.Value == 88) ? 24 : 0,
+                            320 - gateOffset,
+                            24,
+                            32
+                        ),
+                        Color.White,
+                        0f,
+                        Vector2.Zero,
+                        4f,
+                        SpriteEffects.None,
+                        (float)((y * 64) + 96 - 1) / 10000f
+                    );
+                    return false;
+                case 110:
+                    b.Draw(
+                        skin.TextureFor(__instance),
+                        Game1.GlobalToLocal(Game1.viewport, offset + new Vector2((x * 64) - 16, (y * 64) - 64)),
+                        new Rectangle(
+                            (__instance.gatePosition.Value == 88) ? 24 : 0,
+                            128 - gateOffset,
+                            24,
+                            32
+                        ),
+                        Color.White,
+                        0f,
+                        Vector2.Zero,
+                        4f,
+                        SpriteEffects.None,
+                        (float)((y * 64) + 32 + 1) / 10000f
+                    );
+                    return false;
+                case 1500:
+                    b.Draw(
+                        skin.TextureFor(__instance),
+                        Game1.GlobalToLocal(
+                            Game1.viewport,
+                            offset + new Vector2((x * 64) + 20, (y * 64) - 64 - 20)
+                        ),
+                        new Rectangle(
+                            (__instance.gatePosition.Value == 88) ? 16 : 0,
+                            160 - gateOffset,
+                            16,
+                            16
+                        ),
+                        Color.White,
+                        0f,
+                        Vector2.Zero,
+                        4f,
+                        SpriteEffects.None,
+                        (float)((y * 64) - 32 + 2) / 10000f
+                    );
+                    b.Draw(
+                        skin.TextureFor(__instance),
+                        Game1.GlobalToLocal(
+                            Game1.viewport,
+                            offset + new Vector2((x * 64) + 20, (y * 64) - 64 + 44)
+                        ),
+                        new Rectangle(
+                            (__instance.gatePosition.Value == 88) ? 16 : 0,
+                            176 - gateOffset,
+                            16,
+                            16
+                        ),
+                        Color.White,
+                        0f,
+                        Vector2.Zero,
+                        4f,
+                        SpriteEffects.None,
+                        (float)((y * 64) + 96 - 1) / 10000f
+                    );
+                    return false;
+            }
+            sourceRectPosition = 5;
+        }
+        else if (__instance.heldObject.Value != null)
+        {
+            var offset2 = Vector2.Zero;
+            switch (drawSum)
+            {
+                case 10:
+                    if (__instance.ItemId == "323")
+                    {
+                        offset2.X = -4f;
+                    }
+                    else if (__instance.ItemId == "324")
+                    {
+                        offset2.X = 8f;
+                    }
+                    else
+                    {
+                        offset2.X = 0f;
+                    }
+                    break;
+                case 100:
+                    if (__instance.ItemId == "323")
+                    {
+                        offset2.X = 0f;
+                    }
+                    else if (__instance.ItemId == "324")
+                    {
+                        offset2.X = -8f;
+                    }
+                    else
+                    {
+                        offset2.X = -4f;
+                    }
+                    break;
+            }
+            if (__instance.ItemId == "323")
+            {
+                offset2.Y = 16f;
+            }
+            else if (__instance.ItemId == "324")
+            {
+                offset2.Y -= 8f;
+            }
+            if (__instance.ItemId == "324")
+            {
+                offset2.X -= 2f;
+            }
+
+            __instance.heldObject.Value.draw(
+                b,
+                (x * 64) + (int)offset2.X,
+                ((y - 1) * 64) - 16 + (int)offset2.Y,
+                (float)((y * 64) + 64) / 10000f,
+                1f
+            );
+        }
+
+        b.Draw(
+            skin.TextureFor(__instance),
+            Game1.GlobalToLocal(Game1.viewport, new Vector2(x * 64, (y * 64) - 64)),
+            new Rectangle(
+                sourceRectPosition * Fence.fencePieceWidth % VANILLA_FENCE_TEXTURE_WIDTH,
+                0
+                    + (
+                        sourceRectPosition
+                        * Fence.fencePieceWidth
+                        / VANILLA_FENCE_TEXTURE_WIDTH
+                        * Fence.fencePieceHeight
+                    ),
+                Fence.fencePieceWidth,
+                Fence.fencePieceHeight
+            ),
+            Color.White,
+            0f,
+            Vector2.Zero,
+            4f,
+            SpriteEffects.None,
+            (float)((y * 64) + 32) / 10000f
+        );
+
+        return false;
     }
 }

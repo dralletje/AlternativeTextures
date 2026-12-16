@@ -13,7 +13,7 @@ using StardewValley.Buildings;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.Buildings;
 
-internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
+internal class BuildingPatch : PatchTemplate
 {
     private readonly Type _entity = typeof(Building);
     private const int TRACTOR_GARAGE_ID = -794739;
@@ -42,7 +42,7 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
     private static readonly ConditionalWeakTable<Building, Tuple<string?, string?, int>> madeFor = new();
 
     private static int FrameOf(Building building) =>
-        GetTextureForUse(building.modData.GetShownName(), building.modData.GetShownVariation())?.CurrentFrame(building) ?? 0;
+        SkinOf(building)?.CurrentFrame(building) ?? 0;
 
     private static void UpdatePostfix(Building __instance, GameTime time)
     {
@@ -117,61 +117,21 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
     {
         madeFor.AddOrUpdate(__instance, Tuple.Create(__instance.modData.GetShownName(), __instance.modData.GetShownVariation(), FrameOf(__instance)));
 
-        if (__instance.modData.HasShownSkin())
-        {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
-                return true;
-            }
+        if (SkinOf(__instance) is not { } skin)
+            return true;
 
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-
-            __instance.texture = new Lazy<Texture2D>(
-                delegate
-                {
-                    return GetBuildingTextureWithPaint(__instance, textureModel, textureVariation);
-                }
-            );
-            return false;
-        }
-
-        return true;
+        __instance.texture = new Lazy<Texture2D>(() => GetBuildingTextureWithPaint(__instance, skin));
+        return false;
     }
 
     private static void GetSourceRectPostfix(Building __instance, ref Rectangle __result)
     {
-        if (__instance.modData.HasShownSkin() is false)
-        {
+        if (SkinOf(__instance) is null)
             return;
-        }
-
-        var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-        if (textureModel is null)
-        {
-            return;
-        }
-
-        var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-        if (textureVariation == -1)
-        {
-            return;
-        }
 
         var buildingData = __instance.GetData();
         var xOffset = buildingData is null ? 0 : buildingData.SourceRect.X;
-        var yOffset =
-            textureModel.GetTextureOffset(textureVariation) + (buildingData is null ? 0 : buildingData.SourceRect.Y);
+        var yOffset = buildingData is null ? 0 : buildingData.SourceRect.Y;
 
         // Handle Greenhouse logic
         if (__instance.buildingType.Value == "Greenhouse")
@@ -215,11 +175,6 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
         if (__instance.buildingType.Value == "Farmhouse")
             SetMailboxTexture(__instance);
 
-        if (__instance.modData.HasShownSkin() is false)
-        {
-            return true;
-        }
-
         if (__instance is Stable || __instance.maxOccupants.Value == TRACTOR_GARAGE_ID)
         {
             if (__instance.isMoving || __instance.daysOfConstructionLeft.Value > 0)
@@ -227,22 +182,10 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
                 return true;
             }
 
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
+            if (SkinOf(__instance) is not { } skin)
                 return true;
-            }
 
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-
-            var paintedTexture = BuildingPatch.GetBuildingTextureWithPaint(__instance, textureModel, textureVariation);
+            var paintedTexture = GetBuildingTextureWithPaint(__instance, skin);
 
             __instance.drawShadow(b);
             b.Draw(
@@ -305,8 +248,7 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
     }
 
     private sealed class PaintedTextureCacheEntry(
-        AlternativeTextureModel textureModel,
-        int textureVariation,
+        AlternativeTextureModel skin,
         Texture2D baseTexture,
         bool canReallyBePainted,
         PaintSnapshot? paint,
@@ -314,19 +256,17 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
         Texture2D? paintedTexture
     )
     {
-        public AlternativeTextureModel TextureModel => textureModel;
+        public AlternativeTextureModel Skin => skin;
         public Texture2D Texture => texture;
         public Texture2D? PaintedTexture => paintedTexture;
 
         public bool Matches(
-            AlternativeTextureModel otherTextureModel,
-            int otherTextureVariation,
+            AlternativeTextureModel otherSkin,
             Texture2D otherBaseTexture,
             bool otherCanReallyBePainted,
             PaintSnapshot? otherPaint
         ) =>
-            ReferenceEquals(textureModel, otherTextureModel)
-            && textureVariation == otherTextureVariation
+            ReferenceEquals(skin, otherSkin)
             && ReferenceEquals(baseTexture, otherBaseTexture)
             && canReallyBePainted == otherCanReallyBePainted
             && paint == otherPaint
@@ -340,23 +280,19 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
 
     /// GetBuildingTextureWithPaint is called every frame from DrawPrefix (stables / tractor garages),
     /// and flattening renders to a RenderTarget, so cache the result per building
-    /// until the texture, variation or paint color changes. Every frame of an animation has its own.
+    /// until the texture or paint color changes. Every frame of an animation has its own.
     private static readonly ConditionalWeakTable<Building, Dictionary<Texture2D, PaintedTextureCacheEntry>> paintedTextureCache = new();
 
     internal static Texture2D GetBuildingTextureWithPaint(
         Building building,
-        AlternativeTextureModel textureModel,
-        int textureVariation,
-        bool canBePaintedOverride = false
+        AlternativeTextureModel skin
     )
     {
-        var yOffset = textureModel.GetTextureOffset(textureVariation);
+        var baseTexture = skin.TextureFor(building);
 
-        var baseTexture = textureModel.TextureFor(building);
-
-        // Handle instances where required paint masks are missing but textureModel.IgnoreBuildingColorMask is false
+        // Handle instances where required paint masks are missing but skin.IgnoreBuildingColorMask is false
         var canReallyBePainted =
-            (building.CanBePainted() || canBePaintedOverride) && textureModel.IgnoreBuildingColorMask is false;
+            building.CanBePainted() && skin.IgnoreBuildingColorMask is false;
         var originalTexture = ModHelper.shared.GameContent.Load<Texture2D>(building.textureName());
         if (originalTexture is not null)
         {
@@ -371,28 +307,28 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
 
         if (
             painted.TryGetValue(baseTexture, out var cached)
-            && cached.Matches(textureModel, textureVariation, baseTexture, canReallyBePainted, paint)
+            && cached.Matches(skin, baseTexture, canReallyBePainted, paint)
         )
         {
             building.paintedTexture = cached.PaintedTexture;
             return cached.Texture;
         }
 
-        if (painted.Values.Any(other => !ReferenceEquals(other.TextureModel, textureModel)))
+        if (painted.Values.Any(other => !ReferenceEquals(other.Skin, skin)))
             painted.Clear();
 
         building.paintedTexture = null;
 
         var textureWidth =
             canReallyBePainted ? baseTexture.Width / 2
-            : building is ShippingBin ? textureModel.TextureWidth
+            : building is ShippingBin ? skin.TextureWidth
             : baseTexture.Width;
 
-        var texture2D = baseTexture.Clip(new(0, yOffset, textureWidth, baseTexture.Height)).Flatten(Game1.graphics.GraphicsDevice);
+        var texture2D = baseTexture.Clip(new(0, 0, textureWidth, baseTexture.Height)).Flatten(Game1.graphics.GraphicsDevice);
 
         if (canReallyBePainted)
         {
-            var paintedTexture2D = baseTexture.Clip(new(textureWidth, yOffset, textureWidth, baseTexture.Height)).Flatten(Game1.graphics.GraphicsDevice);
+            var paintedTexture2D = baseTexture.Clip(new(textureWidth, 0, textureWidth, baseTexture.Height)).Flatten(Game1.graphics.GraphicsDevice);
 
             building.paintedTexture = GetPaintedOverlay(
                 building,
@@ -409,8 +345,7 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
         }
 
         painted[baseTexture] = new PaintedTextureCacheEntry(
-            textureModel,
-            textureVariation,
+            skin,
             baseTexture,
             canReallyBePainted,
             paint,

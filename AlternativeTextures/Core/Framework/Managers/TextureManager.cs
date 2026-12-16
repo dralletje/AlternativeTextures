@@ -48,12 +48,6 @@ internal class TextureManager(IModHelper helper)
         return textures;
     }
 
-    [Obsolete("Use .GetTexture(identifier)")]
-    public AlternativeTextureModel? GetSpecificTextureModel(string textureId)
-    {
-        return legacyIdToModel.GetValueOrNull(textureId);
-    }
-
     public bool HasTexturesFor(ModelIdentifier modelIdentifier) => texturesByModel.ContainsKey(modelIdentifier);
 
     /// The model a legacy id (`{owner}.{Type}_{name or id}`, no season) was loaded for.

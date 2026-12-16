@@ -3,13 +3,12 @@ using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Objects;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.SpecialObjects;
 
-internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
+internal class ChestPatch : PatchTemplate
 {
     private readonly Type _object = typeof(Chest);
 
@@ -43,147 +42,78 @@ internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
         float alpha = 1f
     )
     {
-        if (__instance.modData.HasShownSkin())
+        /// The others are gifts, and treasure in the mines
+        if (!__instance.playerChest.Value || SkinOf(__instance) is not { } skin)
+            return true;
+
+        float draw_x = x;
+        float draw_y = y;
+        if (__instance.localKickStartTile.HasValue)
         {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
-                return true;
-            }
-
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-            var textureOffset = textureModel.GetTextureOffset(textureVariation);
-
-            float draw_x = x;
-            float draw_y = y;
-            if (__instance.localKickStartTile.HasValue)
-            {
-                draw_x = Utility.Lerp(__instance.localKickStartTile.Value.X, draw_x, __instance.kickProgress);
-                draw_y = Utility.Lerp(__instance.localKickStartTile.Value.Y, draw_y, __instance.kickProgress);
-            }
-            var base_sort_order = Math.Max(0f, (((draw_y + 1f) * 64f) - 24f) / 10000f) + (draw_x * 1E-05f);
-            if (__instance.localKickStartTile.HasValue)
-            {
-                spriteBatch.Draw(
-                    Game1.shadowTexture,
-                    Game1.GlobalToLocal(Game1.viewport, new Vector2((draw_x + 0.5f) * 64f, (draw_y + 0.5f) * 64f)),
-                    Game1.shadowTexture.Bounds,
-                    Color.Black * 0.5f,
-                    0f,
-                    new Vector2(Game1.shadowTexture.Bounds.Center.X, Game1.shadowTexture.Bounds.Center.Y),
-                    4f,
-                    SpriteEffects.None,
-                    0.0001f
-                );
-                draw_y -= (float)Math.Sin((double)__instance.kickProgress * Math.PI) * 0.5f;
-            }
-
-            /// Only the lid moves, so packs can leave the body out of the other frames
-            var body = textureModel.UsableTexture();
-            var lid = textureModel.TextureFor(__instance);
-
-            if (
-                __instance.playerChest.Value
-                && (__instance.ParentSheetIndex == 130 || __instance.ParentSheetIndex == 232)
-            )
-            {
-                spriteBatch.Draw(
-                    body,
-                    Game1.GlobalToLocal(
-                        Game1.viewport,
-                        new Vector2(
-                            (draw_x * 64f) + (float)((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                            (draw_y - 1f) * 64f
-                        )
-                    ),
-                    new Rectangle(0, textureOffset, 16, 32),
-                    __instance.Tint * alpha,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    base_sort_order
-                );
-                spriteBatch.Draw(
-                    lid,
-                    Game1.GlobalToLocal(
-                        Game1.viewport,
-                        new Vector2(
-                            (draw_x * 64f) + (float)((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                            (draw_y - 1f) * 64f
-                        )
-                    ),
-                    new Rectangle(
-                        ((___currentLidFrame - __instance.ParentSheetIndex) * textureModel.TextureWidth),
-                        textureOffset,
-                        16,
-                        32
-                    ),
-                    __instance.Tint * alpha * alpha,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    base_sort_order + 1E-05f
-                );
-                return false;
-            }
-            if (__instance.playerChest.Value)
-            {
-                spriteBatch.Draw(
-                    body,
-                    Game1.GlobalToLocal(
-                        Game1.viewport,
-                        new Vector2(
-                            (draw_x * 64f) + (float)((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                            (draw_y - 1f) * 64f
-                        )
-                    ),
-                    new Rectangle(0, textureOffset, 16, 32),
-                    __instance.Tint * alpha,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    base_sort_order
-                );
-                spriteBatch.Draw(
-                    lid,
-                    Game1.GlobalToLocal(
-                        Game1.viewport,
-                        new Vector2(
-                            (draw_x * 64f) + (float)((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                            (draw_y - 1f) * 64f
-                        )
-                    ),
-                    new Rectangle(
-                        ((___currentLidFrame - __instance.ParentSheetIndex) * textureModel.TextureWidth),
-                        textureOffset,
-                        16,
-                        32
-                    ),
-                    __instance.Tint * alpha * alpha,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    base_sort_order + 1E-05f
-                );
-                return false;
-            }
-            if (__instance.giftbox.Value)
-            {
-                return true;
-            }
+            draw_x = Utility.Lerp(__instance.localKickStartTile.Value.X, draw_x, __instance.kickProgress);
+            draw_y = Utility.Lerp(__instance.localKickStartTile.Value.Y, draw_y, __instance.kickProgress);
         }
-        return true;
+        var base_sort_order = Math.Max(0f, (((draw_y + 1f) * 64f) - 24f) / 10000f) + (draw_x * 1E-05f);
+        if (__instance.localKickStartTile.HasValue)
+        {
+            spriteBatch.Draw(
+                Game1.shadowTexture,
+                Game1.GlobalToLocal(Game1.viewport, new Vector2((draw_x + 0.5f) * 64f, (draw_y + 0.5f) * 64f)),
+                Game1.shadowTexture.Bounds,
+                Color.Black * 0.5f,
+                0f,
+                new Vector2(Game1.shadowTexture.Bounds.Center.X, Game1.shadowTexture.Bounds.Center.Y),
+                4f,
+                SpriteEffects.None,
+                0.0001f
+            );
+            draw_y -= (float)Math.Sin((double)__instance.kickProgress * Math.PI) * 0.5f;
+        }
+
+        /// Only the lid moves, so packs can leave the body out of the other frames
+        var body = skin.UsableTexture();
+        var lid = skin.TextureFor(__instance);
+
+        spriteBatch.Draw(
+            body,
+            Game1.GlobalToLocal(
+                Game1.viewport,
+                new Vector2(
+                    (draw_x * 64f) + (float)((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
+                    (draw_y - 1f) * 64f
+                )
+            ),
+            new Rectangle(0, 0, 16, 32),
+            __instance.Tint * alpha,
+            0f,
+            Vector2.Zero,
+            4f,
+            SpriteEffects.None,
+            base_sort_order
+        );
+        spriteBatch.Draw(
+            lid,
+            Game1.GlobalToLocal(
+                Game1.viewport,
+                new Vector2(
+                    (draw_x * 64f) + (float)((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
+                    (draw_y - 1f) * 64f
+                )
+            ),
+            new Rectangle(
+                ((___currentLidFrame - __instance.ParentSheetIndex) * skin.TextureWidth),
+                0,
+                16,
+                32
+            ),
+            __instance.Tint * alpha * alpha,
+            0f,
+            Vector2.Zero,
+            4f,
+            SpriteEffects.None,
+            base_sort_order + 1E-05f
+        );
+        return false;
     }
 
     private static bool DrawRecolorPrefix(
@@ -196,49 +126,32 @@ internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
         bool local = false
     )
     {
-        if (__instance.modData.HasShownSkin())
+        if (SkinOf(__instance) is not { } skin)
+            return true;
+
+        if (__instance.playerChest.Value)
         {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
+            spriteBatch.Draw(
+                skin.UsableTexture(),
+                local
+                    ? new Vector2(x, y - 64)
+                    : Game1.GlobalToLocal(
+                        Game1.viewport,
+                        new Vector2(
+                            x * 64,
+                            ((y - 1) * 64) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0)
+                        )
+                    ),
+                new Rectangle(0, 0, 16, 32),
+                __instance.playerChoiceColor.Value * alpha,
+                0f,
+                Vector2.Zero,
+                4f,
+                SpriteEffects.None,
+                local ? 0.9f : ((float)((y * 64) + 4) / 10000f)
             );
-            if (textureModel is null)
-            {
-                return true;
-            }
-
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-
-            if (__instance.playerChest.Value)
-            {
-                var textureOffset = textureModel.GetTextureOffset(textureVariation);
-                spriteBatch.Draw(
-                    textureModel.UsableTexture(),
-                    local
-                        ? new Vector2(x, y - 64)
-                        : Game1.GlobalToLocal(
-                            Game1.viewport,
-                            new Vector2(
-                                x * 64,
-                                ((y - 1) * 64) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0)
-                            )
-                        ),
-                    new Rectangle(0, textureOffset, 16, 32),
-                    __instance.playerChoiceColor.Value * alpha,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    local ? 0.9f : ((float)((y * 64) + 4) / 10000f)
-                );
-            }
-
-            return false;
         }
-        return true;
+
+        return false;
     }
 }

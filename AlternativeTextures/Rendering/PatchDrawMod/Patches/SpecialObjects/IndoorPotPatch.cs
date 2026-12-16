@@ -3,13 +3,12 @@ using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Objects;
 
 namespace AlternativeTextures.PatchDrawMod.Patches.SpecialObjects;
 
-internal class IndoorPotPatch(IModHelper modHelper) : PatchTemplate()
+internal class IndoorPotPatch : PatchTemplate
 {
     private readonly Type _object = typeof(IndoorPot);
 
@@ -27,95 +26,78 @@ internal class IndoorPotPatch(IModHelper modHelper) : PatchTemplate()
 
     private static bool DrawPrefix(IndoorPot __instance, SpriteBatch spriteBatch, int x, int y, float alpha = 1f)
     {
-        if (__instance.modData.HasShownSkin())
+        if (SkinOf(__instance) is not { } skin)
+            return true;
+
+        var scaleFactor = __instance.getScale();
+        scaleFactor *= 4f;
+        var position = Game1.GlobalToLocal(Game1.viewport, new Vector2(x * 64, (y * 64) - 64));
+        Rectangle destination = new Rectangle(
+            (int)(position.X - (scaleFactor.X / 2f)) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
+            (int)(position.Y - (scaleFactor.Y / 2f)) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
+            (int)(64f + scaleFactor.X),
+            (int)(128f + (scaleFactor.Y / 2f))
+        );
+        spriteBatch.Draw(
+            skin.TextureFor(__instance),
+            destination,
+            new Rectangle(
+                (__instance.showNextIndex.Value ? 1 : 0) * skin.TextureWidth,
+                0,
+                16,
+                32
+            ),
+            Color.White * alpha,
+            0f,
+            Vector2.Zero,
+            SpriteEffects.None,
+            Math.Max(0f, (float)(((y + 1) * 64) - 24) / 10000f)
+                + ((__instance.ParentSheetIndex == 105) ? 0.0035f : 0f)
+                + ((float)x * 1E-05f)
+        );
+
+        if (__instance.hoeDirt.Value.fertilizer.Value != "0")
         {
-            var textureModel = GetTextureForUse(
-                __instance.modData.GetShownName(),
-                __instance.modData.GetShownVariation()
-            );
-            if (textureModel is null)
-            {
-                return true;
-            }
-
-            var textureVariation = Int32.Parse(__instance.modData.GetShownVariation()!);
-            if (textureVariation == -1)
-            {
-                return true;
-            }
-            var textureOffset = textureModel.GetTextureOffset(textureVariation);
-
-            var scaleFactor = __instance.getScale();
-            scaleFactor *= 4f;
-            var position = Game1.GlobalToLocal(Game1.viewport, new Vector2(x * 64, (y * 64) - 64));
-            Rectangle destination = new Rectangle(
-                (int)(position.X - (scaleFactor.X / 2f)) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                (int)(position.Y - (scaleFactor.Y / 2f)) + ((__instance.shakeTimer > 0) ? Game1.random.Next(-1, 2) : 0),
-                (int)(64f + scaleFactor.X),
-                (int)(128f + (scaleFactor.Y / 2f))
-            );
+            var fertilizer_rect = __instance.hoeDirt.Value.GetFertilizerSourceRect();
+            fertilizer_rect.Width = 13;
+            fertilizer_rect.Height = 13;
             spriteBatch.Draw(
-                textureModel.TextureFor(__instance),
-                destination,
-                new Rectangle(
-                    (__instance.showNextIndex.Value ? 1 : 0) * textureModel.TextureWidth,
-                    textureOffset,
-                    16,
-                    32
+                Game1.mouseCursors,
+                Game1.GlobalToLocal(
+                    Game1.viewport,
+                    new Vector2((__instance.TileLocation.X * 64f) + 4f, (__instance.TileLocation.Y * 64f) - 12f)
                 ),
-                Color.White * alpha,
+                fertilizer_rect,
+                Color.White,
                 0f,
                 Vector2.Zero,
+                4f,
                 SpriteEffects.None,
-                Math.Max(0f, (float)(((y + 1) * 64) - 24) / 10000f)
-                    + ((__instance.ParentSheetIndex == 105) ? 0.0035f : 0f)
-                    + ((float)x * 1E-05f)
+                ((__instance.TileLocation.Y + 0.65f) * 64f / 10000f) + ((float)x * 1E-05f)
             );
-
-            if (__instance.hoeDirt.Value.fertilizer.Value != "0")
-            {
-                var fertilizer_rect = __instance.hoeDirt.Value.GetFertilizerSourceRect();
-                fertilizer_rect.Width = 13;
-                fertilizer_rect.Height = 13;
-                spriteBatch.Draw(
-                    Game1.mouseCursors,
-                    Game1.GlobalToLocal(
-                        Game1.viewport,
-                        new Vector2((__instance.TileLocation.X * 64f) + 4f, (__instance.TileLocation.Y * 64f) - 12f)
-                    ),
-                    fertilizer_rect,
-                    Color.White,
-                    0f,
-                    Vector2.Zero,
-                    4f,
-                    SpriteEffects.None,
-                    ((__instance.TileLocation.Y + 0.65f) * 64f / 10000f) + ((float)x * 1E-05f)
-                );
-            }
-            __instance.hoeDirt.Value.crop?.drawWithOffset(
-                spriteBatch,
-                __instance.TileLocation,
-                (
-                    __instance.hoeDirt.Value.state.Value == 1
-                    && __instance.hoeDirt.Value.crop.currentPhase.Value == 0
-                    && !__instance.hoeDirt.Value.crop.raisedSeeds.Value
-                )
-                    ? (new Color(180, 100, 200) * 1f)
-                    : Color.White,
-                __instance.hoeDirt.Value.getShakeRotation(),
-                new Vector2(32f, 8f)
-            );
-            __instance.heldObject.Value?.draw(
-                spriteBatch,
-                x * 64,
-                (y * 64) - 48,
-                ((__instance.TileLocation.Y + 0.66f) * 64f / 10000f) + ((float)x * 1E-05f),
-                1f
-            );
-            __instance.bush.Value?.draw(spriteBatch, -24f);
-
-            return false;
         }
-        return true;
+        __instance.hoeDirt.Value.crop?.drawWithOffset(
+            spriteBatch,
+            __instance.TileLocation,
+            (
+                __instance.hoeDirt.Value.state.Value == 1
+                && __instance.hoeDirt.Value.crop.currentPhase.Value == 0
+                && !__instance.hoeDirt.Value.crop.raisedSeeds.Value
+            )
+                ? (new Color(180, 100, 200) * 1f)
+                : Color.White,
+            __instance.hoeDirt.Value.getShakeRotation(),
+            new Vector2(32f, 8f)
+        );
+        __instance.heldObject.Value?.draw(
+            spriteBatch,
+            x * 64,
+            (y * 64) - 48,
+            ((__instance.TileLocation.Y + 0.66f) * 64f / 10000f) + ((float)x * 1E-05f),
+            1f
+        );
+        __instance.bush.Value?.draw(spriteBatch, -24f);
+
+        return false;
     }
 }
