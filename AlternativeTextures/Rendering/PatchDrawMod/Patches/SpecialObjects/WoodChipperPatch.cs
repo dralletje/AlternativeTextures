@@ -72,7 +72,7 @@ internal class WoodChipperPatch(IModHelper modHelper) : PatchTemplate()
             );
             var draw_layer = Math.Max(0f, (float)(((y + 1) * 64) - 24) / 10000f) + ((float)x * 1E-05f);
             spriteBatch.Draw(
-                textureModel.GetTexture(textureVariation),
+                textureModel.TextureFor(__instance),
                 destination,
                 new Rectangle(
                     __instance.readyForHarvest.Value ? 16 : 0,
@@ -89,7 +89,7 @@ internal class WoodChipperPatch(IModHelper modHelper) : PatchTemplate()
             if (__instance.shakeTimer > 0)
             {
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    textureModel.TextureFor(__instance),
                     new Rectangle(destination.X, destination.Y + 4, destination.Width, 60),
                     new Rectangle(32, textureOffset, 16, 15),
                     Color.White * alpha,
@@ -126,7 +126,7 @@ internal class WoodChipperPatch(IModHelper modHelper) : PatchTemplate()
             {
                 var frame = (int)(Game1.currentGameTime.TotalGameTime.TotalMilliseconds % 200.0) / 50;
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    textureModel.TextureFor(__instance),
                     position + (new Vector2(6f, 17f) * 4f),
                     new Rectangle(32 + (frame % 2 * 8), textureOffset + 16 + (frame / 2 * 7), 8, 7),
                     Color.White * alpha,
@@ -137,7 +137,7 @@ internal class WoodChipperPatch(IModHelper modHelper) : PatchTemplate()
                     draw_layer + 1E-05f
                 );
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    textureModel.TextureFor(__instance),
                     position
                         + (new Vector2(3f, 9f) * 4f)
                         + new Vector2(Game1.random.Next(-1, 2), Game1.random.Next(-1, 2)),

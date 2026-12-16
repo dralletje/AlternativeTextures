@@ -1,0 +1,29 @@
+{
+  "ItemName": "Bee House",
+  "Type": "Craftable",
+  "TextureWidth": 16,
+  "TextureHeight": 32,
+  "AnimateInSync": true,
+  "Variations": 1,
+  "Keywords": [
+    "Swatch"
+  ],
+  "Animation": [
+    {
+      "Frame": 0,
+      "Duration": 300
+    },
+    {
+      "Frame": 1,
+      "Duration": 300
+    },
+    {
+      "Frame": 2,
+      "Duration": 300
+    },
+    {
+      "Frame": 3,
+      "Duration": 300
+    }
+  ]
+}

@@ -96,7 +96,7 @@ internal class FruitTreePatch(IModHelper modHelper) : PatchTemplate()
                     _ => new Rectangle(144, textureOffset * 5 * 16, 48, 80),
                 };
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    textureModel.TextureFor(__instance),
                     Game1.GlobalToLocal(
                         Game1.viewport,
                         new Vector2(
@@ -122,7 +122,7 @@ internal class FruitTreePatch(IModHelper modHelper) : PatchTemplate()
                     if (!___falling.Value)
                     {
                         spriteBatch.Draw(
-                            textureModel.GetTexture(textureVariation),
+                            textureModel.TextureFor(__instance),
                             Game1.GlobalToLocal(
                                 Game1.viewport,
                                 new Vector2((tileLocation.X * 64f) + 32f, (tileLocation.Y * 64f) + 64f)
@@ -144,7 +144,7 @@ internal class FruitTreePatch(IModHelper modHelper) : PatchTemplate()
                         );
                     }
                     spriteBatch.Draw(
-                        textureModel.GetTexture(textureVariation),
+                        textureModel.TextureFor(__instance),
                         Game1.GlobalToLocal(
                             Game1.viewport,
                             new Vector2((tileLocation.X * 64f) + 32f, (tileLocation.Y * 64f) + 64f)
@@ -168,7 +168,7 @@ internal class FruitTreePatch(IModHelper modHelper) : PatchTemplate()
                 if (__instance.health.Value >= 1f || (!___falling.Value && __instance.health.Value > -99f))
                 {
                     spriteBatch.Draw(
-                        textureModel.GetTexture(textureVariation),
+                        textureModel.TextureFor(__instance),
                         Game1.GlobalToLocal(
                             Game1.viewport,
                             new Vector2(
@@ -268,7 +268,7 @@ internal class FruitTreePatch(IModHelper modHelper) : PatchTemplate()
             foreach (var j in ___leaves)
             {
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    textureModel.TextureFor(__instance),
                     Game1.GlobalToLocal(Game1.viewport, j.position),
                     new Rectangle((24 + Utility.getSeasonNumber(season)) * 16, textureOffset * 5 * 16, 8, 8),
                     Color.White,

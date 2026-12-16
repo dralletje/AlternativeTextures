@@ -60,9 +60,9 @@ public class ModEntry : Mod
         if (e.DataType == typeof(Texture2D))
         {
             var asset = e.Name;
-            if (textureManager.GetTextureForPath(asset.Name) is { } textureModel)
+            if (textureManager.GetLoaderForPath(asset.Name) is { } load)
             {
-                e.LoadFrom(() => textureModel.CreateTexture(textureModel.TextureRaw), AssetLoadPriority.Exclusive);
+                e.LoadFrom(load, AssetLoadPriority.Exclusive);
             }
         }
         else if (e.NameWithoutLocale.IsEquivalentTo("Data/AdditionalWallpaperFlooring"))

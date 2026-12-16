@@ -62,7 +62,7 @@ internal class BedFurniturePatch(IModHelper modHelper) : PatchTemplate()
                     sourceRect.Y = textureOffset;
 
                     spriteBatch.Draw(
-                        textureModel.GetTexture(textureVariation),
+                        textureModel.TextureFor(__instance),
                         Game1.GlobalToLocal(
                             Game1.viewport,
                             ___drawPosition.Value
@@ -82,7 +82,7 @@ internal class BedFurniturePatch(IModHelper modHelper) : PatchTemplate()
                     );
                     sourceRect.X += sourceRect.Width;
                     spriteBatch.Draw(
-                        textureModel.GetTexture(textureVariation),
+                        textureModel.TextureFor(__instance),
                         Game1.GlobalToLocal(
                             Game1.viewport,
                             ___drawPosition.Value

@@ -79,7 +79,7 @@ internal class FishTankFurniturePatch(IModHelper modHelper) : PatchTemplate()
                 };
 
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    textureModel.TextureFor(__instance),
                     Game1.GlobalToLocal(Game1.viewport, draw_position + shake),
                     sourceRect,
                     Color.White * alpha,

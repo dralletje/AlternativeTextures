@@ -250,6 +250,11 @@ static class ContentPackLoaderAsync
                         var mutable_TextureModels = new List<AlternativeTextureModel>();
                         foreach (var (variation, texture, index) in variationCombination)
                         {
+                            var animation =
+                                variation.Animation.Count > 0 ? new SkinAnimation(variation.Animation, file.AnimateInSync)
+                                : file.Animation.Count > 0 ? new SkinAnimation(file.Animation, file.AnimateInSync)
+                                : null;
+
                             if (texture.Height <= 0)
                                 throw new ContentPackException($"[{relativeFolderName}] Texture height <= 0 {texture}");
                             if (texture.Width <= 0)
@@ -279,7 +284,7 @@ static class ContentPackLoaderAsync
                                     Keywords = [.. file.Keywords, .. variation.Keywords, contentPackManifest.UniqueID],
 
                                     IgnoreBuildingColorMask = file.IgnoreBuildingColorMask,
-                                    /// TODO: `file.Animation` is not loaded yet
+                                    Animation = animation,
                                 }
                             );
                         }

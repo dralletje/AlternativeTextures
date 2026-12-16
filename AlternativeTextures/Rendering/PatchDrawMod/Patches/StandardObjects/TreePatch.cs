@@ -25,7 +25,7 @@ internal class TreePatch(IModHelper modHelper) : PatchTemplate()
         tree.modData.GetShownName() is { } name
         && tree.modData.GetShownVariation() is { } variation
         && GetTextureForUse(name, variation) is { } skin
-            ? skin.TexturePath
+            ? skin.TexturePathFor(tree)
             : null;
 
     private static bool ChooseTexturePrefix(Tree __instance, ref string __result)
@@ -37,7 +37,7 @@ internal class TreePatch(IModHelper modHelper) : PatchTemplate()
         return false;
     }
 
-    /// A tree keeps its texture, also when another player changes its skin
+    /// A tree keeps its texture, also when another player changes its skin, or when that has an animation
     private static void DrawPrefix(Tree __instance)
     {
         if (!__instance.texture.IsValueCreated || __instance.TextureName is not { } current)

@@ -66,61 +66,16 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
             return true;
         }
 
-        // Set xTileOffset if AlternativeTextureModel has an animation
-        var xTileOffset = 0;
-        var actualSourceIndexOffset = ___sourceIndexOffset.Value;
-        if (textureModel.HasAnimation())
-        {
-            if (
-                !__instance.modData.ContainsKey("AlternativeTextureCurrentFrame")
-                || !__instance.modData.ContainsKey("AlternativeTextureFrameIndex")
-                || !__instance.modData.ContainsKey("AlternativeTextureFrameDuration")
-                || !__instance.modData.ContainsKey("AlternativeTextureElapsedDuration")
-            )
-            {
-                __instance.modData["AlternativeTextureCurrentFrame"] = "0";
-                __instance.modData["AlternativeTextureFrameIndex"] = "0";
-                __instance.modData["AlternativeTextureFrameDuration"] = textureModel
-                    .GetAnimationDataAtIndex(0)
-                    .Duration.ToString(); // Animation.ElementAt(0).Duration.ToString();
-                __instance.modData["AlternativeTextureElapsedDuration"] = "0";
-            }
-
-            var currentFrame = Int32.Parse(__instance.modData["AlternativeTextureCurrentFrame"]);
-            var frameIndex = Int32.Parse(__instance.modData["AlternativeTextureFrameIndex"]);
-            var frameDuration = Int32.Parse(__instance.modData["AlternativeTextureFrameDuration"]);
-            var elapsedDuration = Int32.Parse(__instance.modData["AlternativeTextureElapsedDuration"]);
-
-            if (elapsedDuration >= frameDuration)
-            {
-                frameIndex = frameIndex + 1 >= textureModel.GetAnimationData().Count ? 0 : frameIndex + 1;
-
-                var animationData = textureModel.GetAnimationDataAtIndex(frameIndex);
-                currentFrame = animationData.Frame;
-
-                __instance.modData["AlternativeTextureCurrentFrame"] = currentFrame.ToString();
-                __instance.modData["AlternativeTextureFrameIndex"] = frameIndex.ToString();
-                __instance.modData["AlternativeTextureFrameDuration"] = animationData.Duration.ToString();
-                __instance.modData["AlternativeTextureElapsedDuration"] = "0";
-            }
-            else
-            {
-                __instance.modData["AlternativeTextureElapsedDuration"] = (
-                    elapsedDuration + Game1.currentGameTime.ElapsedGameTime.Milliseconds
-                ).ToString();
-            }
-
-            xTileOffset = currentFrame;
-            actualSourceIndexOffset = 0;
-        }
+        var texture = textureModel.TextureFor(__instance);
+        /// The frames of an animation are instead of the game's own, like that of a lamp that's on
+        var actualSourceIndexOffset = textureModel.Animation is null ? ___sourceIndexOffset.Value : 0;
 
         var sourceRect = __instance.sourceRect.Value with
         {
             X =
                 __instance.sourceRect.Value.X
                 - __instance.defaultSourceRect.X
-                + (actualSourceIndexOffset * __instance.sourceRect.Value.Width)
-                + (xTileOffset * __instance.sourceRect.Value.Width),
+                + (actualSourceIndexOffset * __instance.sourceRect.Value.Width),
             Y = 0,
         };
 
@@ -148,7 +103,7 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
             )
             {
                 spriteBatch.Draw(
-                    textureModel.Texture,
+                    texture,
                     Game1.GlobalToLocal(
                         Game1.viewport,
                         ___drawPosition.Value
@@ -170,7 +125,7 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
                 var rotationSourceRect = sourceRect;
                 rotationSourceRect.Y += textureModel.TextureHeight / 2;
                 spriteBatch.Draw(
-                    textureModel.Texture,
+                    texture,
                     Game1.GlobalToLocal(
                         Game1.viewport,
                         ___drawPosition.Value
@@ -192,7 +147,7 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
             else
             {
                 spriteBatch.Draw(
-                    textureModel.Texture,
+                    texture,
                     Game1.GlobalToLocal(
                         Game1.viewport,
                         ___drawPosition.Value
@@ -222,7 +177,7 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
         else
         {
             spriteBatch.Draw(
-                textureModel.Texture,
+                texture,
                 Game1.GlobalToLocal(
                     Game1.viewport,
                     new Vector2(
@@ -467,12 +422,14 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
         {
             xTileOffset += 1;
         }
+        if (textureModel.Animation is not null)
+            xTileOffset = 0;
         xTileOffset *= textureModel.TextureWidth;
 
         // Replicate the base draw
         var sourceRect = new Rectangle(xTileOffset, 0, textureModel.TextureWidth, textureModel.TextureHeight);
         spriteBatch.Draw(
-            textureModel.Texture,
+            textureModel.TextureFor(__instance),
             location,
             sourceRect,
             Color.White * alpha,
@@ -512,7 +469,7 @@ internal class FurniturePatch(IModHelper modHelper) : PatchTemplate()
         };
 
         spriteBatch.Draw(
-            textureModel.Texture,
+            textureModel.TextureFor(__instance),
             location,
             sourceRect,
             Color.White * alpha,

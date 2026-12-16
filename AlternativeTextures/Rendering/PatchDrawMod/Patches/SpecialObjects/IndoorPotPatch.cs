@@ -55,7 +55,7 @@ internal class IndoorPotPatch(IModHelper modHelper) : PatchTemplate()
                 (int)(128f + (scaleFactor.Y / 2f))
             );
             spriteBatch.Draw(
-                textureModel.GetTexture(textureVariation),
+                textureModel.TextureFor(__instance),
                 destination,
                 new Rectangle(
                     (__instance.showNextIndex.Value ? 1 : 0) * textureModel.TextureWidth,

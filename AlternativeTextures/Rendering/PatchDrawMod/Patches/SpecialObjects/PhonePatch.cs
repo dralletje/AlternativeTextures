@@ -56,7 +56,7 @@ internal class PhonePatch(IModHelper modHelper) : PatchTemplate()
             );
             var draw_layer = Math.Max(0f, (float)(((y + 1) * 64) - 24) / 10000f) + ((float)x * 1E-05f);
             spriteBatch.Draw(
-                textureModel.GetTexture(textureVariation),
+                textureModel.TextureFor(__instance),
                 destination,
                 new Rectangle(0, textureOffset, textureModel.TextureWidth, textureModel.TextureHeight),
                 Color.White * alpha,
@@ -76,7 +76,7 @@ internal class PhonePatch(IModHelper modHelper) : PatchTemplate()
             );
             draw_layer = Math.Max(0f, (float)(((y + 1) * 64) - 20) / 10000f) + ((float)x * 1E-05f);
             spriteBatch.Draw(
-                textureModel.GetTexture(textureVariation),
+                textureModel.TextureFor(__instance),
                 destination,
                 new Rectangle(16, textureOffset, 16, 32),
                 Color.White * alpha,

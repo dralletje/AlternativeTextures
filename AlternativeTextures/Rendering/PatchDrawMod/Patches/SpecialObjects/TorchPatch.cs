@@ -81,7 +81,7 @@ internal class TorchPatch(IModHelper modHelper) : PatchTemplate()
                 var zero = Vector2.Zero;
 
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    textureModel.TextureFor(__instance),
                     position2,
                     sourceRectangle,
                     white,

@@ -80,7 +80,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
                 if (__instance.whichForageCrop.Value == "2")
                 {
                     b.Draw(
-                        textureModel.GetTexture(textureVariation),
+                        textureModel.TextureFor(hoeDirt),
                         Game1.GlobalToLocal(
                             Game1.viewport,
                             new Vector2(
@@ -105,7 +105,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
                 else
                 {
                     b.Draw(
-                        textureModel.GetTexture(textureVariation),
+                        textureModel.TextureFor(hoeDirt),
                         position,
                         new Rectangle(0, textureOffset, 16, 16),
                         Color.White,
@@ -140,7 +140,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
             var sourceX = ___sourceRect.X >= 128 ? ___sourceRect.X - 128 : ___sourceRect.X;
 
             b.Draw(
-                textureModel.GetTexture(textureVariation),
+                textureModel.TextureFor(hoeDirt),
                 position,
                 new Rectangle(sourceX, textureOffset, 16, 32),
                 toTint,
@@ -165,7 +165,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
                 }
 
                 b.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    textureModel.TextureFor(hoeDirt),
                     position,
                     new Rectangle(
                         ___coloredSourceRect.X >= 128 ? ___coloredSourceRect.X - 128 : ___coloredSourceRect.X,
@@ -229,7 +229,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
             if (__instance.forageCrop.Value)
             {
                 b.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    textureModel.TextureFor(hoeDirt),
                     Game1.GlobalToLocal(
                         Game1.viewport,
                         offset + new Vector2(tileLocation.X * 64f, tileLocation.Y * 64f)
@@ -247,7 +247,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
 
             var tintColor = __instance.tintColor.Value;
             b.Draw(
-                textureModel.GetTexture(textureVariation),
+                textureModel.TextureFor(hoeDirt),
                 Game1.GlobalToLocal(Game1.viewport, offset + new Vector2(tileLocation.X * 64f, tileLocation.Y * 64f)),
                 new Rectangle(sourceX, textureOffset, 16, 32),
                 toTint,
@@ -269,7 +269,7 @@ internal class CropPatch(IModHelper modHelper) : PatchTemplate()
                 }
 
                 b.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    textureModel.TextureFor(hoeDirt),
                     Game1.GlobalToLocal(
                         Game1.viewport,
                         offset + new Vector2(tileLocation.X * 64f, tileLocation.Y * 64f)

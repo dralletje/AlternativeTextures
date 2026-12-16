@@ -59,7 +59,7 @@ internal class FencePatch(IModHelper modHelper) : PatchTemplate()
                 {
                     case 10:
                         b.Draw(
-                            textureModel.GetTexture(textureVariation),
+                            textureModel.TextureFor(__instance),
                             Game1.GlobalToLocal(Game1.viewport, offset + new Vector2((x * 64) - 16, (y * 64) - 128)),
                             new Rectangle(
                                 (__instance.gatePosition.Value == 88) ? 24 : 0,
@@ -77,7 +77,7 @@ internal class FencePatch(IModHelper modHelper) : PatchTemplate()
                         return false;
                     case 100:
                         b.Draw(
-                            textureModel.GetTexture(textureVariation),
+                            textureModel.TextureFor(__instance),
                             Game1.GlobalToLocal(Game1.viewport, offset + new Vector2((x * 64) - 16, (y * 64) - 128)),
                             new Rectangle(
                                 (__instance.gatePosition.Value == 88) ? 24 : 0,
@@ -95,7 +95,7 @@ internal class FencePatch(IModHelper modHelper) : PatchTemplate()
                         return false;
                     case 1000:
                         b.Draw(
-                            textureModel.GetTexture(textureVariation),
+                            textureModel.TextureFor(__instance),
                             Game1.GlobalToLocal(
                                 Game1.viewport,
                                 offset + new Vector2((x * 64) + 20, (y * 64) - 64 - 20)
@@ -116,7 +116,7 @@ internal class FencePatch(IModHelper modHelper) : PatchTemplate()
                         return false;
                     case 500:
                         b.Draw(
-                            textureModel.GetTexture(textureVariation),
+                            textureModel.TextureFor(__instance),
                             Game1.GlobalToLocal(
                                 Game1.viewport,
                                 offset + new Vector2((x * 64) + 20, (y * 64) - 64 - 20)
@@ -137,7 +137,7 @@ internal class FencePatch(IModHelper modHelper) : PatchTemplate()
                         return false;
                     case 110:
                         b.Draw(
-                            textureModel.GetTexture(textureVariation),
+                            textureModel.TextureFor(__instance),
                             Game1.GlobalToLocal(Game1.viewport, offset + new Vector2((x * 64) - 16, (y * 64) - 64)),
                             new Rectangle(
                                 (__instance.gatePosition.Value == 88) ? 24 : 0,
@@ -155,7 +155,7 @@ internal class FencePatch(IModHelper modHelper) : PatchTemplate()
                         return false;
                     case 1500:
                         b.Draw(
-                            textureModel.GetTexture(textureVariation),
+                            textureModel.TextureFor(__instance),
                             Game1.GlobalToLocal(
                                 Game1.viewport,
                                 offset + new Vector2((x * 64) + 20, (y * 64) - 64 - 20)
@@ -174,7 +174,7 @@ internal class FencePatch(IModHelper modHelper) : PatchTemplate()
                             (float)((y * 64) - 32 + 2) / 10000f
                         );
                         b.Draw(
-                            textureModel.GetTexture(textureVariation),
+                            textureModel.TextureFor(__instance),
                             Game1.GlobalToLocal(
                                 Game1.viewport,
                                 offset + new Vector2((x * 64) + 20, (y * 64) - 64 + 44)
@@ -253,7 +253,7 @@ internal class FencePatch(IModHelper modHelper) : PatchTemplate()
             }
 
             b.Draw(
-                textureModel.GetTexture(textureVariation),
+                textureModel.TextureFor(__instance),
                 Game1.GlobalToLocal(Game1.viewport, new Vector2(x * 64, (y * 64) - 64)),
                 new Rectangle(
                     sourceRectPosition * Fence.fencePieceWidth % VANILLA_FENCE_TEXTURE_WIDTH,

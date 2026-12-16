@@ -62,51 +62,10 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
             xTileOffset += 1;
         }
 
-        // Override xTileOffset if AlternativeTextureModel has an animation
-        if (textureModel.HasAnimation())
-        {
-            if (
-                !__instance.modData.ContainsKey("AlternativeTextureCurrentFrame")
-                || !__instance.modData.ContainsKey("AlternativeTextureFrameIndex")
-                || !__instance.modData.ContainsKey("AlternativeTextureFrameDuration")
-                || !__instance.modData.ContainsKey("AlternativeTextureElapsedDuration")
-            )
-            {
-                __instance.modData["AlternativeTextureCurrentFrame"] = "0";
-                __instance.modData["AlternativeTextureFrameIndex"] = "0";
-                __instance.modData["AlternativeTextureFrameDuration"] = textureModel
-                    .GetAnimationDataAtIndex(0)
-                    ?.Duration.ToString(); // Animation.ElementAt(0).Duration.ToString();
-                __instance.modData["AlternativeTextureElapsedDuration"] = "0";
-            }
-
-            var currentFrame = Int32.Parse(__instance.modData["AlternativeTextureCurrentFrame"]);
-            var frameIndex = Int32.Parse(__instance.modData["AlternativeTextureFrameIndex"]);
-            var frameDuration = Int32.Parse(__instance.modData["AlternativeTextureFrameDuration"]);
-            var elapsedDuration = Int32.Parse(__instance.modData["AlternativeTextureElapsedDuration"]);
-
-            var isMachineActive = __instance.MinutesUntilReady > 0;
-            if (elapsedDuration >= frameDuration || textureModel.IsFrameValid(currentFrame, isMachineActive) is false)
-            {
-                frameIndex = textureModel.GetNextValidFrameFromIndex(frameIndex, isMachineActive);
-
-                var animationData = textureModel.GetAnimationDataAtIndex(frameIndex);
-                currentFrame = animationData.Frame;
-
-                __instance.modData["AlternativeTextureCurrentFrame"] = currentFrame.ToString();
-                __instance.modData["AlternativeTextureFrameIndex"] = frameIndex.ToString();
-                __instance.modData["AlternativeTextureFrameDuration"] = animationData.Duration.ToString();
-                __instance.modData["AlternativeTextureElapsedDuration"] = "0";
-            }
-            else
-            {
-                __instance.modData["AlternativeTextureElapsedDuration"] = (
-                    elapsedDuration + Game1.currentGameTime.ElapsedGameTime.Milliseconds
-                ).ToString();
-            }
-
-            xTileOffset = currentFrame;
-        }
+        var texture = textureModel.TextureFor(__instance);
+        /// The frames of an animation are instead of the game's own
+        if (textureModel.Animation is not null)
+            xTileOffset = 0;
         xTileOffset *= textureModel.TextureWidth;
 
         if (__instance.bigCraftable.Value)
@@ -130,7 +89,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
             if (__instance.ParentSheetIndex == 272)
             {
                 spriteBatch.Draw(
-                    textureModel.Texture,
+                    texture,
                     destination,
                     new Rectangle(16 + (xTileOffset * 2), 0, 16, 32),
                     Color.White * alpha,
@@ -140,7 +99,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
                     draw_layer
                 );
                 spriteBatch.Draw(
-                    textureModel.Texture,
+                    texture,
                     position + (new Vector2(8.5f, 12f) * 4f),
                     new Rectangle(32 + (xTileOffset * 2), 0, 16, 32),
                     Color.White * alpha,
@@ -155,7 +114,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
 
             // Perform base game draw logic
             spriteBatch.Draw(
-                textureModel.Texture,
+                texture,
                 destination,
                 new Rectangle(xTileOffset, 0, textureModel.TextureWidth, textureModel.TextureHeight),
                 Color.White * alpha,
@@ -233,7 +192,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
                         ? ((int)(Game1.currentGameTime.TotalGameTime.TotalMilliseconds % 400.0 / 100.0) * 16)
                         : 0;
                 spriteBatch.Draw(
-                    textureModel.Texture,
+                    texture,
                     position2,
                     new Rectangle(artifactOffset, 0, 16, 16),
                     color,
@@ -280,7 +239,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
             }
 
             spriteBatch.Draw(
-                textureModel.Texture,
+                texture,
                 position3,
                 new Rectangle(xTileOffset, 0, textureModel.TextureWidth, textureModel.TextureHeight),
                 color2,
@@ -331,7 +290,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
         }
 
         var heldItemData = ItemRegistry.GetDataOrErrorItem(__instance.heldObject.Value.QualifiedItemId);
-        var texture = heldItemData.GetTexture();
+        var heldTexture = heldItemData.GetTexture();
         if (__instance.heldObject.Value is ColoredObject coloredObj)
         {
             coloredObj.drawInMenu(
@@ -344,7 +303,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
             return false;
         }
         spriteBatch.Draw(
-            texture,
+            heldTexture,
             Game1.GlobalToLocal(Game1.viewport, new Vector2((x * 64) + 32, (float)((y * 64) - 64 - 8) + yOffset)),
             heldItemData.GetSourceRect(),
             Color.White * 0.75f,

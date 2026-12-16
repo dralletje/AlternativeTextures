@@ -47,6 +47,7 @@ internal class GrassPatch(IModHelper modHelper) : PatchTemplate()
         {
             var tileLocation = __instance.Tile;
             var textureOffset = 0;
+            var texture = textureModel.TextureFor(__instance);
             for (var i = 0; i < __instance.numberOfWeeds.Value; i++)
             {
                 var pos =
@@ -63,7 +64,7 @@ internal class GrassPatch(IModHelper modHelper) : PatchTemplate()
                             + new Vector2((float)(16 + (___offset1[i] * 4) - 4) + 30f, 16 + (___offset2[i] * 4) + 40)
                         );
                 spriteBatch.Draw(
-                    textureModel.Texture,
+                    texture,
                     Game1.GlobalToLocal(Game1.viewport, pos),
                     new Rectangle(0, textureOffset, 15, 20),
                     Color.White,

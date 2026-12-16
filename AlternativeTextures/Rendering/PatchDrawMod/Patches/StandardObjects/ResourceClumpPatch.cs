@@ -54,7 +54,7 @@ internal class ResourceClumpPatch(IModHelper modHelper) : PatchTemplate()
             Rectangle sourceRect = new Rectangle(0, textureOffset, __instance.width.Value * 16, __instance.height.Value * 16);
 
             spriteBatch.Draw(
-                textureModel.GetTexture(textureVariation),
+                textureModel.TextureFor(__instance),
                 Game1.GlobalToLocal(Game1.viewport, position),
                 sourceRect,
                 Color.White,

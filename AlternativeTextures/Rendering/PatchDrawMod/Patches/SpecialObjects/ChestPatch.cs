@@ -85,53 +85,9 @@ internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
                 draw_y -= (float)Math.Sin((double)__instance.kickProgress * Math.PI) * 0.5f;
             }
 
-            // Set xTileOffset if AlternativeTextureModel has an animation
-            var xTileOffset = 0;
-            if (textureModel.HasAnimation(textureVariation))
-            {
-                if (
-                    !__instance.modData.ContainsKey("AlternativeTextureCurrentFrame")
-                    || !__instance.modData.ContainsKey("AlternativeTextureFrameIndex")
-                    || !__instance.modData.ContainsKey("AlternativeTextureFrameDuration")
-                    || !__instance.modData.ContainsKey("AlternativeTextureElapsedDuration")
-                )
-                {
-                    __instance.modData["AlternativeTextureCurrentFrame"] = "0";
-                    __instance.modData["AlternativeTextureFrameIndex"] = "0";
-                    __instance.modData["AlternativeTextureFrameDuration"] = textureModel
-                        .GetAnimationDataAtIndex(textureVariation, 0)
-                        .Duration.ToString(); // Animation.ElementAt(0).Duration.ToString();
-                    __instance.modData["AlternativeTextureElapsedDuration"] = "0";
-                }
-
-                var currentFrame = Int32.Parse(__instance.modData["AlternativeTextureCurrentFrame"]);
-                var frameIndex = Int32.Parse(__instance.modData["AlternativeTextureFrameIndex"]);
-                var frameDuration = Int32.Parse(__instance.modData["AlternativeTextureFrameDuration"]);
-                var elapsedDuration = Int32.Parse(__instance.modData["AlternativeTextureElapsedDuration"]);
-
-                if (elapsedDuration >= frameDuration)
-                {
-                    frameIndex =
-                        frameIndex + 1 >= textureModel.GetAnimationData(textureVariation).Count ? 0 : frameIndex + 1;
-
-                    var animationData = textureModel.GetAnimationDataAtIndex(textureVariation, frameIndex);
-                    currentFrame = animationData.Frame;
-
-                    __instance.modData["AlternativeTextureCurrentFrame"] = currentFrame.ToString();
-                    __instance.modData["AlternativeTextureFrameIndex"] = frameIndex.ToString();
-                    __instance.modData["AlternativeTextureFrameDuration"] = animationData.Duration.ToString();
-                    __instance.modData["AlternativeTextureElapsedDuration"] = "0";
-                }
-                else
-                {
-                    __instance.modData["AlternativeTextureElapsedDuration"] = (
-                        elapsedDuration + Game1.currentGameTime.ElapsedGameTime.Milliseconds
-                    ).ToString();
-                }
-
-                xTileOffset = currentFrame;
-            }
-            xTileOffset *= textureModel.TextureWidth * 6;
+            /// Only the lid moves, so packs can leave the body out of the other frames
+            var body = textureModel.UsableTexture();
+            var lid = textureModel.TextureFor(__instance);
 
             if (
                 __instance.playerChest.Value
@@ -139,7 +95,7 @@ internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
             )
             {
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    body,
                     Game1.GlobalToLocal(
                         Game1.viewport,
                         new Vector2(
@@ -156,7 +112,7 @@ internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
                     base_sort_order
                 );
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    lid,
                     Game1.GlobalToLocal(
                         Game1.viewport,
                         new Vector2(
@@ -165,7 +121,7 @@ internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
                         )
                     ),
                     new Rectangle(
-                        ((___currentLidFrame - __instance.ParentSheetIndex) * textureModel.TextureWidth) + xTileOffset,
+                        ((___currentLidFrame - __instance.ParentSheetIndex) * textureModel.TextureWidth),
                         textureOffset,
                         16,
                         32
@@ -182,7 +138,7 @@ internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
             if (__instance.playerChest.Value)
             {
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    body,
                     Game1.GlobalToLocal(
                         Game1.viewport,
                         new Vector2(
@@ -199,7 +155,7 @@ internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
                     base_sort_order
                 );
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    lid,
                     Game1.GlobalToLocal(
                         Game1.viewport,
                         new Vector2(
@@ -208,7 +164,7 @@ internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
                         )
                     ),
                     new Rectangle(
-                        ((___currentLidFrame - __instance.ParentSheetIndex) * textureModel.TextureWidth) + xTileOffset,
+                        ((___currentLidFrame - __instance.ParentSheetIndex) * textureModel.TextureWidth),
                         textureOffset,
                         16,
                         32
@@ -261,7 +217,7 @@ internal class ChestPatch(IModHelper modHelper) : PatchTemplate()
             {
                 var textureOffset = textureModel.GetTextureOffset(textureVariation);
                 spriteBatch.Draw(
-                    textureModel.GetTexture(textureVariation),
+                    textureModel.UsableTexture(),
                     local
                         ? new Vector2(x, y - 64)
                         : Game1.GlobalToLocal(

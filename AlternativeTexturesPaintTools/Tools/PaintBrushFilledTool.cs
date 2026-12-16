@@ -96,7 +96,10 @@ class PaintBrushFilledTool(IModHelper helper, GenericTool tool) : ICustomTool
             new Rectangle(positionOnScreen.X, positionOnScreen.Y, Game1.tileSize, Game1.tileSize)
         );
 
-        if (target is WorldObject.TerrainFeature || Skin is not { } skin || skin.GetTexture(Game1.currentLocation.GetSeason()) is not { } texture)
+        if (target is WorldObject.TerrainFeature || Skin is not { } skin)
+            return;
+        var season = Game1.currentLocation.GetSeason();
+        if ((target is null ? skin.GetTexture(season) : skin.GetCurrentTexture(target, season)) is not { } texture)
             return;
 
         /// Flooring has a sheet with every way it can connect: one tile of it is enough

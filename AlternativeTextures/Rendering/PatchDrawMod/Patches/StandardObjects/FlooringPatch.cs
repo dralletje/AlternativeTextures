@@ -33,15 +33,17 @@ internal class FlooringPatch(IModHelper modHelper) : PatchTemplate()
             { } textureModel
         )
         {
+            /// All at the same moment: each tile is a part of one floor
+            var path = textureModel.TexturePathFor(null);
             // var data = __result.ShallowClone()!;
             var data = new FloorPathData
             {
                 Id = __result.Id,
                 ItemId = __result.ItemId,
 
-                Texture = textureModel.TexturePath,
+                Texture = path,
                 Corner = new Point(0, 0),
-                WinterTexture = textureModel.TexturePath,
+                WinterTexture = path,
                 WinterCorner = new Point(0, 0),
 
                 PlacementSound = __result.PlacementSound,

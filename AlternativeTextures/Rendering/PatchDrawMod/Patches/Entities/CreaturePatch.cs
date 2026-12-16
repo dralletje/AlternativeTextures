@@ -49,7 +49,7 @@ internal class CreaturePatch : PatchTemplate
     private static Texture2D? SheetFor(Character creature, AlternativeTextureModel skin)
     {
         if (creature is not NPC { IsVillager: true } villager)
-            return skin.Texture;
+            return skin.TextureFor(creature);
 
         var sheet = villager.Sprite?.overrideTextureName ?? villager.Sprite?.textureName.Value;
         var suffix = SuffixOf(sheet, villager);
@@ -57,7 +57,7 @@ internal class CreaturePatch : PatchTemplate
             return special;
         if (villager.spriteOverridden)
             return null;
-        return !villager.EventActor || suffix is "" || IsClothes(sheet, villager) ? skin.Texture : null;
+        return !villager.EventActor || suffix is "" || IsClothes(sheet, villager) ? skin.TextureFor(creature) : null;
     }
 
     /// "Beach" for Characters/Abigail_Beach, "" for Characters/Abigail, null for something else entirely

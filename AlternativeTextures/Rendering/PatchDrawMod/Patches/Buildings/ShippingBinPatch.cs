@@ -51,7 +51,7 @@ internal class ShippingBinPatch(IModHelper modHelper) : PatchTemplate()
             var textureOffset = textureModel.GetTextureOffset(textureVariation);
 
             if (
-                textureModel.GetTexture(textureVariation) != ___shippingBinLid.texture
+                textureModel.TextureFor(__instance) != ___shippingBinLid.texture
                 || ___shippingBinLid.sourceRectStartingPos != new Vector2(32, textureOffset)
             )
             {
@@ -89,7 +89,7 @@ internal class ShippingBinPatch(IModHelper modHelper) : PatchTemplate()
             }
             var textureOffset = textureModel.GetTextureOffset(textureVariation);
 
-            ___shippingBinLid.texture = textureModel.GetTexture(textureVariation);
+            ___shippingBinLid.texture = textureModel.TextureFor(__instance);
             ___shippingBinLid.currentParentTileIndex = 0;
             ___shippingBinLid.sourceRect = new Rectangle(32, textureOffset, 30, 25);
             ___shippingBinLid.sourceRectStartingPos = new Vector2(32, textureOffset);

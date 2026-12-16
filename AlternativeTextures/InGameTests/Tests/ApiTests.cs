@@ -32,6 +32,8 @@ public interface IOtherModsCopyOfTheApi
         IReadOnlyList<Season> Seasons { get; }
         Point SpriteSize { get; }
         Microsoft.Xna.Framework.Graphics.Texture2D? GetTexture(Season season);
+        Microsoft.Xna.Framework.Graphics.Texture2D? GetCurrentTexture(WorldObject thing, Season season);
+        bool IsAnimated { get; }
         Microsoft.Xna.Framework.Graphics.Texture2D? GetPortrait(Season season);
     }
 }
@@ -240,6 +242,13 @@ static class ApiTests
         ctx.True(ReferenceEquals(texture, fence.GetTexture(Season.Summer)), "It's the same texture each time");
         ctx.True(found.SpriteSize.X > 0 && found.SpriteSize.X <= texture.Width && found.SpriteSize.Y <= texture.Height, $"Sprite size {found.SpriteSize} fits the texture");
         ctx.Null(found.GetTexture(Season.Spring), "Its texture in spring");
+        ctx.False(found.IsAnimated, "It doesn't move");
+        ctx.True(ReferenceEquals(texture, found.GetCurrentTexture(new Fence(default, "322", false), Season.Summer)), "Then its current texture is the same one");
+
+        var cask = new Cask(default);
+        var moving = ctx.NotNull(api.GetSkins(cask).FirstOrDefault(skin => skin.IsAnimated), "Animated skin of a cask");
+        ctx.Equal(new Point(96, 32), ctx.NotNull(moving.GetTexture(Game1.season), "Its image").Bounds.Size, "Size of its image");
+        ctx.Equal(new Point(16, 32), ctx.NotNull(moving.GetCurrentTexture(cask, Game1.season), "Its frame").Bounds.Size, "Size of its frame");
         ctx.Null(api.GetSkinById("Someone.Craftable_Chest_0"), "A skin that doesn't exist");
 
         ctx.Null(found.GetPortrait(Season.Summer), "The portrait of a fence");

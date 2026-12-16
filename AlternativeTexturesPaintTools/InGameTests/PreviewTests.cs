@@ -40,6 +40,7 @@ static class PreviewTests
             new("Preview: green rain bush 2 shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new ResourceClump(ResourceClump.greenRainBush2Index, 2, 2, default, textureName: "TileSheets\\Objects_2"))),
             new("Preview: clump from another mod shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new ResourceClump(20, 2, 2, default, textureName: "TileSheets\\Objects_2"))),
             new("Preview: chest shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new Chest(true, "130"))),
+            new("Preview: animated jar that's working shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new StardewValley.Object(default, "15") { showNextIndex = { Value = true } })),
             new("Preview: stone fence shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new Fence(default, "323", false))),
             new("Preview: auto-petter shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new StardewValley.Object(default, "272"))),
             new("Preview: artifact spot shows the chosen texture, and the normal one for Default, also once painted", ctx => Preview(ctx, new StardewValley.Object("590", 1))),
@@ -153,10 +154,11 @@ static class PreviewTests
         var worldObject = place(location, tile);
         var options = worldObject.LookOptions.ToList();
         var skin = options.FirstOrDefault(option => option.Skin?.PackId is ExamplePackId or SwatchPackId) ?? throw ctx.Skip($"The example packs have nothing for it in {Game1.season}");
-        var texture = ctx.NotNull(skin.Skin?.GetTexture(Game1.season), "Texture of the skin");
+        ctx.NotNull(skin.Skin?.GetTexture(Game1.season), "Texture of the skin");
 
         void Check(string when)
         {
+            var texture = ctx.NotNull(skin.Skin?.GetCurrentTexture(worldObject, Game1.season), "Texture of the skin now");
             ctx.True(TexturesIn(skin, worldObject).Contains(texture), $"Preview of the pack's texture uses it, {when}");
 
             var normal = TexturesIn(options[0], worldObject);

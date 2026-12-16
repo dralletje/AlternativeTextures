@@ -5,7 +5,8 @@ applied, e.g. in a recording. All the art is drawn here; nothing comes from the 
 
 It covers what the other example packs don't: the Coop, Shed and Cabin (all on the save that
 `InGameContainer/ingame.sh make-save` creates), split texture files for a building, Seasons on a
-building, ManualVariations with names and keywords, and all resource clumps but the stump.
+building, ManualVariations with names and keywords, all resource clumps but the stump, and animations
+of things that old packs couldn't animate. Those have the number of the frame on them.
 
 Run it again after changing it: python3 -I InGameContainer/make-swatch-pack.py
 """
@@ -108,6 +109,21 @@ def texture(folder, model, variations, split=False):
         write_png(os.path.join(path, "texture.png"), stacked)
 
 
+def animation(folder, model, frames, duration, paint_mask=False):
+    """One variation that moves: its frames next to each other, each with a color and number."""
+    width, height = model["TextureWidth"], model["TextureHeight"]
+    steps = [{"Frame": frame, "Duration": duration} for frame in range(frames)]
+    texture(folder, {**model, "Variations": 1, "Keywords": ["Swatch"], "Animation": steps}, 1)
+    images = []
+    for frame in range(frames):
+        images.append(swatch(width, height, frame))
+        if paint_mask:
+            # Red is what the first color of the painting menu goes over: here the bottom half
+            images.append([[(255, 0, 0) if y >= height // 2 else (0, 0, 0)] * width for y in range(height)])
+    pixels = [[pixel for image in images for pixel in image[y]] for y in range(height)]
+    write_png(os.path.join(PACK, "Textures", folder, "texture.png"), pixels)
+
+
 def main():
     if os.path.isdir(PACK):
         shutil.rmtree(PACK)
@@ -179,6 +195,24 @@ def main():
             {"ItemName": name, "Type": "ResourceClump", "TextureWidth": 32, "TextureHeight": 32, "Variations": 2, "Keywords": ["Swatch"]},
             2,
         )
+
+    animation("Animated/Preserves Jar", {"ItemName": "Preserves Jar", "Type": "Craftable", "TextureWidth": 16, "TextureHeight": 32}, 4, 300)
+    animation(
+        "Animated/Bee House",
+        {"ItemName": "Bee House", "Type": "Craftable", "TextureWidth": 16, "TextureHeight": 32, "AnimateInSync": True},
+        4,
+        300,
+    )
+    animation("Animated/Mahogany", {"ItemName": "Mahogany", "Type": "Tree", "TextureWidth": 48, "TextureHeight": 160}, 3, 300)
+    animation("Animated/Crystal Floor", {"ItemName": "Crystal Floor", "Type": "Flooring", "TextureWidth": 64, "TextureHeight": 64}, 3, 300)
+    animation("Animated/Goat", {"ItemName": "Goat", "Type": "Character", "TextureWidth": 128, "TextureHeight": 160}, 3, 300)
+    animation(
+        "Animated/Big Shed",
+        {"ItemName": "Big Shed", "Type": "Building", "TextureWidth": 112, "TextureHeight": 128},
+        3,
+        300,
+        paint_mask=True,
+    )
     print(f"Wrote {os.path.relpath(PACK, ROOT)}", file=sys.stderr)
 
 

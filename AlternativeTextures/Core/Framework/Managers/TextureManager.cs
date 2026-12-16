@@ -76,4 +76,18 @@ internal class TextureManager(IModHelper helper)
     {
         return texturePathToModel.GetValueOrNull(path);
     }
+
+    /// Also for the frames of an animation, see AlternativeTextureModel.GetFramePath
+    public Func<Texture2D>? GetLoaderForPath(string path)
+    {
+        if (!path.StartsWith(AlternativeTextures.TEXTURE_TOKEN_HEADER, StringComparison.OrdinalIgnoreCase))
+            return null;
+        if (GetTextureForPath(path) is { } skin)
+            return () => skin.CreateTexture(skin.TextureRaw);
+
+        var slash = path.LastIndexOf('/');
+        return int.TryParse(path[(slash + 1)..], out var frame) && GetTextureForPath(path[..slash]) is { Animation: not null } animated
+            ? () => animated.CreateFrame(animated.AreaOf(frame, null))
+            : null;
+    }
 }

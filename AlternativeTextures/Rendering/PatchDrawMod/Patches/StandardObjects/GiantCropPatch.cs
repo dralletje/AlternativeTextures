@@ -46,7 +46,7 @@ internal class GiantCropPatch(IModHelper modHelper) : PatchTemplate()
 
             var textureOffset = textureModel.GetTextureOffset(textureVariation);
             spriteBatch.Draw(
-                textureModel.GetTexture(textureVariation),
+                textureModel.TextureFor(__instance),
                 Game1.GlobalToLocal(
                     Game1.viewport,
                     (tileLocation * 64f)

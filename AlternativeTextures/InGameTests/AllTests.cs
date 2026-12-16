@@ -25,6 +25,7 @@ static class AllTests
             CreatureTests.Get(),
             ApiTests.Get(),
             SwatchTests.Get(),
+            AnimationTests.Get(),
             RenderTests.Get(),
             DecorationTests.Get(),
         }.SelectMany(tests => tests);
