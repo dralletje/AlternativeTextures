@@ -8,7 +8,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
 internal class CropPatch : PatchTemplate
 {
-    internal void Apply(Harmony harmony)
+    public override void Apply(Harmony harmony)
     {
         SpriteSwap.In<Crop>(harmony, nameof(Crop.draw), [typeof(SpriteBatch), typeof(Vector2), typeof(Color), typeof(float)], SpriteOf);
         /// In a garden pot

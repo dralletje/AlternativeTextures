@@ -14,7 +14,7 @@ internal class FencePatch : PatchTemplate
     /// How many pieces of fence are next to each other
     private const int PiecesPerRow = 3;
 
-    internal void Apply(Harmony harmony) =>
+    public override void Apply(Harmony harmony) =>
         SpriteSwap.In<Fence>(harmony, nameof(Fence.draw), [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float)], SpriteOf);
 
     private static SwappedSprite? SpriteOf(Fence fence, Texture2D sheet, Rectangle area)

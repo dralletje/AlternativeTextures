@@ -16,22 +16,17 @@ internal class ModelsByIdentifier : KeyedCollection<UniqueTextureIdentifier, Alt
 
 internal class TextureManager(IModHelper helper)
 {
-    public readonly Texture2D ErrorTexture = Function.Run<Texture2D>(() =>
+    public readonly Texture2D ErrorTexture = Function.Run(() =>
     {
-        var ErrorTexture = new Texture2D(Game1.graphics.GraphicsDevice, 16, 16);
-        Color[] data = new Color[16 * 16];
-        for (var i = 0; i < data.Length; i++)
-        {
-            data[i] = Color.White;
-        }
-        ErrorTexture.SetData(Enumerable.Repeat(Color.White, 16 * 16).ToArray());
-        return ErrorTexture;
+        var texture = new Texture2D(Game1.graphics.GraphicsDevice, 16, 16);
+        texture.SetData(Enumerable.Repeat(Color.White, 16 * 16).ToArray());
+        return texture;
     });
 
-    private ModelsByIdentifier textures = [];
-    private Dictionary<string, AlternativeTextureModel> legacyIdToModel = [with(StringComparer.OrdinalIgnoreCase)];
-    private Dictionary<string, AlternativeTextureModel> texturePathToModel = [with(StringComparer.OrdinalIgnoreCase)];
-    private Dictionary<ModelIdentifier, List<AlternativeTextureModel>> texturesByModel = [];
+    private readonly ModelsByIdentifier textures = [];
+    private readonly Dictionary<string, AlternativeTextureModel> legacyIdToModel = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly Dictionary<string, AlternativeTextureModel> texturePathToModel = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly Dictionary<ModelIdentifier, List<AlternativeTextureModel>> texturesByModel = [];
 
     public void AddAlternativeTexture(AlternativeTextureModel model)
     {
@@ -43,15 +38,11 @@ internal class TextureManager(IModHelper helper)
         texturePathToModel[model.TexturePath] = model;
     }
 
-    public IEnumerable<AlternativeTextureModel> GetAllTextures()
-    {
-        return textures;
-    }
+    public IEnumerable<AlternativeTextureModel> GetAllTextures() => textures;
 
     public bool HasTexturesFor(ModelIdentifier modelIdentifier) => texturesByModel.ContainsKey(modelIdentifier);
 
-    /// The model a legacy id (`{owner}.{Type}_{name or id}`, no season) was loaded for.
-    /// The string itself can't tell an item name from an item id, so this is how we find out.
+    /// What a pack made this for: the id alone can't tell an item's name from its id
     public ModelIdentifier? ModelForLegacyId(string legacyId) => legacyIdToModel.GetValueOrNull(legacyId)?.ForModel;
 
     /// For all seasons: a texture that's for more than one season is in here once for each
@@ -61,15 +52,10 @@ internal class TextureManager(IModHelper helper)
     public List<AlternativeTextureModel> GetTexturesForModel(ModelIdentifier modelIdentifier, Season season) =>
         [.. GetTexturesForModel(modelIdentifier).Where(t => t.Season == season)];
 
-    public AlternativeTextureModel? GetTexture(UniqueTextureIdentifier identifier)
-    {
-        return textures.TryGetValue(identifier, out var model) ? model : null;
-    }
+    public AlternativeTextureModel? GetTexture(UniqueTextureIdentifier identifier) =>
+        textures.TryGetValue(identifier, out var model) ? model : null;
 
-    public AlternativeTextureModel? GetTextureForPath(string path)
-    {
-        return texturePathToModel.GetValueOrNull(path);
-    }
+    public AlternativeTextureModel? GetTextureForPath(string path) => texturePathToModel.GetValueOrNull(path);
 
     /// Also for the frames of an animation, see AlternativeTextureModel.GetFramePath
     public Func<Texture2D>? GetLoaderForPath(string path)

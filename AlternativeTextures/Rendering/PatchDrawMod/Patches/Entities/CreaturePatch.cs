@@ -15,7 +15,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.Entities;
 /// Everything that walks, flies or crawls
 internal class CreaturePatch : PatchTemplate
 {
-    internal void Apply(Harmony harmony)
+    public override void Apply(Harmony harmony)
     {
         var show = new HarmonyMethod(GetType(), nameof(ShowTexture));
 

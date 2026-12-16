@@ -2,66 +2,42 @@ using StardewValley.Locations;
 
 namespace AlternativeTextures.Framework.Paintables;
 
-record WallpaperDecorationPaintable(DecoratableLocation location, string roomId) : IPaintable
+/// The game keeps what a room has, by name and number. There's always something, so no choice is the first one.
+abstract record DecorationPaintable(ModelIdentifier ModelIdentifier) : IPaintable
 {
-    public ModelIdentifier ModelIdentifier { get; } = ModelIdentifier.Wallpaper;
+    protected abstract DecorationIdentifier? Current { get; set; }
 
     public TextureIdentifierWithoutSeason? TextureIdentifier =>
-        location.GetWallpaper(roomId) switch
+        Current switch
         {
-            { Name: null or "", Variant: var variant } => new(
-                AlternativeTextures.DEFAULT_OWNER,
-                ModelIdentifier.Wallpaper,
-                variant
-            ),
-            { Name: { } name } => DecorationIdHelper.TryFromString(name, ModelIdentifier.Wallpaper),
+            { Name: null or "", Variant: var number } => new(AlternativeTextures.DEFAULT_OWNER, ModelIdentifier, number),
+            { Name: var name } => DecorationIdHelper.TryFromString(name, ModelIdentifier),
             null => null,
         };
 
-    public void ApplyTexture(TextureIdentifierWithoutSeason? maybeTextureToApply)
+    public void ApplyTexture(TextureIdentifierWithoutSeason? texture) =>
+        Current = texture switch
+        {
+            null or { IsDefault: true, Variation: -1 } => new(null, 0),
+            { IsDefault: true } => new(null, texture.Variation),
+            _ => new(DecorationIdHelper.ToString(texture), 0),
+        };
+}
+
+record WallpaperDecorationPaintable(DecoratableLocation Location, string RoomId) : DecorationPaintable(ModelIdentifier.Wallpaper)
+{
+    protected override DecorationIdentifier? Current
     {
-        if (maybeTextureToApply is { } textureToApply)
-        {
-            var decorationKey = textureToApply.IsDefault
-                ? new DecorationIdentifier(null, textureToApply.Variation == -1 ? 0 : textureToApply.Variation)
-                : new DecorationIdentifier(DecorationIdHelper.ToString(textureToApply), 0);
-            location.SetWallpaper(decorationKey, roomId);
-        }
-        else
-        {
-            location.SetWallpaper("0", roomId);
-        }
+        get => Location.GetWallpaper(RoomId);
+        set => Location.SetWallpaper(value!, RoomId);
     }
 }
 
-record FloorDecorationPaintable(DecoratableLocation location, string roomId) : IPaintable
+record FloorDecorationPaintable(DecoratableLocation Location, string RoomId) : DecorationPaintable(ModelIdentifier.Floor)
 {
-    public ModelIdentifier ModelIdentifier { get; } = ModelIdentifier.Floor;
-
-    public TextureIdentifierWithoutSeason? TextureIdentifier =>
-        location.GetFloor(roomId) switch
-        {
-            { Name: null or "", Variant: var variant } => new(
-                AlternativeTextures.DEFAULT_OWNER,
-                ModelIdentifier.Floor,
-                variant
-            ),
-            { Name: { } name } => DecorationIdHelper.TryFromString(name, ModelIdentifier.Floor),
-            null => null,
-        };
-
-    public void ApplyTexture(TextureIdentifierWithoutSeason? maybeTextureToApply)
+    protected override DecorationIdentifier? Current
     {
-        if (maybeTextureToApply is { } textureToApply)
-        {
-            var decorationKey = textureToApply.IsDefault
-                ? new DecorationIdentifier(null, textureToApply.Variation == -1 ? 0 : textureToApply.Variation)
-                : new DecorationIdentifier(DecorationIdHelper.ToString(textureToApply), 0);
-            location.SetFloor(decorationKey, roomId);
-        }
-        else
-        {
-            location.SetFloor("0", roomId);
-        }
+        get => Location.GetFloor(RoomId);
+        set => Location.SetFloor(value!, RoomId);
     }
 }

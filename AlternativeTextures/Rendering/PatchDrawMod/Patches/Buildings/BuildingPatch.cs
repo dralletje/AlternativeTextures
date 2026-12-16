@@ -12,24 +12,22 @@ namespace AlternativeTextures.PatchDrawMod.Patches.Buildings;
 
 internal class BuildingPatch : PatchTemplate
 {
-    private readonly Type _entity = typeof(Building);
-
-    internal void Apply(Harmony harmony)
+    public override void Apply(Harmony harmony)
     {
         harmony.Patch(
-            AccessTools.Method(_entity, nameof(Building.Update), [typeof(GameTime)]),
+            AccessTools.Method(typeof(Building), nameof(Building.Update), [typeof(GameTime)]),
             postfix: new HarmonyMethod(GetType(), nameof(UpdatePostfix))
         );
         harmony.Patch(
-            AccessTools.Method(_entity, nameof(Building.resetTexture), null),
+            AccessTools.Method(typeof(Building), nameof(Building.resetTexture), null),
             prefix: new HarmonyMethod(GetType(), nameof(ResetTexturePrefix))
         );
         harmony.Patch(
-            AccessTools.Method(_entity, nameof(Building.getSourceRect), null),
+            AccessTools.Method(typeof(Building), nameof(Building.getSourceRect), null),
             postfix: new HarmonyMethod(GetType(), nameof(GetSourceRectPostfix))
         );
         harmony.Patch(
-            AccessTools.Method(_entity, nameof(Building.draw), [typeof(SpriteBatch)]),
+            AccessTools.Method(typeof(Building), nameof(Building.draw), [typeof(SpriteBatch)]),
             prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
         );
     }
@@ -71,21 +69,10 @@ internal class BuildingPatch : PatchTemplate
         if (SkinOf(__instance) is null)
             return;
 
-        var buildingData = __instance.GetData();
-        var xOffset = buildingData is null ? 0 : buildingData.SourceRect.X;
-        var yOffset = buildingData is null ? 0 : buildingData.SourceRect.Y;
-
-        // Handle Greenhouse logic
-        if (__instance.buildingType.Value == "Greenhouse")
-        {
-            var farm = Game1.getFarm();
-            if (farm is not null && farm.greenhouseUnlocked.Value is false)
-            {
-                yOffset -= buildingData.SourceRect.Height;
-            }
-        }
-
-        __result = new Rectangle(xOffset, yOffset, __result.Width, __result.Height);
+        __result.Location = __instance.GetData()?.SourceRect.Location ?? Point.Zero;
+        /// The broken one is above the greenhouse
+        if (__instance.buildingType.Value == "Greenhouse" && Game1.getFarm() is { greenhouseUnlocked.Value: false })
+            __result.Y -= __instance.GetData()?.SourceRect.Height ?? 0;
     }
 
     /// The mailbox is a layer of the farmhouse, in data that's shared by all of them. So this sets it for each draw, also

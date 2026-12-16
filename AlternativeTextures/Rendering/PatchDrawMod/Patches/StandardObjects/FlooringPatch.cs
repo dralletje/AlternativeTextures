@@ -1,5 +1,4 @@
-﻿using System;
-using AlternativeTextures.Framework;
+﻿using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -11,9 +10,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
 internal class FlooringPatch : PatchTemplate
 {
-    private readonly Type _object = typeof(Flooring);
-
-    internal void Apply(Harmony harmony)
+    public override void Apply(Harmony harmony)
     {
         harmony.Patch(
             AccessTools.Method(typeof(Flooring), nameof(Flooring.GetData), []),
@@ -23,32 +20,32 @@ internal class FlooringPatch : PatchTemplate
 
     private static void GetDataPostfix(Flooring __instance, ref FloorPathData __result)
     {
-        if (SkinOf(__instance) is { } skin)
+        if (SkinOf(__instance) is not { } skin)
+            return;
+
+        /// All at the same moment: each tile is a part of one floor
+        var path = skin.TexturePathFor(null);
+        var data = new FloorPathData
         {
-            /// All at the same moment: each tile is a part of one floor
-            var path = skin.TexturePathFor(null);
-            var data = new FloorPathData
-            {
-                Id = __result.Id,
-                ItemId = __result.ItemId,
+            Id = __result.Id,
+            ItemId = __result.ItemId,
 
-                Texture = path,
-                Corner = new Point(0, 0),
-                WinterTexture = path,
-                WinterCorner = new Point(0, 0),
+            Texture = path,
+            Corner = new Point(0, 0),
+            WinterTexture = path,
+            WinterCorner = new Point(0, 0),
 
-                PlacementSound = __result.PlacementSound,
-                RemovalSound = __result.RemovalSound,
-                RemovalDebrisType = __result.RemovalDebrisType,
-                FootstepSound = __result.FootstepSound,
-                ConnectType = __result.ConnectType,
-                ShadowType = __result.ShadowType,
-                CornerSize = __result.CornerSize,
-                FarmSpeedBuff = __result.FarmSpeedBuff,
-            };
-            __instance.floorTexture = null;
-            __instance.floorTextureWinter = null;
-            __result = data;
-        }
+            PlacementSound = __result.PlacementSound,
+            RemovalSound = __result.RemovalSound,
+            RemovalDebrisType = __result.RemovalDebrisType,
+            FootstepSound = __result.FootstepSound,
+            ConnectType = __result.ConnectType,
+            ShadowType = __result.ShadowType,
+            CornerSize = __result.CornerSize,
+            FarmSpeedBuff = __result.FarmSpeedBuff,
+        };
+        __instance.floorTexture = null;
+        __instance.floorTextureWinter = null;
+        __result = data;
     }
 }

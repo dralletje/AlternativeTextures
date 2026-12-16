@@ -8,11 +8,10 @@ namespace AlternativeTextures;
 /// What every part of the mod shares: IDs, keys and the texture registry. Set up by ModEntry.
 static class AlternativeTextures
 {
-    // Core modData keys
+    /// What the paths of our textures start with
     internal const string TEXTURE_TOKEN_HEADER = "AlternativeTextures/Textures/";
     internal const string DEFAULT_OWNER = "Stardew.Default";
 
-    // Mod ID const
     internal const string MOD_ID = "PeacefulEnd.AlternativeTextures";
 
     /// The registry of every texture the content packs provide
@@ -25,26 +24,18 @@ static class Monitor
 
     public static void Log(string message, LogLevel loglevel = LogLevel.Trace)
     {
-        if (monitor is { } actual)
-        {
-            actual.Log(message, loglevel);
-        }
-        else
-        {
+        if (monitor is null)
             Console.WriteLine(message);
-        }
+        else
+            monitor.Log(message, loglevel);
     }
 
     public static void LogOnce(string message, LogLevel loglevel = LogLevel.Trace)
     {
-        if (monitor is { } actual)
-        {
-            actual.LogOnce(message, loglevel);
-        }
-        else
-        {
+        if (monitor is null)
             Console.WriteLine(message);
-        }
+        else
+            monitor.LogOnce(message, loglevel);
     }
 }
 

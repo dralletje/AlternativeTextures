@@ -8,7 +8,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
 internal class BushPatch : PatchTemplate
 {
-    internal void Apply(Harmony harmony) => SpriteSwap.In<Bush>(harmony, nameof(Bush.draw), [typeof(SpriteBatch)], SpriteOf);
+    public override void Apply(Harmony harmony) => SpriteSwap.In<Bush>(harmony, nameof(Bush.draw), [typeof(SpriteBatch)], SpriteOf);
 
     private static SwappedSprite? SpriteOf(Bush bush, Texture2D sheet, Rectangle area)
     {

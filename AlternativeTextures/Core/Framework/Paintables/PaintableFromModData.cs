@@ -7,12 +7,10 @@ record PaintableFromModData(ModDataDictionary modData) : IHasChoices
 {
     public required ModelIdentifier ModelIdentifier { get; init; }
 
-    /// For things that come and go while the modData stays: crops, which keep theirs on the dirt. A texture of the
-    /// previous crop then doesn't count.
+    /// For crops, which keep their texture on the dirt: that of the one before it doesn't count
     public bool OnlyForThisModel { get; init; } = false;
 
-    /// For creatures that grow up, and buildings that get upgraded: they keep the name of what they were when they got their texture, but show the one
-    /// for what they are now.
+    /// For creatures that grow up and buildings that get upgraded: the name is of what it was, and they show that of what it is now
     public bool FollowsModel { get; init; } = false;
 
     public TextureIdentifierWithoutSeason? TextureIdentifier => LocalSkins.Get(this) is { } local ? ForNow(local) : Shown;
@@ -23,30 +21,31 @@ record PaintableFromModData(ModDataDictionary modData) : IHasChoices
         : OnlyForThisModel ? null
         : chosen;
 
+    /// ".Mailbox" for the mailbox, which is in the modData of its location
+    public string Of { get; init; } = "";
+
     public ModDataDictionary ModData => modData;
+    public string ChoicesKey => ModDataKeys.CHOICES + Of;
     public TextureIdentifierWithoutSeason? Shown => Stored is { } stored ? ForNow(stored) : null;
 
     TextureIdentifierWithoutSeason? Stored =>
-        (
-            modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME) is { } name
-            && modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION) is { } variation
-                ? TextureIdentifierWithoutSeason.TryFromString(name, variation)
-                : null
-        );
+        modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_NAME + Of) is { } name
+        && modData.GetValueOrNull(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION + Of) is { } variation
+            ? TextureIdentifierWithoutSeason.TryFromString(name, variation)
+            : null;
 
-    public void ApplyTexture(TextureIdentifierWithoutSeason? maybeTexture)
+    public void ApplyTexture(TextureIdentifierWithoutSeason? texture)
     {
-        if (maybeTexture is { } texture)
+        Write(ModDataKeys.ALTERNATIVE_TEXTURE_OWNER, texture?.Owner);
+        Write(ModDataKeys.ALTERNATIVE_TEXTURE_NAME, texture?.LegacyId);
+        Write(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION, texture?.Variation.ToString());
+
+        void Write(string key, string? value)
         {
-            modData[ModDataKeys.ALTERNATIVE_TEXTURE_OWNER] = texture.Owner;
-            modData[ModDataKeys.ALTERNATIVE_TEXTURE_NAME] = texture.LegacyId;
-            modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION] = texture.Variation.ToString();
-        }
-        else
-        {
-            modData.Remove(ModDataKeys.ALTERNATIVE_TEXTURE_OWNER);
-            modData.Remove(ModDataKeys.ALTERNATIVE_TEXTURE_NAME);
-            modData.Remove(ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION);
+            if (value is null)
+                modData.Remove(key + Of);
+            else
+                modData[key + Of] = value;
         }
     }
 }

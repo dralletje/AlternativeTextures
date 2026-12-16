@@ -8,7 +8,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
 internal class TreePatch : PatchTemplate
 {
-    internal void Apply(Harmony harmony)
+    public override void Apply(Harmony harmony)
     {
         harmony.Patch(
             AccessTools.Method(typeof(Tree), "ChooseTexture", []),

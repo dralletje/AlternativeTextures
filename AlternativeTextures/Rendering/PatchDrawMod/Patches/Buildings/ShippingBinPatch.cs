@@ -1,5 +1,4 @@
-﻿using System;
-using AlternativeTextures.Framework;
+﻿using AlternativeTextures.Framework;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using StardewValley;
@@ -9,16 +8,14 @@ namespace AlternativeTextures.PatchDrawMod.Patches.Buildings;
 
 internal class ShippingBinPatch : PatchTemplate
 {
-    private readonly Type _entity = typeof(ShippingBin);
-
-    internal void Apply(Harmony harmony)
+    public override void Apply(Harmony harmony)
     {
         harmony.Patch(
-            AccessTools.Method(_entity, nameof(ShippingBin.Update), [typeof(GameTime)]),
+            AccessTools.Method(typeof(ShippingBin), nameof(ShippingBin.Update), [typeof(GameTime)]),
             prefix: new HarmonyMethod(GetType(), nameof(UpdatePrefix))
         );
         harmony.Patch(
-            AccessTools.Method(_entity, nameof(ShippingBin.initLid), null),
+            AccessTools.Method(typeof(ShippingBin), nameof(ShippingBin.initLid), null),
             postfix: new HarmonyMethod(GetType(), nameof(InitLidPostfix))
         );
     }

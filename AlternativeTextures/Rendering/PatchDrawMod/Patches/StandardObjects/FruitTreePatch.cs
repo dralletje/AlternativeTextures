@@ -10,7 +10,7 @@ internal class FruitTreePatch : PatchTemplate
     /// In the game's sheet, every tree has a row this high. A skin has just the one.
     private const int RowHeight = 80;
 
-    internal void Apply(Harmony harmony) =>
+    public override void Apply(Harmony harmony) =>
         SpriteSwap.In<FruitTree>(
             harmony,
             nameof(FruitTree.draw),

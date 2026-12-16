@@ -9,7 +9,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
 internal class FurniturePatch : PatchTemplate
 {
-    internal void Apply(Harmony harmony)
+    public override void Apply(Harmony harmony)
     {
         SpriteSwap.In<Furniture>(harmony, nameof(Furniture.draw), [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float)], SpriteOf);
         /// On a table
@@ -28,8 +28,7 @@ internal class FurniturePatch : PatchTemplate
         var sprite = skin.Animation is null ? area : furniture.sourceRect.Value;
         var x = sprite.X - furniture.defaultSourceRect.X;
 
-        var data = ItemRegistry.GetDataOrErrorItem(furniture.QualifiedItemId);
-        if (sheet == data.GetTexture())
+        if (IsSheetOf(furniture, sheet))
             return new(skin.TextureFor(furniture), area with { X = x, Y = 0 });
 
         /// The part that goes over someone who sits on it. The game has that in another sheet, and skins below the rest.

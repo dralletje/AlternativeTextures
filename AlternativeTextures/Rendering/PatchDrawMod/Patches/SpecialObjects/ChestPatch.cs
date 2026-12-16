@@ -11,7 +11,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.SpecialObjects;
 
 internal class ChestPatch : PatchTemplate
 {
-    internal void Apply(Harmony harmony)
+    public override void Apply(Harmony harmony)
     {
         SpriteSwap.In<Chest>(harmony, nameof(Chest.draw), [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float)], SpriteOf);
         /// In a menu
@@ -29,7 +29,7 @@ internal class ChestPatch : PatchTemplate
             Game1.activeClickableMenu is ItemGrabMenu { sourceItem: Chest opened, chestColorPicker: { } picker } && picker.itemToDrawColored == chest
                 ? opened
                 : chest;
-        if (SkinOf(painted) is not { } skin || sheet != ItemRegistry.GetDataOrErrorItem(chest.QualifiedItemId).GetTexture())
+        if (SkinOf(painted) is not { } skin || !IsSheetOf(chest, sheet))
             return null;
 
         /// The body, and then the lid from closed to open

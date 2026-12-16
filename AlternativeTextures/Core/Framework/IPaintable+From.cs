@@ -37,15 +37,9 @@ public static class IPaintable_From
             {
                 WorldObject.TerrainFeature(var terrainFeature) => From(terrainFeature),
                 WorldObject.Object(var @object) => From(@object),
-                WorldObject.Floor decoration => new FloorDecorationPaintable(
-                    decoration.Location,
-                    decoration.RoomId
-                ),
-                WorldObject.Wallpaper decoration => new WallpaperDecorationPaintable(
-                    decoration.Location,
-                    decoration.RoomId
-                ),
-                WorldObject.Mailbox(var farm) => new MailboxPaintable(farm),
+                WorldObject.Floor(var location, var room) => new FloorDecorationPaintable(location, room),
+                WorldObject.Wallpaper(var location, var room) => new WallpaperDecorationPaintable(location, room),
+                WorldObject.Mailbox(var farm) => new PaintableFromModData(farm.modData) { ModelIdentifier = ModelIdentifier.Mailbox, Of = ".Mailbox" },
                 WorldObject.Building(var building) => From(building),
                 WorldObject.Creature(var creature) => From(creature),
             };

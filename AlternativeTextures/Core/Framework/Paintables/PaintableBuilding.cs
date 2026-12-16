@@ -20,24 +20,12 @@ record PaintableBuilding(Building Building) : IHasChoices
             (var chosen, _) => chosen,
         };
 
-    public void ApplyTexture(TextureIdentifierWithoutSeason? maybeTexture)
+    public void ApplyTexture(TextureIdentifierWithoutSeason? texture)
     {
-        if (maybeTexture is not { } texture)
-        {
-            modDataPaintable.ApplyTexture(null);
-        }
-        else if (texture.IsDefault)
-        {
-            /// Remembers that someone chose this
-            modDataPaintable.ApplyTexture(TextureIdentifierWithoutSeason.DefaultFor(ModelIdentifier));
-            /// Vanilla skins are stored as `skinId`; the "Default" entry means no skin at all.
+        /// Default is written too: it remembers that someone chose this
+        modDataPaintable.ApplyTexture(texture is { IsDefault: true } ? TextureIdentifierWithoutSeason.DefaultFor(ModelIdentifier) : texture);
+        if (texture is { IsDefault: true })
             Building.skinId.Value = texture.Owner is AlternativeTextures.DEFAULT_OWNER ? null : texture.Owner;
-        }
-        else
-        {
-            modDataPaintable.ApplyTexture(texture);
-        }
-
         Refresh();
     }
 

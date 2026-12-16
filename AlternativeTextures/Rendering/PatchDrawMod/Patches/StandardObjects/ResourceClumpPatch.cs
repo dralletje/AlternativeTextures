@@ -7,7 +7,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
 internal class ResourceClumpPatch : PatchTemplate
 {
-    internal void Apply(Harmony harmony) =>
+    public override void Apply(Harmony harmony) =>
         SpriteSwap.In<ResourceClump>(
             harmony,
             nameof(ResourceClump.draw),

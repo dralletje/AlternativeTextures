@@ -7,7 +7,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
 internal class GrassPatch : PatchTemplate
 {
-    internal void Apply(Harmony harmony) =>
+    public override void Apply(Harmony harmony) =>
         SpriteSwap.In<Grass>(
             harmony,
             nameof(Grass.draw),

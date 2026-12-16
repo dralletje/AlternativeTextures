@@ -7,7 +7,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
 internal class GiantCropPatch : PatchTemplate
 {
-    internal void Apply(Harmony harmony) =>
+    public override void Apply(Harmony harmony) =>
         SpriteSwap.In<GiantCrop>(
             harmony,
             nameof(GiantCrop.draw),

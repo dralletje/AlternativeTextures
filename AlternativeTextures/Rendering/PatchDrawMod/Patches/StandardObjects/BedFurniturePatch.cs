@@ -8,7 +8,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 internal class BedFurniturePatch : PatchTemplate
 {
     /// For one that's placed. In the player's hand it's drawn like any other furniture, see FurniturePatch.
-    internal void Apply(Harmony harmony) =>
+    public override void Apply(Harmony harmony) =>
         SpriteSwap.In<BedFurniture>(
             harmony,
             nameof(BedFurniture.draw),

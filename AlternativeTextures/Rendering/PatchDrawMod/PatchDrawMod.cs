@@ -8,58 +8,52 @@ using AlternativeTextures.PatchDrawMod.Patches.SpecialObjects;
 using AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 using HarmonyLib;
 using StardewModdingAPI;
-using StardewModdingAPI.Events;
-using StardewValley;
 
 namespace AlternativeTextures.PatchDrawMod;
 
 /// Draws world objects with the texture stored on them: applies the Harmony patches of the game's draw methods
 class PatchDrawMod(IModHelper Helper, IMonitor Monitor, IManifest ModManifest)
 {
+    static readonly PatchTemplate[] patches =
+    [
+        new ObjectPatch(),
+        new FencePatch(),
+        new CropPatch(),
+        new GiantCropPatch(),
+        new GrassPatch(),
+        new TreePatch(),
+        new FruitTreePatch(),
+        new ResourceClumpPatch(),
+        new BushPatch(),
+        new FlooringPatch(),
+        new FurniturePatch(),
+        new BedFurniturePatch(),
+        new FishTankFurniturePatch(),
+        new ChestPatch(),
+        new CrabPotPatch(),
+        new IndoorPotPatch(),
+        new PhonePatch(),
+        new TorchPatch(),
+        new WoodChipperPatch(),
+        new CreaturePatch(),
+        new BuildingPatch(),
+        new ShippingBinPatch(),
+    ];
+
     public void Entry()
     {
         var harmony = new Harmony(ModManifest.UniqueID);
 
-        // Apply texture override related patches
-        ApplyPatch(nameof(ObjectPatch), () => new ObjectPatch().Apply(harmony));
-        ApplyPatch(nameof(FencePatch), () => new FencePatch().Apply(harmony));
-        ApplyPatch(nameof(CropPatch), () => new CropPatch().Apply(harmony));
-        ApplyPatch(nameof(GiantCropPatch), () => new GiantCropPatch().Apply(harmony));
-        ApplyPatch(nameof(GrassPatch), () => new GrassPatch().Apply(harmony));
-        ApplyPatch(nameof(TreePatch), () => new TreePatch().Apply(harmony));
-        ApplyPatch(nameof(FruitTreePatch), () => new FruitTreePatch().Apply(harmony));
-        ApplyPatch(nameof(ResourceClumpPatch), () => new ResourceClumpPatch().Apply(harmony));
-        ApplyPatch(nameof(BushPatch), () => new BushPatch().Apply(harmony));
-        ApplyPatch(nameof(FlooringPatch), () => new FlooringPatch().Apply(harmony));
-        ApplyPatch(nameof(FurniturePatch), () => new FurniturePatch().Apply(harmony));
-        ApplyPatch(nameof(BedFurniturePatch), () => new BedFurniturePatch().Apply(harmony));
-        ApplyPatch(nameof(FishTankFurniturePatch), () => new FishTankFurniturePatch().Apply(harmony));
-
-        // Start of special objects
-        ApplyPatch(nameof(ChestPatch), () => new ChestPatch().Apply(harmony));
-        ApplyPatch(nameof(CrabPotPatch), () => new CrabPotPatch().Apply(harmony));
-        ApplyPatch(nameof(IndoorPotPatch), () => new IndoorPotPatch().Apply(harmony));
-        ApplyPatch(nameof(PhonePatch), () => new PhonePatch().Apply(harmony));
-        ApplyPatch(nameof(TorchPatch), () => new TorchPatch().Apply(harmony));
-        ApplyPatch(nameof(WoodChipperPatch), () => new WoodChipperPatch().Apply(harmony));
-
-        // Start of entity patches
-        ApplyPatch(nameof(CreaturePatch), () => new CreaturePatch().Apply(harmony));
-
-        // Start of building patches
-        ApplyPatch(nameof(BuildingPatch), () => new BuildingPatch().Apply(harmony));
-        ApplyPatch(nameof(ShippingBinPatch), () => new ShippingBinPatch().Apply(harmony));
-    }
-
-    private void ApplyPatch(string name, Action apply)
-    {
-        try
+        foreach (var patch in patches)
         {
-            apply();
-        }
-        catch (Exception e)
-        {
-            Monitor.Log($"Issue with Harmony patching {name}: {e}", LogLevel.Error);
+            try
+            {
+                patch.Apply(harmony);
+            }
+            catch (Exception e)
+            {
+                Monitor.Log($"Issue with Harmony patching {patch.GetType().Name}: {e}", LogLevel.Error);
+            }
         }
     }
 }

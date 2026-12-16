@@ -48,7 +48,6 @@ static class ParsingTests
 
             foreach (var variation in JunkVariations)
             {
-                ctx.NoThrow(() => UniqueTextureIdentifier.TryFromString(name, variation), $"UniqueTextureIdentifier.TryFromString('{shortName}', '{variation}')");
                 ctx.NoThrow(() => TextureIdentifierWithoutSeason.TryFromString(name, variation), $"TextureIdentifierWithoutSeason.TryFromString('{shortName}', '{variation}')");
                 ctx.NoThrow(
                     () => ctx.Null(PatchTemplate.GetTextureForUse(name, variation), "texture for junk"),

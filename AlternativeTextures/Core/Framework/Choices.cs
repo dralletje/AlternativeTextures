@@ -131,17 +131,15 @@ public static class Choices
                     .. pots.Select(pot => pot.bush.Value),
                 ];
                 foreach (var feature in features)
-                    if (feature is not null && HasChoices(feature.modData) && IPaintable.From(feature) is IHasChoices thing)
-                        ShowWhatCounts(thing);
+                    if (feature is not null)
+                        Check(feature.modData, () => IPaintable.From(feature));
 
                 IEnumerable<Character> creatures = [.. location.characters, .. location.animals.Values];
                 foreach (var creature in creatures)
-                    if (HasChoices(creature.modData) && IPaintable.From(creature) is IHasChoices thing)
-                        ShowWhatCounts(thing);
+                    Check(creature.modData, () => IPaintable.From(creature));
 
                 foreach (var building in location.buildings)
-                    if (HasChoices(building.modData) && IPaintable.From(building) is IHasChoices thing)
-                        ShowWhatCounts(thing);
+                    Check(building.modData, () => IPaintable.From(building));
                 return true;
             },
             includeInteriors: true,
@@ -150,10 +148,16 @@ public static class Choices
         /// Also what's placed, and what's in chests and inventories
         Utility.ForEachItem(item =>
         {
-            if (item is StardewValley.Object placed && HasChoices(placed.modData) && IPaintable.From(placed) is IHasChoices thing)
-                ShowWhatCounts(thing);
+            if (item is StardewValley.Object placed)
+                Check(placed.modData, () => IPaintable.From(placed));
             return true;
         });
+
+        static void Check(ModDataDictionary modData, Func<IPaintable?> from)
+        {
+            if (HasChoices(modData) && from() is IHasChoices thing)
+                ShowWhatCounts(thing);
+        }
     }
 
     /// Most things don't, so this is quick for a whole save

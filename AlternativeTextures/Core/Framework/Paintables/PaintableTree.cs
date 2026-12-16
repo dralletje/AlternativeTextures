@@ -11,8 +11,7 @@ record PaintableTree(Tree Tree) : IHasChoices
     public StardewValley.Mods.ModDataDictionary ModData => Tree.modData;
     public TextureIdentifierWithoutSeason? Shown => modDataPaintable.Shown;
 
-    public TextureIdentifierWithoutSeason? TextureIdentifier =>
-        modDataPaintable.TextureIdentifier is { } textureIdentifier ? textureIdentifier : null;
+    public TextureIdentifierWithoutSeason? TextureIdentifier => modDataPaintable.TextureIdentifier;
 
     public void ApplyTexture(TextureIdentifierWithoutSeason? maybeTexture)
     {

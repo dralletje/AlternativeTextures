@@ -9,7 +9,7 @@ namespace AlternativeTextures.PatchDrawMod.Patches.StandardObjects;
 
 internal class ObjectPatch : PatchTemplate
 {
-    internal void Apply(Harmony harmony)
+    public override void Apply(Harmony harmony)
     {
         SpriteSwap.In<Object>(harmony, nameof(Object.draw), [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float)], SpriteOf);
         harmony.Patch(
@@ -67,6 +67,12 @@ internal class ObjectPatch : PatchTemplate
         return new(skin.TextureFor(item), Part(index));
     }
 
+    /// For what the game draws in parts, each from some place in one of its sprites
+    internal static SwappedSprite? PartOf(Object item, Texture2D sheet, Rectangle area) =>
+        IsSheetOf(item, sheet) && SkinOf(item) is { } skin
+            ? new(skin.TextureFor(item), new(((IndexOf(item, sheet, area) - item.ParentSheetIndex) * 16) + (area.X % 16), area.Y % 32, area.Width, area.Height))
+            : null;
+
     /// The number of a sprite in the game's sheet
     internal static int IndexOf(Object item, Texture2D sheet, Rectangle area) =>
         (area.Y / (item.bigCraftable.Value ? 32 : 16) * (sheet.Width / 16)) + (area.X / 16);
@@ -79,10 +85,9 @@ internal class ObjectPatch : PatchTemplate
 
     internal static void RotPostfix(Object __instance)
     {
-        if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
-        {
-            __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION] = "-1";
-            Choices.Forget(__instance.modData);
-        }
+        if (!__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
+            return;
+        __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION] = "-1";
+        Choices.Forget(__instance.modData);
     }
 }
