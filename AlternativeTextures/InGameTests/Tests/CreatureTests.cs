@@ -177,6 +177,10 @@ static class CreatureTests
         Paint(pet, null);
         yield return Wait.Draws(5);
         ctx.False(actor.Sprite.Texture.Name == texture.Texture.Name, "It still has the texture when the pet doesn't");
+
+        /// The next test can't go anywhere while this is going on
+        Game1.CurrentEvent?.skipEvent();
+        yield return Wait.Until(() => Game1.CurrentEvent is null && StardewModdingAPI.Context.IsPlayerFree, "the cutscene to end");
     }
 
     static IEnumerable<Wait> Cutscene(TestContext ctx)
