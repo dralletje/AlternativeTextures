@@ -24,27 +24,4 @@ public static class MyExtensions
             }
         }
     }
-
-    extension(ButtonPressedEventArgs e)
-    {
-        public bool IsMenuPress
-        {
-            get
-            {
-                /// A controller button never clicks the HUD, wherever the (hidden) mouse pointer happens to rest
-                if (e.Button.TryGetController(out _))
-                    return false;
-                var screenPixels = e.Cursor.ScreenPixels;
-                foreach (var menu in Game1.onScreenMenus)
-                {
-                    if (menu.isWithinBounds((int)screenPixels.X, (int)screenPixels.Y))
-                    {
-                        // The player clicked the UI. Bail out and let the vanilla game handle it.
-                        return true;
-                    }
-                }
-                return false;
-            }
-        }
-    }
 }

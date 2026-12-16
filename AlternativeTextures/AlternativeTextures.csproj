@@ -69,6 +69,8 @@
     <ProjectReference Include="..\Packages\Dral.Sprites\Dral.Sprites.csproj" />
     <ProjectReference Include="..\Packages\Dral.Stardew\Dral.Stardew.csproj" />
     <ProjectReference Include="..\Packages\Dral.Extensions\Dral.Extensions.csproj" />
+    <ProjectReference Include="../incubator/Dral.Stardew.SpriteSwap/Dral.Stardew.SpriteSwap.csproj" />
+    <ProjectReference Condition="'$(Configuration)' == 'InGameTests'" Include="../incubator/Dral.Stardew.InGameTests/Dral.Stardew.InGameTests.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -112,6 +114,8 @@
       <InputAssemblies Include="$(TargetDir)ConsoleLog.dll" />
       <InputAssemblies Include="$(TargetDir)Dral.Extensions.dll" />
       <InputAssemblies Include="$(TargetDir)Dral.Sprites.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Stardew.SpriteSwap.dll" />
+      <InputAssemblies Condition="'$(Configuration)' == 'InGameTests'" Include="$(TargetDir)Dral.Stardew.InGameTests.dll" />
       <InputAssemblies Include="$(TargetDir)Newtonsoft.Json.dll" />
       <InputAssemblies Include="$(TargetDir)System.Collections.Immutable.dll" />
     </ItemGroup>

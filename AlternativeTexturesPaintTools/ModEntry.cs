@@ -18,7 +18,7 @@ public sealed class ModEntry : StardewModdingAPI.Mod
         new DebugCommands(helper).Register();
 #endif
 #if INGAME_TESTS
-        new AlternativeTextures.InGameTests.TestRunner(helper, Monitor, InGameTests.AllTests.Get(helper.ModRegistry), after: "PeacefulEnd.AlternativeTextures").Start();
+        new TestRunner(helper, Monitor, InGameTests.AllTests.Get(helper.ModRegistry), OurNamespaces, after: "PeacefulEnd.AlternativeTextures").Start();
 #endif
 
         helper.Events.GameLoop.GameLaunched += (_, _) =>
@@ -35,27 +35,21 @@ public sealed class ModEntry : StardewModdingAPI.Mod
 
     void StartTools()
     {
-        Helper.Events.GameLoop.UpdateTicking += (_, _) =>
-        {
-            if (Game1.options is { } options && Game2.SnappyMenus.Value != options.SnappyMenus)
-                Game2.SnappyMenus.Value = options.SnappyMenus;
-        };
+        var harmony = new Harmony(ModManifest.UniqueID);
+        harmony.Patch(AccessTools.Method(typeof(Item), nameof(Item.canBeTrashed)), postfix: new HarmonyMethod(GetType(), nameof(CanBeTrashed)));
 
-        /// Menus replaced via `Game1.activeClickableMenu = ...` get no exit callback,
-        /// so release their signal subscriptions here.
-        Helper.Events.Display.MenuChanged += (_, e) =>
-        {
-            if (e.OldMenu is LayoutMenu oldMenu && !ReferenceEquals(e.OldMenu, e.NewMenu))
-                oldMenu.DisposeRenderWatcher();
-        };
+        LayoutMenu.Start(Helper);
 
-        new ToolPatch().Apply(new Harmony(ModManifest.UniqueID));
-
-        var customTools = new CustomToolMod.CustomToolMod(Helper, ModManifest);
-        customTools.Entry();
-        customTools.Register(ToolIds.PAINT_BRUSH_EMPTY_ID, tool => new PaintBrushEmptyTool());
-        customTools.Register(ToolIds.PAINT_BRUSH_FILLED_ID, tool => new PaintBrushFilledTool(Helper, tool));
-        customTools.Register(ToolIds.TOOL_ID_PAINT_BUCKET, tool => new PaintBucketTool(Helper));
-        customTools.Register(ToolIds.TOOL_ID_SCISSORS, tool => new ScissorsTool(Helper));
+        var tools = new CustomTools(Helper);
+        tools.Start(harmony);
+        tools.Register(ToolIds.PAINT_BRUSH_EMPTY_ID, _ => new PaintBrushEmptyTool());
+        tools.Register(ToolIds.PAINT_BRUSH_FILLED_ID, brush => new PaintBrushFilledTool(Helper, brush));
+        tools.Register(ToolIds.TOOL_ID_PAINT_BUCKET, _ => new PaintBucketTool(Helper));
+        tools.Register(ToolIds.TOOL_ID_SCISSORS, _ => new ScissorsTool(Helper));
     }
+
+    /// The game never lets you throw away tools
+    [HarmonyPriority(Priority.Last)]
+    static void CanBeTrashed(Item __instance, ref bool __result) =>
+        __result |= ToolIds.IsPaintTool(__instance) || ToolIds.IsRemovedTool(__instance);
 }

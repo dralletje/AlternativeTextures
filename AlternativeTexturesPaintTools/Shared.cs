@@ -34,8 +34,3 @@ static class Mod
     /// All this mod knows of Alternative Textures. There once the game has launched.
     public static IAlternativeTexturesApi Skins = null!;
 }
-
-public static class Game2
-{
-    public static readonly State<bool> SnappyMenus = new(Game1.options?.SnappyMenus ?? false);
-}

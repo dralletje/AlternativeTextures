@@ -63,7 +63,9 @@
     <ProjectReference Include="../Packages/Dral.Stardew/Dral.Stardew.csproj" />
     <ProjectReference Include="../Packages/Dral.Stardew.Drawing/Dral.Stardew.Drawing.csproj" />
     <ProjectReference Include="../Packages/Dral.Stardew.Sprites/Dral.Stardew.Sprites.csproj" />
-    <ProjectReference Include="../Packages/Prisms/Prisms.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../incubator/Dral.Stardew.CustomTools/Dral.Stardew.CustomTools.csproj" />
+    <ProjectReference Include="../incubator/Dral.Stardew.Menus/Dral.Stardew.Menus.csproj" />
+    <ProjectReference Condition="'$(Configuration)' == 'InGameTests'" Include="../incubator/Dral.Stardew.InGameTests/Dral.Stardew.InGameTests.csproj" />
   </ItemGroup>
 
   <!-- See RepackMod in AlternativeTextures.csproj -->
@@ -77,7 +79,10 @@
       <InputAssemblies Include="$(TargetDir)Dral.Optics.dll" />
       <InputAssemblies Include="$(TargetDir)Dral.Signals.dll" />
       <InputAssemblies Include="$(TargetDir)Dral.Sprites.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Stardew.CustomTools.dll" />
       <InputAssemblies Include="$(TargetDir)Dral.Stardew.Drawing.dll" />
+      <InputAssemblies Condition="'$(Configuration)' == 'InGameTests'" Include="$(TargetDir)Dral.Stardew.InGameTests.dll" />
+      <InputAssemblies Include="$(TargetDir)Dral.Stardew.Menus.dll" />
       <InputAssemblies Include="$(TargetDir)Dral.Stardew.Sprites.dll" />
       <InputAssemblies Include="$(TargetDir)System.Collections.Immutable.dll" />
     </ItemGroup>

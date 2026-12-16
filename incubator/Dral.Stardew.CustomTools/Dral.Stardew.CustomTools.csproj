@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Package.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="../../Packages/Dral.Extensions/Dral.Extensions.csproj" />
+  </ItemGroup>
+</Project>

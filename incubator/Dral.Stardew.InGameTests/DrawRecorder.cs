@@ -1,4 +1,3 @@
-#if INGAME_TESTS
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -7,10 +6,10 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 
-namespace AlternativeTextures.InGameTests;
+namespace Dral.Stardew.InGameTests;
 
 /// One sprite, as it was given to the SpriteBatch
-record DrawnSprite(Texture2D Texture, Vector2 Position, Vector2 Scale, Rectangle Source, Color Color, float Rotation, Vector2 Origin, SpriteEffects Effects, float Depth)
+public record DrawnSprite(Texture2D Texture, Vector2 Position, Vector2 Scale, Rectangle Source, Color Color, float Rotation, Vector2 Origin, SpriteEffects Effects, float Depth)
 {
     /// Everything but the texture and what's cut from it
     public string Placement => string.Create(CultureInfo.InvariantCulture, $"at {Position.X:0.#},{Position.Y:0.#} x{Scale.X:0.##},{Scale.Y:0.##} origin {Origin.X},{Origin.Y} rotated {Rotation:0.###} {Effects} {Color} depth {Depth:0.00000}");
@@ -18,9 +17,9 @@ record DrawnSprite(Texture2D Texture, Vector2 Position, Vector2 Scale, Rectangle
 }
 
 /// What something draws, without looking at the screen
-static class DrawRecorder
+public static class DrawRecorder
 {
-    static readonly Harmony harmony = new("PeacefulEnd.AlternativeTextures.InGameTests.DrawRecorder");
+    static readonly Harmony harmony = new("Dral.Stardew.InGameTests.DrawRecorder");
     static List<DrawnSprite>? sprites;
 
     public static List<DrawnSprite> Record(Action<SpriteBatch> draw)
@@ -58,4 +57,3 @@ static class DrawRecorder
         sprites?.Add(new(texture, destinationRectangle.Location.ToVector2(), scale, source, color, rotation, origin, effects, layerDepth));
     }
 }
-#endif

@@ -1,14 +1,12 @@
 #if INGAME_TESTS
 using System.Collections.Generic;
 using System.Linq;
-using AlternativeTextures.InGameTests;
 using AlternativeTexturesPaintTools.Tools;
 using Microsoft.Xna.Framework;
 using StardewValley;
 using StardewValley.Characters;
 using StardewValley.Objects;
 using StardewValley.Tools;
-using static AlternativeTextures.InGameTests.TestHelpers;
 
 namespace AlternativeTexturesPaintTools.InGameTests;
 
@@ -125,10 +123,10 @@ static class LookTests
         var thing = new WorldObject.Object(chest);
         ctx.Defer(() => Game1.activeClickableMenu = null);
 
-        UI.GridMenu Open()
+        GridMenu Open()
         {
             UI.LookMenu.Open(thing, "chest", "Paint Bucket");
-            return (UI.GridMenu)Game1.activeClickableMenu;
+            return (GridMenu)Game1.activeClickableMenu;
         }
 
         thing.Apply(Look.OfGame());

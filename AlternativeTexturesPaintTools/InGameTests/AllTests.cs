@@ -1,7 +1,6 @@
 #if INGAME_TESTS
 using System.Collections.Generic;
 using System.Linq;
-using AlternativeTextures.InGameTests;
 using StardewModdingAPI;
 
 namespace AlternativeTexturesPaintTools.InGameTests;

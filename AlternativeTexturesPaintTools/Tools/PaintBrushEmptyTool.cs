@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using AlternativeTexturesPaintTools.CustomToolMod;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;

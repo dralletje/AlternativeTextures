@@ -13,7 +13,7 @@ using StardewValley;
 
 namespace AlternativeTextures.InGameTests;
 
-static partial class TestHelpers
+static class TestHelpers
 {
     public static AlternativeTextureModel? ExampleTexture(ModelIdentifier model, int variation) =>
         AlternativeTextures.textureManager.GetTexture(new(ExamplePackId, model, variation, Game1.season));

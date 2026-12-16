@@ -16,7 +16,7 @@ internal class CrabPotPatch : PatchTemplate
     internal void Apply(Harmony harmony) =>
         SpriteSwap.In<CrabPot>(harmony, nameof(CrabPot.draw), [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float)], SpriteOf);
 
-    private static Sprite? SpriteOf(CrabPot pot, Texture2D sheet, Rectangle area)
+    private static SwappedSprite? SpriteOf(CrabPot pot, Texture2D sheet, Rectangle area)
     {
         if (sheet != ItemRegistry.GetDataOrErrorItem(pot.QualifiedItemId).GetTexture() || SkinOf(pot) is not { } skin)
             return null;

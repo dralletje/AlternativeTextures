@@ -10,7 +10,7 @@ internal class BushPatch : PatchTemplate
 {
     internal void Apply(Harmony harmony) => SpriteSwap.In<Bush>(harmony, nameof(Bush.draw), [typeof(SpriteBatch)], SpriteOf);
 
-    private static Sprite? SpriteOf(Bush bush, Texture2D sheet, Rectangle area)
+    private static SwappedSprite? SpriteOf(Bush bush, Texture2D sheet, Rectangle area)
     {
         /// Its shadow is from another sheet
         if (sheet != Bush.texture.Value || SkinOf(bush) is not { } skin)

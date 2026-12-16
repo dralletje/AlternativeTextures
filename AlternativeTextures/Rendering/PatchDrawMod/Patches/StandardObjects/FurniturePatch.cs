@@ -16,7 +16,7 @@ internal class FurniturePatch : PatchTemplate
         SpriteSwap.In<Furniture>(harmony, nameof(Furniture.drawAtNonTileSpot), [typeof(SpriteBatch), typeof(Vector2), typeof(float), typeof(float)], SpriteOf);
     }
 
-    private static Sprite? SpriteOf(Furniture furniture, Texture2D sheet, Rectangle area)
+    private static SwappedSprite? SpriteOf(Furniture furniture, Texture2D sheet, Rectangle area)
     {
         if (furniture.heldObject.Value is { } held and not Furniture && IsWhole(held, sheet, area))
             return ObjectPatch.SpriteOf(held, sheet, area);

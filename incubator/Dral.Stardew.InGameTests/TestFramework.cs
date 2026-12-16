@@ -1,18 +1,17 @@
-#if INGAME_TESTS
 using System;
 using System.Collections.Generic;
 using StardewModdingAPI;
 
-namespace AlternativeTextures.InGameTests;
+namespace Dral.Stardew.InGameTests;
 
 /// <summary>
 /// One in-game test. The body is a coroutine: it runs on the game thread (inside UpdateTicked)
 /// and can <c>yield return</c> a <see cref="Wait"/> to let the game run before continuing.
 /// </summary>
-record InGameTest(string Name, Func<TestContext, IEnumerable<Wait>> Body);
+public record InGameTest(string Name, Func<TestContext, IEnumerable<Wait>> Body);
 
 /// Things a test can wait for between steps.
-abstract record Wait
+public abstract record Wait
 {
     /// Let the game run for <paramref name="Count"/> update ticks.
     public static Wait Ticks(int Count = 1) => new TicksWait(Count);
@@ -29,21 +28,21 @@ abstract record Wait
     public static Wait DuringDraw(Action Action) => new DuringDrawWait(Action);
 }
 
-sealed record TicksWait(int Count) : Wait;
+public sealed record TicksWait(int Count) : Wait;
 
-sealed record DrawsWait(int Count) : Wait;
+public sealed record DrawsWait(int Count) : Wait;
 
-sealed record UntilWait(Func<bool> Condition, string What, int TimeoutTicks) : Wait;
+public sealed record UntilWait(Func<bool> Condition, string What, int TimeoutTicks) : Wait;
 
-sealed record DuringDrawWait(Action Action) : Wait;
+public sealed record DuringDrawWait(Action Action) : Wait;
 
 /// Thrown by asserts. Excluded from the "unexpected exception" bookkeeping.
-sealed class TestFailedException(string message) : Exception(message);
+public sealed class TestFailedException(string message) : Exception(message);
 
 /// Thrown to skip a test whose preconditions don't hold in the loaded save (e.g. no stable).
-sealed class TestSkippedException(string message) : Exception(message);
+public sealed class TestSkippedException(string message) : Exception(message);
 
-sealed class TestContext(IModHelper helper, IMonitor monitor)
+public sealed class TestContext(IModHelper helper, IMonitor monitor)
 {
     public IModHelper Helper { get; } = helper;
     public IMonitor Monitor { get; } = monitor;
@@ -132,4 +131,3 @@ sealed class TestContext(IModHelper helper, IMonitor monitor)
 
     static string Show<T>(T value) => value is null ? "null" : $"'{value}'";
 }
-#endif

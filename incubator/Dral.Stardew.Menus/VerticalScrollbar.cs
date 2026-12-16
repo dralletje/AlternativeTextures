@@ -3,9 +3,9 @@ using Dral.Sprites;
 using Microsoft.Xna.Framework;
 using StardewValley.Menus;
 
-namespace AlternativeTexturesPaintTools.UI;
+namespace Dral.Stardew.Menus;
 
-internal record VerticalScrollbar(float Progress) : ILayout
+public record VerticalScrollbar(float Progress) : ILayout
 {
     public ShopMenu.ShopCachedTheme VisualTheme { get; init; } = new(null);
 
@@ -27,15 +27,14 @@ internal record VerticalScrollbar(float Progress) : ILayout
     const int TrackWidth = 24;
     const int ThumbHeight = 40;
 
-    /// The frame of the track the thumb moves in, given the frame the scrollbar is rendered in.
+    /// Where the thumb moves
     static Rectangle TrackFrame(Rectangle frame)
     {
         var centered = Geometry.Centered(frame, ArrowWidth);
         return Geometry.Centered(centered - new Padding(top: ArrowHeight + 12, bottom: ArrowHeight + 12), TrackWidth);
     }
 
-    /// The progress (0..1) at which the thumb would be centered on `y`,
-    /// given the frame the scrollbar is rendered in. Used for dragging the thumb.
+    /// From 0 to 1, for dragging the thumb to `y`
     public static float ProgressAt(Rectangle frame, int y)
     {
         var track = TrackFrame(frame);

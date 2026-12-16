@@ -1,4 +1,3 @@
-#if INGAME_TESTS
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -11,22 +10,11 @@ using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.Menus;
 
-namespace AlternativeTextures.InGameTests;
+namespace Dral.Stardew.InGameTests;
 
-/// <summary>
-/// Drives the in-game tests. Only compiled into the <c>InGameTests</c> build configuration
-/// (see <c>just test-ingame</c>), and only does anything when <c>AT_TEST_SAVE</c> is set.
-///
-/// Flow: title screen → load the save named in <c>AT_TEST_SAVE</c> → wait until the player is free
-/// → run every test (optionally filtered by <c>AT_TEST_FILTER</c>: parts of names, separated by |) → write JSON results to
-/// <c>AT_TEST_RESULTS</c> → exit the game with code 0 (all passed) / 1 (failures) / 2 (harness problem).
-///
-/// Both our mods have tests, of which one runs after the other, in the same game: `next` is the mod whose turn it is
-/// after this one, if it's there, and `after` the one to wait for. The last one exits the game.
-///
-/// The game is never saved, so the save file on disk is not modified.
-/// </summary>
-sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<InGameTest> allTests, string? after = null, string? next = null)
+/// Loads the save in AT_TEST_SAVE, runs the tests, writes AT_TEST_RESULTS and exits the game, which never saves.
+/// Exceptions in `modNamespaces` fail a test. `next` and `after` are for two mods that take turns: the last one exits.
+public sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<InGameTest> allTests, string[] modNamespaces, string? after = null, string? next = null)
 {
     const string SaveEnv = "AT_TEST_SAVE";
     const string ResultsEnv = "AT_TEST_RESULTS";
@@ -99,7 +87,7 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<InGameT
 
         resultsPath =
             Environment.GetEnvironmentVariable(ResultsEnv)
-            ?? Path.Combine(Constants.DataPath, "ErrorLogs", "AlternativeTextures-ingame-tests.json");
+            ?? Path.Combine(Constants.DataPath, "ErrorLogs", "ingame-tests.json");
 
         var filter = Environment.GetEnvironmentVariable(FilterEnv);
         tests = [.. allTests.Where(t => string.IsNullOrEmpty(filter) || filter.Split('|').Any(part => t.Name.Contains(part, StringComparison.OrdinalIgnoreCase)))];
@@ -401,9 +389,7 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<InGameT
         return exceptions;
     }
 
-    static readonly string[] ModNamespaces = ["AlternativeTextures", "AlternativeTexturesPaintTools", "Dral", "DralGeometry"];
-
-    static void OnFirstChanceException(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e)
+    void OnFirstChanceException(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e)
     {
         if (!capturing || inFirstChanceHandler)
             return;
@@ -419,7 +405,7 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<InGameT
                 .Select(frame => frame.GetMethod())
                 .FirstOrDefault(method =>
                     method?.DeclaringType?.Namespace is { } ns
-                    && ModNamespaces.Any(prefix => ns == prefix || ns.StartsWith(prefix + "."))
+                    && modNamespaces.Any(prefix => ns == prefix || ns.StartsWith(prefix + "."))
                     && !ns.Contains(".InGameTests")
                 );
 
@@ -504,4 +490,3 @@ sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<InGameT
         Environment.Exit(exitCode);
     }
 }
-#endif

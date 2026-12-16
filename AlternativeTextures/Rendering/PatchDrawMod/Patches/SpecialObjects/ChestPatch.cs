@@ -18,7 +18,7 @@ internal class ChestPatch : PatchTemplate
         SpriteSwap.In<Chest>(harmony, nameof(Chest.draw), [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float), typeof(bool)], SpriteOf);
     }
 
-    private static Sprite? SpriteOf(Chest chest, Texture2D sheet, Rectangle area)
+    private static SwappedSprite? SpriteOf(Chest chest, Texture2D sheet, Rectangle area)
     {
         /// The others are gifts, and treasure in the mines
         if (!chest.playerChest.Value)

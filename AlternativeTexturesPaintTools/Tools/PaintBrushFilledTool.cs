@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using AlternativeTextures;
-using AlternativeTexturesPaintTools.CustomToolMod;
 using AlternativeTexturesPaintTools.UI;
 using Dral.Sprites;
 using Microsoft.Xna.Framework;

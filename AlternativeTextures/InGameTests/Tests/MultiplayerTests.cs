@@ -11,7 +11,7 @@ using StardewValley;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using static AlternativeTextures.InGameTests.TestHelpers;
-using static AlternativeTextures.InGameTests.TwoPlayers;
+using static Dral.Stardew.InGameTests.TwoPlayers;
 
 namespace AlternativeTextures.InGameTests.Tests;
 

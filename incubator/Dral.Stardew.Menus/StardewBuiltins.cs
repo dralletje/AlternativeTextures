@@ -6,7 +6,7 @@ using StardewValley;
 using StardewValley.BellsAndWhistles;
 using StardewValley.Menus;
 
-namespace AlternativeTexturesPaintTools.UI;
+namespace Dral.Stardew.Menus;
 
 public record HoverText(string Text, SpriteFont? Font = null) : IDraw
 {

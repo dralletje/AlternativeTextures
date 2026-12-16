@@ -15,7 +15,7 @@ internal class CropPatch : PatchTemplate
         SpriteSwap.In<Crop>(harmony, nameof(Crop.drawWithOffset), [typeof(SpriteBatch), typeof(Vector2), typeof(Color), typeof(float), typeof(Vector2)], SpriteOf);
     }
 
-    private static Sprite? SpriteOf(Crop crop, Texture2D sheet, Rectangle area)
+    private static SwappedSprite? SpriteOf(Crop crop, Texture2D sheet, Rectangle area)
     {
         if (crop.dead.Value || crop.Dirt is not { } dirt || SkinOfCrop(dirt) is not { } skin)
             return null;

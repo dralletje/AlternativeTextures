@@ -7,8 +7,6 @@ using AlternativeTexturesPaintTools.UI;
 using Microsoft.Xna.Framework;
 using StardewValley;
 using StardewValley.Characters;
-using AlternativeTextures.InGameTests;
-using static AlternativeTextures.InGameTests.TestHelpers;
 
 namespace AlternativeTexturesPaintTools.InGameTests;
 

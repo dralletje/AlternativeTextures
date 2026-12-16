@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Package.props" />
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AlternativeTexturesPaintTools" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Packages/Dral.Sprites/Source/Polyfills/*.cs" Link="Polyfills/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Packages/DralGeometry/DralGeometry.csproj" />
+    <ProjectReference Include="../../Packages/Dral.Layout/Dral.Layout.csproj" />
+    <ProjectReference Include="../../Packages/Dral.Optics/Dral.Optics.csproj" />
+    <ProjectReference Include="../../Packages/Dral.Signals/Dral.Signals.csproj" />
+    <ProjectReference Include="../../Packages/Dral.Sprites/Dral.Sprites.csproj" />
+    <ProjectReference Include="../../Packages/Prisms/Prisms.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

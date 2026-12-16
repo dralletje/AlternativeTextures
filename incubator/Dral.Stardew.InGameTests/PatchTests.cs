@@ -1,12 +1,11 @@
-#if INGAME_TESTS
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 
-namespace AlternativeTextures.InGameTests;
+namespace Dral.Stardew.InGameTests;
 
 /// Of one mod, `owner`
-sealed class PatchTests(string owner, string[] expected)
+public sealed class PatchTests(string owner, string[] expected)
 {
 
     public IEnumerable<InGameTest> Get() =>
@@ -51,4 +50,3 @@ sealed class PatchTests(string owner, string[] expected)
         yield break;
     }
 }
-#endif

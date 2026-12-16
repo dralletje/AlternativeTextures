@@ -29,9 +29,9 @@ public class ModEntry : Mod
         new DebugCommands(Helper, Monitor).Register();
 #endif
 #if INGAME_TESTS
-        new InGameTests.TestRunner(Helper, Monitor, InGameTests.AllTests.Get(Helper.ModRegistry), next: InGameTests.TwoPlayers.Enabled ? null : "dralletje.AlternativeTexturesPaintTools").Start();
-        if (InGameTests.TwoPlayers.Enabled)
-            new InGameTests.TwoPlayers(Helper, Monitor, typeof(InGameTests.Tests.GuestSide)).Start();
+        new TestRunner(Helper, Monitor, InGameTests.AllTests.Get(Helper.ModRegistry), OurNamespaces, next: TwoPlayers.Enabled ? null : "dralletje.AlternativeTexturesPaintTools").Start();
+        if (TwoPlayers.Enabled)
+            new TwoPlayers(Helper, Monitor, typeof(InGameTests.Tests.GuestSide)).Start();
 #endif
 
         Helper.Events.Content.AssetRequested += OnContentAssetRequested;

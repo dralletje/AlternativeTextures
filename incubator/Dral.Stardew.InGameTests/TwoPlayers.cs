@@ -1,4 +1,3 @@
-#if INGAME_TESTS
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,11 +7,11 @@ using StardewValley;
 using StardewValley.Menus;
 using StardewValley.Network;
 
-namespace AlternativeTextures.InGameTests;
+namespace Dral.Stardew.InGameTests;
 
 /// Tests with two games that are connected to each other (`PLAYERS=2 ingame.sh test`). The host runs the tests, and asks
 /// the other game, the guest, to call a method of `questions` and send back what it returns.
-sealed class TwoPlayers(IModHelper helper, IMonitor monitor, Type questions)
+public sealed class TwoPlayers(IModHelper helper, IMonitor monitor, Type questions)
 {
     sealed record Question(int Id, string Method, string[] Args);
 
@@ -153,4 +152,3 @@ sealed class TwoPlayers(IModHelper helper, IMonitor monitor, Type questions)
         }
     }
 }
-#endif

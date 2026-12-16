@@ -17,7 +17,7 @@ internal class FencePatch : PatchTemplate
     internal void Apply(Harmony harmony) =>
         SpriteSwap.In<Fence>(harmony, nameof(Fence.draw), [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float)], SpriteOf);
 
-    private static Sprite? SpriteOf(Fence fence, Texture2D sheet, Rectangle area)
+    private static SwappedSprite? SpriteOf(Fence fence, Texture2D sheet, Rectangle area)
     {
         if (sheet != fence.fenceTexture.Value || SkinOf(fence) is not { } skin)
             return null;

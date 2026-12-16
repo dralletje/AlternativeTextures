@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AlternativeTexturesPaintTools.UI;
-using AlternativeTexturesPaintTools.CustomToolMod;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;

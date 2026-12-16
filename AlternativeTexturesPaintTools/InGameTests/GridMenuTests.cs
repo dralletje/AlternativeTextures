@@ -7,8 +7,6 @@ using DralGeometry;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
-using AlternativeTextures.InGameTests;
-using static AlternativeTextures.InGameTests.TestHelpers;
 
 namespace AlternativeTexturesPaintTools.InGameTests;
 
@@ -156,21 +154,21 @@ static class GridMenuTests
 
     static IEnumerable<Wait> ReleasesSubscriptions(TestContext ctx)
     {
-        var before = Game2.SnappyMenus.SubscriberCount;
+        var before = LayoutMenu.SnappyMenus.SubscriberCount;
 
         var menu = Open(ctx, itemCount: 10);
         yield return Wait.Ticks(3);
-        ctx.True(Game2.SnappyMenus.SubscriberCount > before, "The open menu's render depends on SnappyMenus (otherwise this test proves nothing)");
+        ctx.True(LayoutMenu.SnappyMenus.SubscriberCount > before, "The open menu's render depends on SnappyMenus (otherwise this test proves nothing)");
 
         menu.exitThisMenu(playSound: false);
         yield return Wait.Ticks(3);
-        ctx.Equal(before, Game2.SnappyMenus.SubscriberCount, "Subscribers after exitThisMenu");
+        ctx.Equal(before, LayoutMenu.SnappyMenus.SubscriberCount, "Subscribers after exitThisMenu");
 
         Open(ctx, itemCount: 10);
         yield return Wait.Ticks(3);
         Game1.activeClickableMenu = null;
         yield return Wait.Ticks(3);
-        ctx.Equal(before, Game2.SnappyMenus.SubscriberCount, "Subscribers after replacing activeClickableMenu directly");
+        ctx.Equal(before, LayoutMenu.SnappyMenus.SubscriberCount, "Subscribers after replacing activeClickableMenu directly");
     }
 
     static IEnumerable<Wait> UiScale(TestContext ctx)

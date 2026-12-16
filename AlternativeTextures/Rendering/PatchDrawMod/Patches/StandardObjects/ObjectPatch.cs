@@ -22,7 +22,7 @@ internal class ObjectPatch : PatchTemplate
         );
     }
 
-    internal static Sprite? SpriteOf(Object item, Texture2D sheet, Rectangle area)
+    internal static SwappedSprite? SpriteOf(Object item, Texture2D sheet, Rectangle area)
     {
         if (SkinOf(item) is not { } skin)
             return null;

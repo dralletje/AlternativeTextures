@@ -1,0 +1,23 @@
+<Project>
+  <!-- For packages that need the game: libraries that a mod merges into its own dll, and no mods themselves -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <EnablePreviewFeatures>true</EnablePreviewFeatures>
+    <EnableHarmony>true</EnableHarmony>
+    <DebugType>portable</DebugType>
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+    <NoWarn>$(NoWarn);CA2252</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8618</WarningsAsErrors>
+
+    <GamePath>$(MSBuildThisFileDirectory)../stardew_install_symlink</GamePath>
+    <EnableModDeploy>false</EnableModDeploy>
+    <EnableModZip>false</EnableModZip>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.1.1" />
+    <PackageReference Include="PolySharp" Version="1.16.0" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using AlternativeTexturesPaintTools.Tools;
 using AlternativeTexturesPaintTools.UI;
-using AlternativeTexturesPaintTools.CustomToolMod;
 using StardewModdingAPI.Events;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -12,8 +11,6 @@ using StardewValley;
 using StardewValley.Characters;
 using StardewValley.Locations;
 using StardewValley.Menus;
-using AlternativeTextures.InGameTests;
-using static AlternativeTextures.InGameTests.TestHelpers;
 
 namespace AlternativeTexturesPaintTools.InGameTests;
 
@@ -154,7 +151,7 @@ static class ControllerTests
         var seen = new List<string>();
         void Probe(object? sender, ButtonPressedEventArgs e) =>
             seen.Add(
-                $"{e.Button} (menu press: {e.IsMenuPress}, use-tool: {e.Button.IsUseToolButton()}, free: {Context.IsPlayerFree}, tool: {CustomToolGlobal.Current?.GetType().Name ?? "none"}, "
+                $"{e.Button} (menu press: {e.IsOnHud}, use-tool: {e.Button.IsUseToolButton()}, free: {Context.IsPlayerFree}, tool: {CustomTools.Current?.GetType().Name ?? "none"}, "
                     + $"pointer visible: {Game1.wasMouseVisibleThisFrame}, target {Game1.player.ActiveTargetTile.X},{Game1.player.ActiveTargetTile.Y} "
                     + $"with [{string.Join(", ", Game1.player.ActiveTargetTile.GetWorldObjects())}], hud: [{string.Join(", ", Game1.hudMessages.Select(m => m.message))}])"
             );

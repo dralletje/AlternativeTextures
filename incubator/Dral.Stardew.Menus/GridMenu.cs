@@ -2,22 +2,22 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Dral.Optics;
-using DralGeometry;
 using Dral.Sprites;
+using DralGeometry;
 using Microsoft.Xna.Framework;
 using StardewValley;
 using StardewValley.Menus;
 
-namespace AlternativeTexturesPaintTools.UI;
+namespace Dral.Stardew.Menus;
 
-internal class GridMenu(
+public class GridMenu(
     ICollection<GridMenu.Item> items,
     GridSize gridSize,
-    string uiTitle = "Paint Bucket",
+    string uiTitle,
     Action<GridMenu.Item>? onPress = null
 ) : LayoutMenu
 {
-    internal interface Item : IDraw
+    public interface Item : IDraw
     {
         public string? DisplayName { get; }
         public string? HoverText { get; }
@@ -25,17 +25,16 @@ internal class GridMenu(
 
     readonly State<FocusElement?> Focus = new(new FocusElement.InGrid((0, 0)));
 
-    /// Read-only view on the focus, for tests
+    /// For tests
     internal FocusElement? CurrentFocus => Focus.Value;
 
-    /// Where the items on the current page were last drawn, in UI coordinates; for tests that click them
+    /// Where the items on this page were last drawn, for tests that click them
     readonly Dictionary<Item, Rectangle> itemFrames = new(ReferenceEqualityComparer.Instance);
 
     internal IReadOnlyList<Item> Items => [.. items];
 
     internal Rectangle? FrameOf(Item item) => itemFrames.TryGetValue(item, out var frame) ? frame : null;
 
-    /// The item that has the (gamepad) focus, if the focus is in the grid; for tests that navigate with a controller
     internal Item? FocusedItem =>
         Focus.Value is FocusElement.InGrid { Element: var (column, row) }
             ? items.ElementAtOrDefault(((rowsScrolled.Value + row) * gridSize.Columns) + column)
@@ -45,7 +44,7 @@ internal class GridMenu(
 
     ShopMenu.ShopCachedTheme VisualTheme = new(null);
 
-    /// Frame of the scrollbar from the last render, used to map the mouse to a scroll position while dragging the thumb
+    /// From the last render, for dragging the thumb
     Rectangle? scrollbarFrame = null;
 
     bool HasScrollbar => items.Count > gridSize.Count;
@@ -105,7 +104,7 @@ internal class GridMenu(
         {
             UI += new StringWithScrollCenteredAt(uiTitle).At(UI.Frame.Width / 2, -64);
 
-            UI += new TextureBox(MouseCursorOrSomethingSprite);
+            UI += new TextureBox(MenuBackground);
 
             var menuPadding = new Padding(all: 16) { Top = 20, Right = 12 } + new Padding(all: 16);
             using (UI.Group(UI.Frame - menuPadding))
@@ -174,8 +173,8 @@ internal class GridMenu(
                 UI += new VerticalScrollbar(Progress: scrollProgress)
                 {
                     Focus = FocusElement.InScrollbar.Prism.ZoomStruct(Focus),
-                    OnUpClick = this.upArrowPressed,
-                    OnDownClick = this.downArrowPressed,
+                    OnUpClick = () => rowsScrolled.Value--,
+                    OnDownClick = () => rowsScrolled.Value++,
                     OnThumbClick = () =>
                     {
                         this.IsScrolling.Value = true;
@@ -258,7 +257,7 @@ internal class GridMenu(
                     if (isLastRow && canScrollMore)
                     {
                         rowsScrolled.Value++;
-                        /// The last row might not be full, so don't leave focus on an empty cell
+                        /// The last row can have empty places
                         var newItemsScrolled = rowsScrolled.Value * gridSize.Columns;
                         if (newItemsScrolled + index >= items.Count)
                         {
@@ -305,31 +304,15 @@ internal class GridMenu(
                     {
                         Focus.Value = new FocusElement.InGrid((column + 1, row));
                     }
-                    else if (!HasScrollbar)
+                    else if (HasScrollbar)
                     {
-                        /// Nothing to the right
-                    }
-                    else if ((row + 1) / (float)gridSize.Rows > 0.5)
-                    {
-                        Focus.Value = new FocusElement.InScrollbar(VerticalScrollbar.FocusElement.DownArrow);
-                    }
-                    else
-                    {
-                        Focus.Value = new FocusElement.InScrollbar(VerticalScrollbar.FocusElement.UpArrow);
+                        Focus.Value = new FocusElement.InScrollbar(
+                            row + 1 > gridSize.Rows / 2f ? VerticalScrollbar.FocusElement.DownArrow : VerticalScrollbar.FocusElement.UpArrow
+                        );
                     }
                     break;
                 }
         }
-    }
-
-    private void downArrowPressed()
-    {
-        rowsScrolled.Value++;
-    }
-
-    private void upArrowPressed()
-    {
-        rowsScrolled.Value--;
     }
 
     public closed record FocusElement
@@ -340,7 +323,5 @@ internal class GridMenu(
         public record InGrid((int column, int row) Element) : FocusElement;
     }
 
-    /// TODO Go over the code and collect these `Game!.mouseCursors` sprites
-    /// .... because I don't know what they are, but they aint mouseCursors
-    TextureSprite MouseCursorOrSomethingSprite = Game1.mouseCursors.Clip(new Rectangle(384, 373, 18, 18));
+    readonly TextureSprite MenuBackground = Game1.mouseCursors.Clip(new Rectangle(384, 373, 18, 18));
 }

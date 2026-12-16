@@ -1,4 +1,3 @@
-#if INGAME_TESTS
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,25 +6,10 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
 
-namespace AlternativeTextures.InGameTests;
+namespace Dral.Stardew.InGameTests;
 
-static partial class TestHelpers
+public static class WorldHelpers
 {
-    /// The example pack in `Mods/Examples/[AT] Example Pack`, which `just test-ingame` always installs.
-    public const string ExamplePackId = "ExampleAuthor.ExampleAlternativeTexturesPack";
-
-    /// `Mods/Examples/[AT] Test Swatches`, see SwatchTests
-    public const string SwatchPackId = "dralletje.AT.TestSwatches";
-
-    /// `Mods/Examples/[AT] Example Villager`: raincoats for Abigail
-    public const string VillagerPackId = "dralletje.AT.ExampleVillager";
-
-    internal static void RequirePack(TestContext ctx)
-    {
-        if (!ctx.Helper.ModRegistry.IsLoaded(SwatchPackId))
-            throw ctx.Skip($"Content pack {SwatchPackId} isn't installed");
-    }
-
     /// Warp the player (if needed) and wait until they can move again.
     public static IEnumerable<Wait> WarpTo(GameLocation location, Point tile)
     {
@@ -119,7 +103,7 @@ static partial class TestHelpers
     }
 
     /// The farm's building of this type; its skin and texture are put back when the test ends
-    internal static Building FarmBuilding(TestContext ctx, string buildingType)
+    public static Building FarmBuilding(TestContext ctx, string buildingType)
     {
         var building =
             Game1.getFarm().buildings.FirstOrDefault(b => b.buildingType.Value == buildingType)
@@ -138,7 +122,6 @@ static partial class TestHelpers
     }
 
     /// Where to stand to have the building in the middle of the screen: just below it
-    internal static Point Below(Building building) =>
+    public static Point Below(Building building) =>
         new(building.tileX.Value + (building.tilesWide.Value / 2), building.tileY.Value + building.tilesHigh.Value + 1);
 }
-#endif

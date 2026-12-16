@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using AlternativeTexturesPaintTools;
-using AlternativeTexturesPaintTools.UI;
 using Dral.Sprites;
 using Microsoft.Xna.Framework;
 using StardewValley;
+
+namespace Dral.Stardew.Menus;
 
 static class MouseHelper
 {
@@ -16,7 +16,7 @@ static class MouseHelper
 
 public record OnEventsLayout() : ILayout
 {
-    /// Returns whether the click was handled. When `false`, the click falls through to elements below.
+    /// False when it's for what is below this
     public Func<bool>? OnLeftClick { get; init; } = null;
 
     public void Render(ref DrawableBuilder UI)
@@ -29,21 +29,14 @@ public record OnEventsLayout() : ILayout
     }
 }
 
-/// What the (single) mouse cursor was last snapped to, kept in the menu's <see cref="RenderMemory"/>
-/// so it survives re-renders. Shared by all focus handlers in a menu, as there is only one cursor.
+/// What the cursor last jumped to. There's one cursor, so all of a menu shares this.
 public sealed class FocusSnapMemory
 {
     public object? LastSnapped;
 }
 
-/// Gamepad/keyboard focus for the current frame.
-///
-/// <typeparamref name="T"/> must be a type that has a "nothing" value, so a nullable struct
-/// (e.g. `FocusHandlerLayout&lt;MyEnum?&gt;`) or a (nullable) reference type.
-/// For a non-nullable struct, `default` would count as a real neighbour.
-/// This is why there is one implementation for both structs and classes: we never write `T?` for
-/// a `T` that is constrained to struct, so `IState&lt;T&gt;` is `IState&lt;MyEnum?&gt;` for structs and
-/// `IState&lt;MyRecord?&gt;` for classes.
+/// Makes this a place that a controller or keyboard can go to.
+/// `T` needs a value for nothing: use `MyEnum?` for an enum, or its default would be a real neighbour.
 public record FocusHandlerLayout<T>(IState<T>? FocusState, T Me) : ILayout
 {
     public T? UpNeighbour;
@@ -62,17 +55,14 @@ public record FocusHandlerLayout<T>(IState<T>? FocusState, T Me) : ILayout
         var memory = UI.Memory.Get<FocusSnapMemory>();
         var me = Me;
 
-        // Read so that toggling SnappyMenus re-renders (and thus re-runs the update handler below)
-        _ = Game2.SnappyMenus.Value;
+        /// So this renders again when it changes
+        _ = LayoutMenu.SnappyMenus.Value;
 
-        /// Runs after the render that created it, so `currentFrame` is up to date.
-        /// Snaps when this element just got focus (compared to what we last snapped to),
-        /// on the first render, or when SnappyMenus got turned (back) on.
         UI.OnUpdate += (isFirst) =>
         {
             if (!Game1.options.SnappyMenus)
             {
-                /// Forget, so we snap again when SnappyMenus gets turned on
+                /// Jump again when it's turned on
                 memory.LastSnapped = null;
                 return;
             }

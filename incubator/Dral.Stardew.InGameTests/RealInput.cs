@@ -1,4 +1,3 @@
-#if INGAME_TESTS
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -6,11 +5,11 @@ using System.IO;
 using Microsoft.Xna.Framework;
 using StardewValley;
 
-namespace AlternativeTextures.InGameTests;
+namespace Dral.Stardew.InGameTests;
 
 /// Real mouse input through X (xdotool), so a test goes through SDL, the game's input handling and SMAPI
 /// exactly like a player's clicks. Only on Linux with xdotool, which the container (InGameContainer) has.
-static class RealInput
+public static class RealInput
 {
     public static bool Available =>
         OperatingSystem.IsLinux()
@@ -54,4 +53,3 @@ static class RealInput
         yield return Wait.Ticks(4);
     }
 }
-#endif

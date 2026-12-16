@@ -14,6 +14,8 @@ using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.Menus;
 
+using Dral.Stardew.InGameTests;
+
 namespace GameControl;
 
 /// Lets an outside program play the game with a controller only. It talks to us through files in GAMECONTROL_DIR:
@@ -37,7 +39,7 @@ public class ModEntry : Mod
             return;
         Directory.CreateDirectory(dir);
         saveToLoad = Environment.GetEnvironmentVariable("GAMECONTROL_SAVE");
-        Gamepad.Install(ModManifest.UniqueID);
+        FakeGamepad.Connect();
 
         helper.Events.GameLoop.UpdateTicking += (_, _) =>
         {
@@ -78,7 +80,7 @@ public class ModEntry : Mod
             }
             running = null;
             runningRequest = null;
-            Gamepad.Release();
+            FakeGamepad.Release();
             return;
         }
 
@@ -122,9 +124,9 @@ public class ModEntry : Mod
                 var times = Math.Clamp((int?)request["times"] ?? 1, 1, 30);
                 for (var i = 0; i < times; i++)
                 {
-                    Gamepad.Buttons |= button;
+                    FakeGamepad.Buttons |= button;
                     yield return 4;
-                    Gamepad.Buttons &= ~button;
+                    FakeGamepad.Buttons &= ~button;
                     yield return 10;
                 }
                 yield return 15;
@@ -135,9 +137,9 @@ public class ModEntry : Mod
             {
                 var direction = ParseDirection((string?)request["direction"] ?? throw new Exception("stick needs a direction"));
                 var ms = Math.Clamp((int?)request["ms"] ?? 300, 16, 5000);
-                Gamepad.LeftStick = direction;
+                FakeGamepad.LeftStick = direction;
                 yield return Math.Max(1, ms * 60 / 1000);
-                Gamepad.LeftStick = Vector2.Zero;
+                FakeGamepad.LeftStick = Vector2.Zero;
                 yield return 10;
                 break;
             }
@@ -310,43 +312,5 @@ public class ModEntry : Mod
             };
         }
         return new { type = type.Name };
-    }
-}
-
-/// The controller in port one: patches MonoGame's GamePad.GetState, so the game and every mod see it as real
-static class Gamepad
-{
-    public static Buttons Buttons;
-    public static Vector2 LeftStick;
-
-    public static void Install(string id)
-    {
-        var harmony = new Harmony(id);
-        foreach (var method in typeof(GamePad).GetMethods(AccessTools.all).Where(m => m.Name == nameof(GamePad.GetState) && m.ReturnType == typeof(GamePadState)))
-            harmony.Patch(method, prefix: new HarmonyMethod(typeof(Gamepad), nameof(Prefix)));
-    }
-
-    public static void Release()
-    {
-        Buttons = 0;
-        LeftStick = Vector2.Zero;
-    }
-
-    static bool Prefix(object[] __args, ref GamePadState __result)
-    {
-        var index = __args.Length > 0 ? __args[0] : null;
-        if (index is PlayerIndex player && player != PlayerIndex.One || index is int number && number != 0)
-        {
-            __result = GamePadState.Default;
-            return false;
-        }
-        static ButtonState Down(bool down) => down ? ButtonState.Pressed : ButtonState.Released;
-        __result = new GamePadState(
-            new GamePadThumbSticks(LeftStick, Vector2.Zero),
-            new GamePadTriggers(Buttons.HasFlag(Buttons.LeftTrigger) ? 1 : 0, Buttons.HasFlag(Buttons.RightTrigger) ? 1 : 0),
-            new GamePadButtons(Buttons),
-            new GamePadDPad(Down(Buttons.HasFlag(Buttons.DPadUp)), Down(Buttons.HasFlag(Buttons.DPadDown)), Down(Buttons.HasFlag(Buttons.DPadLeft)), Down(Buttons.HasFlag(Buttons.DPadRight)))
-        );
-        return false;
     }
 }

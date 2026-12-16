@@ -11,8 +11,6 @@ using StardewValley.Buildings;
 using StardewValley.Characters;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
-using AlternativeTextures.InGameTests;
-using static AlternativeTextures.InGameTests.TestHelpers;
 
 namespace AlternativeTexturesPaintTools.InGameTests;
 

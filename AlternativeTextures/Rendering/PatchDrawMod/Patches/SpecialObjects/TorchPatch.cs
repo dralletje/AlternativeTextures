@@ -12,7 +12,7 @@ internal class TorchPatch : PatchTemplate
     internal void Apply(Harmony harmony) =>
         SpriteSwap.In<Torch>(harmony, nameof(Torch.draw), [typeof(SpriteBatch), typeof(int), typeof(int), typeof(float)], SpriteOf);
 
-    private static Sprite? SpriteOf(Torch torch, Texture2D sheet, Rectangle area)
+    private static SwappedSprite? SpriteOf(Torch torch, Texture2D sheet, Rectangle area)
     {
         /// The ash of a torch is from its own sheet, one pixel at a time
         if (area.Width == 1 || sheet != ItemRegistry.GetDataOrErrorItem(torch.QualifiedItemId).GetTexture() || SkinOf(torch) is not { } skin)
