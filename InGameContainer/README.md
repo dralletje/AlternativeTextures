@@ -17,6 +17,14 @@ EXTRA_MODS=AlternativeTexturesRandom InGameContainer/ingame.sh test <save> Rando
 EXTRA_MODS=AlternativeTexturesOutfits InGameContainer/ingame.sh test <save> Outfits:
 ```
 
+The multiplayer tests (`MultiplayerTests.cs`) need two players. This starts a second game, the guest, that joins the first. The host runs the tests and asks the guest what it sees:
+
+```bash
+PLAYERS=2 InGameContainer/ingame.sh test <save> "Two players"
+```
+
+The recording and log of the guest are in `.test-results/guest`.
+
 Saves can be given by name (a folder in `.ingame/saves`) or as a path to a save folder.
 
 ## What you need

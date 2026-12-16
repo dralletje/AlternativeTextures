@@ -7,6 +7,7 @@
 #   RECORD     a file name in OUT_DIR to record the screen to, e.g. run.mp4 (optional)
 #   SCREEN     screen size (default 1280x720)
 #   MAX_SECONDS  stop the game after this many seconds (optional)
+#   GUEST      1 to start a second game next to it, with its own screen and no saves: see OUT_DIR/guest. It gets AT_TEST_GUEST=1.
 # Other variables (AT_TEST_* for the in-game tests) pass through to the game.
 # Exits with the game's exit code.
 set -uo pipefail
@@ -16,6 +17,14 @@ set -uo pipefail
 OUT_DIR="${OUT_DIR:-$PWD}"
 SCREEN="${SCREEN:-1280x720}"
 mkdir -p "$OUT_DIR"
+
+GUEST_PID=""
+if [[ -n "${GUEST:-}" ]]; then
+  mkdir -p "$OUT_DIR/guest" "$HOME/guest"
+  env -u GUEST -u SAVES_DIR HOME="$HOME/guest" XDG_CONFIG_HOME="$HOME/guest/.config" OUT_DIR="$OUT_DIR/guest" AT_TEST_GUEST=1 \
+    "$0" >"$OUT_DIR/guest-console.log" 2>&1 &
+  GUEST_PID=$!
+fi
 
 GAME_DATA="$HOME/.config/StardewValley"
 mkdir -p "$GAME_DATA"
@@ -67,6 +76,14 @@ if [[ -n "${MAX_SECONDS:-}" ]]; then
 fi
 "${GAME[@]}" </dev/null
 CODE=$?
+
+if [[ -n "$GUEST_PID" ]]; then
+  # It leaves by itself when the connection is gone
+  for _ in $(seq 60); do
+    kill -0 "$GUEST_PID" 2>/dev/null || break
+    sleep 1
+  done
+fi
 
 if [[ -n "$FFMPEG_PID" ]]; then
   # SIGINT lets ffmpeg finish the file properly

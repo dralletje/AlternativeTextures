@@ -36,7 +36,7 @@ public override void Entry(IModHelper helper)
 - Use `SkinPriority.Player` when the player chooses the skin, with a tool or a menu of your mod. That goes before everything that mods choose by themselves.
 - `SetLocalSkin` is for skins that only this player should see. They aren't saved, so set them again when a save is loaded, and when the player enters a location.
 - `GetSkin` is what something looks like now, and doesn't say who chose that. If you need to know what you did before, remember it in your mod: on the thing itself (`modData`), for example.
-- When your mod is removed, its choices don't count anymore. They stay in the save, for when it's installed again. In multiplayer, this is about the mods of the host.
+- When your mod is removed, its choices don't count anymore. They stay in the save, for when it's installed again. In multiplayer, they count when any of the players has your mod.
 
 ## Wallpaper, floors and the mailbox
 

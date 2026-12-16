@@ -29,7 +29,9 @@ public class ModEntry : Mod
         new DebugCommands(Helper, Monitor).Register();
 #endif
 #if INGAME_TESTS
-        new InGameTests.TestRunner(Helper, Monitor, InGameTests.AllTests.Get(Helper.ModRegistry), next: "dralletje.AlternativeTexturesPaintTools").Start();
+        new InGameTests.TestRunner(Helper, Monitor, InGameTests.AllTests.Get(Helper.ModRegistry), next: InGameTests.TwoPlayers.Enabled ? null : "dralletje.AlternativeTexturesPaintTools").Start();
+        if (InGameTests.TwoPlayers.Enabled)
+            new InGameTests.TwoPlayers(Helper, Monitor, typeof(InGameTests.Tests.GuestSide)).Start();
 #endif
 
         Helper.Events.Content.AssetRequested += OnContentAssetRequested;
@@ -40,6 +42,7 @@ public class ModEntry : Mod
             if (Context.IsMainPlayer)
                 Choices.ShowWhatCountsEverywhere();
         };
+        Helper.Events.GameLoop.UpdateTicked += (_, _) => Choices.LookAgain();
 
         new ContentPackLoaderMod.ContentPackLoaderMod(helper, textureManager).Entry();
         new PatchDrawMod.PatchDrawMod(helper, Monitor, ModManifest).Entry();
@@ -47,11 +50,10 @@ public class ModEntry : Mod
 
     public override object GetApi(IModInfo mod) => new AlternativeTexturesApi(mod.Manifest.UniqueID);
 
-    /// In multiplayer it's about the mods of the host, so everyone sees the same
+    /// In multiplayer, a mod that any of the players has, so everyone sees the same
     bool IsModLoaded(string id) =>
-        !Context.IsWorldReady || Context.IsMainPlayer || Helper.Multiplayer.GetConnectedPlayer(Game1.MasterPlayer.UniqueMultiplayerID) is not { HasSmapi: true } host
-            ? Helper.ModRegistry.IsLoaded(id)
-            : host.GetMod(id) is not null;
+        Helper.ModRegistry.IsLoaded(id)
+        || (Context.IsWorldReady && Helper.Multiplayer.GetConnectedPlayers().Any(player => player.HasSmapi && player.GetMod(id) is not null));
 
     private void OnContentAssetRequested(object? sender, AssetRequestedEventArgs e)
     {

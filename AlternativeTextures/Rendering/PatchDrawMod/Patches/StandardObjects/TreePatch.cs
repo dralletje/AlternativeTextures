@@ -1,6 +1,7 @@
 ﻿using AlternativeTextures.Framework;
 using HarmonyLib;
 using StardewModdingAPI;
+using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 using StardewValley.TerrainFeatures;
 
@@ -14,18 +15,34 @@ internal class TreePatch(IModHelper modHelper) : PatchTemplate()
             AccessTools.Method(typeof(Tree), "ChooseTexture", []),
             prefix: new HarmonyMethod(GetType(), nameof(ChooseTexturePrefix))
         );
+        harmony.Patch(
+            AccessTools.Method(typeof(Tree), nameof(Tree.draw), [typeof(SpriteBatch)]),
+            prefix: new HarmonyMethod(GetType(), nameof(DrawPrefix))
+        );
     }
+
+    private static string? SkinOf(Tree tree) =>
+        tree.modData.GetShownName() is { } name
+        && tree.modData.GetShownVariation() is { } variation
+        && GetTextureForUse(name, variation) is { } skin
+            ? skin.TexturePath
+            : null;
 
     private static bool ChooseTexturePrefix(Tree __instance, ref string __result)
     {
-        if (
-            __instance.modData.GetShownName() is not { } textureName
-            || __instance.modData.GetShownVariation() is not { } variationName
-            || GetTextureForUse(textureName, variationName) is not { } textureModel
-        )
+        if (SkinOf(__instance) is not { } skin)
             return true;
 
-        __result = textureModel.TexturePath;
+        __result = skin;
         return false;
+    }
+
+    /// A tree keeps its texture, also when another player changes its skin
+    private static void DrawPrefix(Tree __instance)
+    {
+        if (!__instance.texture.IsValueCreated || __instance.TextureName is not { } current)
+            return;
+        if (SkinOf(__instance) is { } skin ? current != skin : current.StartsWith(AlternativeTextures.TEXTURE_TOKEN_HEADER))
+            __instance.resetTexture();
     }
 }

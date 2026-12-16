@@ -429,7 +429,7 @@ internal class ObjectPatch(IModHelper modHelper) : PatchTemplate()
         if (__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME))
         {
             __instance.modData[ModDataKeys.ALTERNATIVE_TEXTURE_VARIATION] = "-1";
-            __instance.modData.Remove(ModDataKeys.CHOICES);
+            Choices.Forget(__instance.modData);
         }
     }
 }

@@ -38,8 +38,18 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
         );
     }
 
+    /// The skin a building had when it made the texture it has now
+    private static readonly ConditionalWeakTable<Building, Tuple<string?, string?>> madeFor = new();
+
     private static void UpdatePostfix(Building __instance, GameTime time)
     {
+        /// Another player changed it
+        if (
+            madeFor.TryGetValue(__instance, out var made)
+            && (made.Item1 != __instance.modData.GetShownName() || made.Item2 != __instance.modData.GetShownVariation())
+        )
+            __instance.resetTexture();
+
         if (
             !__instance.modData.ContainsKey(ModDataKeys.ALTERNATIVE_TEXTURE_NAME)
             || GetTextureForUse(
@@ -98,6 +108,8 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
 
     internal static bool ResetTexturePrefix(Building __instance)
     {
+        madeFor.AddOrUpdate(__instance, Tuple.Create(__instance.modData.GetShownName(), __instance.modData.GetShownVariation()));
+
         if (__instance.modData.HasShownSkin())
         {
             var textureModel = GetTextureForUse(
@@ -125,32 +137,6 @@ internal class BuildingPatch(IModHelper modHelper) : PatchTemplate()
         }
 
         return true;
-    }
-
-    internal static void ForceResetTexture(Building __instance, string textureName, string variation)
-    {
-        /// Another player changed it, but this one sees something else
-        if (__instance.modData.HasLocalSkin())
-            return;
-
-        var textureModel = GetTextureForUse(textureName, variation);
-        if (textureModel is null)
-        {
-            return;
-        }
-
-        var textureVariation = Int32.Parse(variation);
-        if (textureVariation == -1)
-        {
-            return;
-        }
-
-        __instance.texture = new Lazy<Texture2D>(
-            delegate
-            {
-                return GetBuildingTextureWithPaint(__instance, textureModel, textureVariation);
-            }
-        );
     }
 
     private static void GetSourceRectPostfix(Building __instance, ref Rectangle __result)

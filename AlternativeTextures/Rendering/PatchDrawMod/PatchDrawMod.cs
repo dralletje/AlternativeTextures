@@ -22,9 +22,7 @@ class PatchApiContainer()
 /// Draws world objects with the texture stored on them: applies the Harmony patches of the game's draw methods
 class PatchDrawMod(IModHelper Helper, IMonitor Monitor, IManifest ModManifest)
 {
-    MessageManager messageManager = new(Helper, ModManifest.UniqueID);
-
-    public IDisposable? Entry()
+    public void Entry()
     {
         PatchApiContainer.shared = new PatchApiContainer() { };
 
@@ -73,13 +71,6 @@ class PatchDrawMod(IModHelper Helper, IMonitor Monitor, IManifest ModManifest)
         // Start of building patches
         ApplyPatch(nameof(BuildingPatch), () => new BuildingPatch(Helper).Apply(harmony));
         ApplyPatch(nameof(ShippingBinPatch), () => new ShippingBinPatch(Helper).Apply(harmony));
-
-        Helper.Events.Multiplayer.ModMessageReceived += OnModMessageReceived;
-
-        return new ActionDisposable(() =>
-        {
-            Helper.Events.Multiplayer.ModMessageReceived -= OnModMessageReceived;
-        });
     }
 
     private void ApplyPatch(string name, Action apply)
@@ -91,14 +82,6 @@ class PatchDrawMod(IModHelper Helper, IMonitor Monitor, IManifest ModManifest)
         catch (Exception e)
         {
             Monitor.Log($"Issue with Harmony patching {name}: {e}", LogLevel.Error);
-        }
-    }
-
-    private void OnModMessageReceived(object? sender, ModMessageReceivedEventArgs e)
-    {
-        if (e.FromModID == ModManifest.UniqueID)
-        {
-            messageManager.HandleIncomingMessage(e);
         }
     }
 }
