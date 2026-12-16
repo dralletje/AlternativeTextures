@@ -7,7 +7,7 @@ namespace AlternativeTextures.Framework.Models;
 /// A skin's own versions of a villager's extra sheets, by what's after the name: "Beach" for Characters/Abigail_Beach
 public sealed class SpecialSheets(string debugName, IReadOnlyDictionary<string, ImageBytes> images)
 {
-    readonly Dictionary<string, Texture2D> textures = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, Texture2D> textures = [with(StringComparer.OrdinalIgnoreCase)];
 
     public Texture2D? Get(string suffix)
     {

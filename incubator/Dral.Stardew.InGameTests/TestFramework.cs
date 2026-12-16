@@ -7,7 +7,7 @@ namespace Dral.Stardew.InGameTests;
 /// The body runs on the game's thread. It can `yield return` a Wait, to let the game run before it goes on.
 public record InGameTest(string Name, Func<TestContext, IEnumerable<Wait>> Body);
 
-public abstract record Wait
+public closed record Wait
 {
     public static Wait Ticks(int Count = 1) => new TicksWait(Count);
 

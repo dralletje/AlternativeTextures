@@ -27,12 +27,12 @@ class PaintBrushFilledTool(IModHelper helper, GenericTool tool) : ICustomTool
     readonly string? kind = tool.modData.GetValueOrNull(KindKey);
     readonly Look look = LookIn(tool);
 
-    IAlternativeTexturesApi.ISkin? Skin => field ??= look.IsOfGame ? null : Mod.Skins.GetSkinById(look.SkinId);
+    IAlternativeTexturesApi.ISkin? Skin => field ??= look is Look.Skin(var id) ? Mod.Skins.GetSkinById(id) : null;
 
     internal static Look LookIn(Item brush)
     {
         if (brush.modData.GetValueOrNull(SkinKey) is { } skinId)
-            return new(skinId, brush.modData.GetValueOrNull(GameLookKey));
+            return skinId is Look.Default ? new Look.OfGame(brush.modData.GetValueOrNull(GameLookKey)) : new Look.Skin(skinId);
 
         try
         {
@@ -43,10 +43,10 @@ class PaintBrushFilledTool(IModHelper helper, GenericTool tool) : ICustomTool
                 var variation = old.GetProperty("Variation").GetInt32();
                 return (owner, variation) switch
                 {
-                    ("Stardew.Default", -1) => Look.OfGame(),
-                    ("Stardew.Default", _) => Look.OfGame(variation.ToString()),
-                    (_, -1) => Look.OfGame(owner),
-                    _ => new($"{owner}.{brush.modData.GetValueOrNull(KindKey)}_{variation}"),
+                    ("Stardew.Default", -1) => new Look.OfGame(),
+                    ("Stardew.Default", _) => new Look.OfGame(variation.ToString()),
+                    (_, -1) => new Look.OfGame(owner),
+                    _ => new Look.Skin($"{owner}.{brush.modData.GetValueOrNull(KindKey)}_{variation}"),
                 };
             }
         }
@@ -54,7 +54,7 @@ class PaintBrushFilledTool(IModHelper helper, GenericTool tool) : ICustomTool
         {
             Console.Log($"Can't read what's on the paint brush: {error.Message}");
         }
-        return Look.OfGame();
+        return new Look.OfGame();
     }
 
     //////////////////////////////////
@@ -159,7 +159,7 @@ class PaintBrushFilledTool(IModHelper helper, GenericTool tool) : ICustomTool
         var brush = ItemRegistry.Create(ToolIds.PAINT_BRUSH_FILLED_ID);
         brush.modData[KindKey] = kind;
         brush.modData[SkinKey] = look.SkinId;
-        if (look.GameLook is { } gameLook)
+        if (look is Look.OfGame({ } gameLook))
             brush.modData[GameLookKey] = gameLook;
         return brush;
     }

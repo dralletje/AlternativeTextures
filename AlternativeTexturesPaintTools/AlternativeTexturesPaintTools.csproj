@@ -6,7 +6,7 @@
   <PropertyGroup>
     <Version>1.0.0</Version>
     <TargetFramework>net6.0</TargetFramework>
-    <LangVersion>preview</LangVersion>
+    <LangVersion>15.0</LangVersion>
     <EnableHarmony>true</EnableHarmony>
     <Nullable>enable</Nullable>
     <EnablePreviewFeatures>true</EnablePreviewFeatures>

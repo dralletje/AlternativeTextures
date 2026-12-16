@@ -29,7 +29,7 @@ public class GridMenu(
     internal FocusElement? CurrentFocus => Focus.Value;
 
     /// Where the items on this page were last drawn, for tests that click them
-    readonly Dictionary<Item, Rectangle> itemFrames = new(ReferenceEqualityComparer.Instance);
+    readonly Dictionary<Item, Rectangle> itemFrames = [with(ReferenceEqualityComparer.Instance)];
 
     internal IReadOnlyList<Item> Items => [.. items];
 

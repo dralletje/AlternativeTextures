@@ -2,7 +2,7 @@
   <!-- Small general-purpose .NET helpers: dictionaries, enumerables, enums, disposables. No dependencies. -->
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
-    <LangVersion>preview</LangVersion>
+    <LangVersion>15.0</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>

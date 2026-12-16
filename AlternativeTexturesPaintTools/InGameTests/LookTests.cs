@@ -45,13 +45,13 @@ static class LookTests
         RequirePack(ctx);
         var cabin = FarmBuilding(ctx, "Cabin");
         var thing = new WorldObject.Building(cabin);
-        ctx.True(thing.LookOptions.Any(option => option.Look.GameLook == "Log Cabin"), "Offers the log cabin");
+        ctx.True(thing.LookOptions.Any(option => option.Look is Look.OfGame("Log Cabin")), "Offers the log cabin");
         ctx.True(thing.LookOptions.Any(option => option.Skin is not null), "Offers skins from packs");
         TakesEachLook(ctx, thing, 4);
 
-        thing.Apply(Look.OfGame("Log Cabin"));
+        thing.Apply(new Look.OfGame("Log Cabin"));
         ctx.Equal("Log Cabin", cabin.skinId.Value, "The game's skin of the cabin");
-        thing.Apply(Look.OfGame());
+        thing.Apply(new Look.OfGame());
         ctx.Null(cabin.skinId.Value, "The game's skin of the normal cabin");
         yield break;
     }
@@ -70,7 +70,7 @@ static class LookTests
 
         TakesEachLook(ctx, new WorldObject.Wallpaper(home, wallpaper), 100);
         TakesEachLook(ctx, new WorldObject.Floor(home, floor), 40);
-        new WorldObject.Wallpaper(home, wallpaper).Apply(Look.OfGame("7"));
+        new WorldObject.Wallpaper(home, wallpaper).Apply(new Look.OfGame("7"));
         ctx.Equal("7", home.appliedWallpaper[wallpaper], "The game's wallpaper number 7");
         yield break;
     }
@@ -80,7 +80,7 @@ static class LookTests
         var mailbox = new WorldObject.Mailbox(Game1.getFarm());
         var original = mailbox.CurrentLook;
         ctx.Defer(() => mailbox.Apply(original));
-        ctx.True(mailbox.LookOptions.First().Look.IsOfGame, "The first option is the normal look");
+        ctx.True(mailbox.LookOptions.First().Look is Look.OfGame, "The first option is the normal look");
         TakesEachLook(ctx, mailbox, 2);
         yield break;
     }
@@ -89,15 +89,15 @@ static class LookTests
     {
         var cat = new Pet(0, 0, "1", "Cat");
         var thing = new WorldObject.Creature(cat);
-        ctx.Equal(Look.OfGame("1"), thing.CurrentLook, "Look of a new cat");
+        ctx.Equal(new Look.OfGame("1"), thing.CurrentLook, "Look of a new cat");
         var breeds = cat.GetPetData().Breeds;
         TakesEachLook(ctx, thing, breeds.Count + 2);
 
         /// The pictures show the breed they're for, not the one the cat has
-        var pictures = breeds.Select(breed => DrawnWith(thing, Look.OfGame(breed.Id))).ToList();
+        var pictures = breeds.Select(breed => DrawnWith(thing, new Look.OfGame(breed.Id))).ToList();
         ctx.Equal(breeds.Count, pictures.Distinct().Count(), "Different pictures");
 
-        thing.Apply(Look.OfGame("2"));
+        thing.Apply(new Look.OfGame("2"));
         ctx.Equal("2", cat.whichBreed.Value, "The cat's breed");
         yield break;
     }
@@ -129,7 +129,7 @@ static class LookTests
             return (GridMenu)Game1.activeClickableMenu;
         }
 
-        thing.Apply(Look.OfGame());
+        thing.Apply(new Look.OfGame());
         var menu = Open();
         ctx.True(menu.Items.Last() is UI.NoChoiceMenuItem, "No choice is the last option");
         menu.ScrollTo(menu.Items.Count - 1);
@@ -197,10 +197,10 @@ static class LookTests
             yield return wait;
         var cabin = FarmBuilding(ctx, "Cabin");
         var thing = new WorldObject.Building(cabin);
-        thing.Apply(Look.OfGame("Log Cabin"));
+        thing.Apply(new Look.OfGame("Log Cabin"));
         var tile = new Vector2(cabin.tileX.Value, cabin.tileY.Value);
         var brush = Copy(ctx, thing, tile);
-        thing.Apply(Look.OfGame());
+        thing.Apply(new Look.OfGame());
         brush.PaintOn(new WorldTile(Game1.currentLocation, tile));
         ctx.Equal("Log Cabin", cabin.skinId.Value, "The game's skin after painting");
     }
@@ -219,9 +219,9 @@ static class LookTests
         var chest = new WorldObject.Object(new Chest(true, "130"));
         var expected = chest.LookOptions.First(option => option.Skin?.PackId == ExamplePackId).Look;
         ctx.Equal(expected, Read("Craftable_Chest", ExamplePackId, 0), "A pack's skin");
-        ctx.Equal(Look.OfGame(), Read("Craftable_Chest", "Stardew.Default", -1), "The normal look");
-        ctx.Equal(Look.OfGame("7"), Read("Decoration_Wallpaper", "Stardew.Default", 7), "The game's wallpaper");
-        ctx.Equal(Look.OfGame("Log Cabin"), Read("Building_Cabin", "Log Cabin", -1), "The game's skin of a building");
+        ctx.Equal(new Look.OfGame(), Read("Craftable_Chest", "Stardew.Default", -1), "The normal look");
+        ctx.Equal(new Look.OfGame("7"), Read("Decoration_Wallpaper", "Stardew.Default", 7), "The game's wallpaper");
+        ctx.Equal(new Look.OfGame("Log Cabin"), Read("Building_Cabin", "Log Cabin", -1), "The game's skin of a building");
         yield break;
     }
 }

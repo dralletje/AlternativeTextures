@@ -16,7 +16,7 @@ static class Preview
         /// What this thing would look like. null when it can't be drawn, most likely because a mod was removed.
         public ISprite? PreviewOn(WorldObject thing)
         {
-            if (Describe(option.Look, thing) is not { } drawable)
+            if (Describe((option.Look as Look.OfGame)?.Which, thing) is not { } drawable)
                 return null;
 
             if (option.Skin is { } skin && skin.GetCurrentTexture(thing, Game1.currentLocation.GetSeason()) is { } texture)
@@ -27,11 +27,11 @@ static class Preview
         }
     }
 
-    static DrawableWorldObject? Describe(Look look, WorldObject thing) =>
+    static DrawableWorldObject? Describe(string? gameLook, WorldObject thing) =>
         thing switch
         {
-            WorldObject.Wallpaper => new DrawableWorldObject.Wallpaper(int.TryParse(look.GameLook, out var index) ? index : 0),
-            WorldObject.Floor => new DrawableWorldObject.RoomFloor(int.TryParse(look.GameLook, out var index) ? index : 0),
+            WorldObject.Wallpaper => new DrawableWorldObject.Wallpaper(int.TryParse(gameLook, out var index) ? index : 0),
+            WorldObject.Floor => new DrawableWorldObject.RoomFloor(int.TryParse(gameLook, out var index) ? index : 0),
 
             _ => DrawableWorldObject.From(thing) switch
             {
@@ -39,25 +39,25 @@ static class Preview
                 DrawableWorldObject.FruitTree tree => tree with { GrowthStage = DrawableWorldObject.FruitTree.FullGrown },
                 DrawableWorldObject.Crop crop => crop with { AllStages = true },
 
-                DrawableWorldObject.Building building => building with { Skin = look.GameLook },
+                DrawableWorldObject.Building building => building with { Skin = gameLook },
 
-                DrawableWorldObject.Creature creature => creature with { Texture = GameTexture(look, thing) ?? creature.Texture },
+                DrawableWorldObject.Creature creature => creature with { Texture = GameTexture(gameLook, thing) ?? creature.Texture },
 
                 var drawable => drawable,
             },
         };
 
     /// Of a creature with one of the game's own looks, when it has several
-    static string? GameTexture(Look look, WorldObject thing)
+    static string? GameTexture(string? gameLook, WorldObject thing)
     {
         switch (thing)
         {
             case WorldObject.Creature(Pet pet):
-                return pet.GetPetData()?.Breeds?.FirstOrDefault(breed => breed.Id == look.GameLook)?.Texture;
+                return pet.GetPetData()?.Breeds?.FirstOrDefault(breed => breed.Id == gameLook)?.Texture;
 
             /// The same choice as FarmAnimal.GetTexturePath, which is only about the skin it has
             case WorldObject.Creature(FarmAnimal animal) when animal.GetAnimalData() is { } data:
-                var skin = data.Skins?.FirstOrDefault(skin => skin.Id == look.GameLook);
+                var skin = data.Skins?.FirstOrDefault(skin => skin.Id == gameLook);
                 var texture = skin?.Texture ?? data.Texture;
                 if (animal.currentProduce.Value is null)
                     texture = skin?.HarvestedTexture ?? data.HarvestedTexture ?? texture;

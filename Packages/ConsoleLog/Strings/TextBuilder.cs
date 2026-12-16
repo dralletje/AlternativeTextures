@@ -29,7 +29,7 @@ public interface ITextComponent
     void RenderText(ref TextBuilder Text);
 }
 
-abstract record InterpolatedStringPart
+closed record InterpolatedStringPart
 {
     public record Literal(String String) : InterpolatedStringPart;
 

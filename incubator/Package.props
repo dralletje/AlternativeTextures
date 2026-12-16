@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <LangVersion>preview</LangVersion>
+    <LangVersion>15.0</LangVersion>
     <EnablePreviewFeatures>true</EnablePreviewFeatures>
     <EnableHarmony>true</EnableHarmony>
     <DebugType>portable</DebugType>

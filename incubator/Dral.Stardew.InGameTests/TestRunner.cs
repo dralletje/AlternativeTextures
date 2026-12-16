@@ -283,32 +283,28 @@ public sealed class TestRunner(IModHelper helper, IMonitor monitor, IEnumerable<
     bool IsWaitOver()
     {
         waitTicks++;
-        switch (currentWait)
+        return currentWait switch
         {
-            case null:
-                return true;
-            case TicksWait ticks:
-                return waitTicks > ticks.Count;
-            case DrawsWait:
-                return pendingDraws <= 0;
-            case DuringDrawWait:
-                if (pendingDrawAction is not null)
-                    return false;
-                if (drawActionError is { } error)
-                {
-                    drawActionError = null;
-                    throw error;
-                }
-                return true;
-            case UntilWait until:
-                if (until.Condition())
-                    return true;
-                if (waitTicks > until.TimeoutTicks)
-                    throw new TestFailedException($"Timed out after {until.TimeoutTicks} ticks waiting for: {until.What}");
-                return false;
-            default:
-                throw new InvalidOperationException($"Unknown wait {currentWait}");
-        }
+            null => true,
+            TicksWait ticks => waitTicks > ticks.Count,
+            DrawsWait => pendingDraws <= 0,
+            DuringDrawWait => IsDrawActionDone(),
+            UntilWait until when until.Condition() => true,
+            UntilWait until when waitTicks > until.TimeoutTicks => throw new TestFailedException(
+                $"Timed out after {until.TimeoutTicks} ticks waiting for: {until.What}"
+            ),
+            UntilWait => false,
+        };
+    }
+
+    bool IsDrawActionDone()
+    {
+        if (pendingDrawAction is not null)
+            return false;
+        if (drawActionError is not { } error)
+            return true;
+        drawActionError = null;
+        throw error;
     }
 
     void OnRenderedWorld(object? sender, RenderedWorldEventArgs e)

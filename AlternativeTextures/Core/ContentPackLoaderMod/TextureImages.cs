@@ -167,7 +167,7 @@ static class TextureImages
                 foreach (var (variation, index) in variations.Select((variation, index) => (variation, index)))
                 {
                     if (!images.TryGetValue((variation, isPortrait), out var bySuffix))
-                        images[(variation, isPortrait)] = bySuffix = new(StringComparer.OrdinalIgnoreCase);
+                        images[(variation, isPortrait)] = bySuffix = [with(StringComparer.OrdinalIgnoreCase)];
                     bySuffix[suffix] = Cut(bitmap, SKRectI.Create(0, index * height, bitmap.Width, height));
                 }
                 return null;

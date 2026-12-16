@@ -37,7 +37,7 @@ static class PaintBucketClickTests
 
         /// A tile of the Coop's footprint
         var tile = new Vector2(coop.tileX.Value + 1, coop.tileY.Value + 1);
-        foreach (var wait in PickByClicking(ctx, PaintBucketTool.CreateItem(), thing, (tile * Game1.tileSize) + new Vector2(Game1.tileSize / 2), swatch, Look.OfGame()))
+        foreach (var wait in PickByClicking(ctx, PaintBucketTool.CreateItem(), thing, (tile * Game1.tileSize) + new Vector2(Game1.tileSize / 2), swatch, new Look.OfGame()))
             yield return wait;
     }
 
@@ -51,7 +51,7 @@ static class PaintBucketClickTests
         var horse = PlaceCreature(ctx, new Horse(Guid.NewGuid(), 0, 0));
         var thing = new WorldObject.Creature(horse);
         var skin = thing.LookOptions.First(option => option.Skin?.PackId == ExamplePackId).Look;
-        foreach (var wait in PickByClicking(ctx, ScissorsTool.CreateItem(), thing, horse.GetBoundingBox().Center.ToVector2(), skin, Look.OfGame()))
+        foreach (var wait in PickByClicking(ctx, ScissorsTool.CreateItem(), thing, horse.GetBoundingBox().Center.ToVector2(), skin, new Look.OfGame()))
             yield return wait;
         ctx.Null(Game1.player.mount, "The horse the player is on");
         ctx.True(horse.Sprite.Texture.Name.Contains(ExamplePackId), $"The horse is drawn with it, got {horse.Sprite.Texture.Name}");
