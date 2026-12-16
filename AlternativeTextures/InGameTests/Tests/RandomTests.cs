@@ -5,6 +5,7 @@ using System.Linq;
 using AlternativeTextures.Framework;
 using Microsoft.Xna.Framework;
 using StardewValley;
+using StardewValley.Locations;
 using StardewValley.Monsters;
 using StardewValley.TerrainFeatures;
 using static AlternativeTextures.InGameTests.TestHelpers;
@@ -20,6 +21,7 @@ static class RandomTests
     public static IEnumerable<InGameTest> Get() =>
         [
             new("Random: new trees, crops, animals, monsters and artifact spots get a skin", NewThings),
+            new("Random: large rocks in the mines get a skin", MineRocks),
             new("Random: placed objects stay normal", OffByDefault),
             new("Random: an object that's placed again doesn't get another skin", PlacedAgain),
             new("Random: what the player chose, also Default, stays", AlreadyChosen),
@@ -86,6 +88,33 @@ static class RandomTests
         ctx.Note($"Trees got {string.Join(", ", looks)}");
         ctx.True(looks.Contains("Default"), "Some trees look normal");
         ctx.True(looks.Count > 1, "Some trees don't");
+    }
+
+    static IEnumerable<Wait> MineRocks(TestContext ctx)
+    {
+        foreach (var wait in Start(ctx))
+            yield return wait;
+        var api = ApiTests.Api(ctx);
+        /// Not every level has them. The same ones each time: it depends on the save and the day. No elevator levels.
+        var level = Enumerable.Range(1, 39).Where(level => level % 5 != 0).FirstOrDefault(level => MineShaft.GetMine($"UndergroundMine{level}").resourceClumps.Count > 1);
+        ctx.True(level > 0, "There's a level with large rocks");
+        ctx.Note($"Level {level}");
+
+        Game1.enterMine(level);
+        yield return Wait.Until(() => Game1.currentLocation is MineShaft mine && mine.mineLevel == level && StardewModdingAPI.Context.IsPlayerFree, "the player to be in the mines");
+        yield return ALook;
+        var rocks = Game1.currentLocation.resourceClumps.ToList();
+        ctx.True(rocks.Count > 1, "There are large rocks");
+        foreach (var rock in rocks)
+            ctx.NotNull(api.GetSkin(rock), $"Skin of {api.GetKind(rock)}");
+        ctx.Note($"Rocks got {string.Join(", ", rocks.Select(rock => api.GetSkin(rock)))}");
+
+        /// To see one in the recording
+        var painted = rocks.FirstOrDefault(rock => api.GetSkin(rock) != "Default") ?? rocks[0];
+        Game1.player.setTileLocation(painted.Tile + new Vector2(0, 2));
+        yield return Wait.Draws(60);
+        foreach (var wait in WarpToFarm())
+            yield return wait;
     }
 
     static IEnumerable<Wait> OffByDefault(TestContext ctx)
